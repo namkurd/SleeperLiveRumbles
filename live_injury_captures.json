@@ -89,6 +89,24 @@
       "captured_at": "2026-11-26T21:25:19.463966+00:00",
       "second_half_started": true,
       "quarter_at_capture": "4"
+    },
+    {
+      "season": "2026",
+      "week": 13,
+      "roster_id": 1,
+      "manager": "Aidan",
+      "player": {
+        "player_id": "11559",
+        "name": "Michael Penix Jr.",
+        "position": "QB",
+        "points": -0.25
+      },
+      "team": "ATL",
+      "injury_status_at_capture": "Out",
+      "game_status_at_capture": "in_progress",
+      "captured_at": "2026-12-06T19:10:13.050763+00:00",
+      "second_half_started": false,
+      "quarter_at_capture": "2"
     }
   ]
 }
