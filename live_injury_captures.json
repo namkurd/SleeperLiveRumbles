@@ -107,6 +107,24 @@
       "captured_at": "2026-12-06T19:10:13.050763+00:00",
       "second_half_started": false,
       "quarter_at_capture": "2"
+    },
+    {
+      "season": "2026",
+      "week": 13,
+      "roster_id": 10,
+      "manager": "Ryan",
+      "player": {
+        "player_id": "11566",
+        "name": "Jayden Daniels",
+        "position": "QB",
+        "points": 0.15
+      },
+      "team": "WAS",
+      "injury_status_at_capture": "Out",
+      "game_status_at_capture": "in_progress",
+      "captured_at": "2026-12-06T19:50:34.766040+00:00",
+      "second_half_started": true,
+      "quarter_at_capture": "3"
     }
   ]
 }
