@@ -125,6 +125,24 @@
       "captured_at": "2026-12-06T19:50:34.766040+00:00",
       "second_half_started": true,
       "quarter_at_capture": "3"
+    },
+    {
+      "season": "2026",
+      "week": 13,
+      "roster_id": 8,
+      "manager": "Ankit",
+      "player": {
+        "player_id": "7021",
+        "name": "Rico Dowdle",
+        "position": "RB",
+        "points": -0.7
+      },
+      "team": "PIT",
+      "injury_status_at_capture": "Out",
+      "game_status_at_capture": "in_progress",
+      "captured_at": "2026-12-07T03:47:16.974828+00:00",
+      "second_half_started": true,
+      "quarter_at_capture": "4"
     }
   ]
 }
