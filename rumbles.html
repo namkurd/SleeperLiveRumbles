@@ -1371,6 +1371,18 @@
   .rb-view-group .rb-refresh[disabled] { opacity: 0.5; cursor: default; }
   .rb-view-group .rb-refresh.spin { animation: rb-spin 0.9s linear infinite; }
   @keyframes rb-spin { to { transform: rotate(360deg); } }
+  /* Matchups: pairs of cards, away left, home right */
+  #rumblin-view.mu .rb-strip, #rumblin-view.mu .rb-controls, #rumblin-view.mu .rb-note, #rumblin-view.mu .rb-legend, #rumblin-view.mu .rb-live-wrap, #rumblin-view.mu .rb-next { display: none !important; }
+  .mu-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: 0.8rem; color: var(--muted, #9aa3b2); }
+  .mu-bar b { color: var(--text, #e8eaf0); } .mu-bar button { font: inherit; font-size: 0.75rem; padding: 3px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: none; color: inherit; cursor: pointer; }
+  .mu-bar[hidden] { display: none; }
+  #rumblin-view.mu .rb-grid { display: flex; flex-direction: column; gap: 8px; }
+  .mu-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px; align-items: start; }
+  .mu-pair.solo { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1000px) { #rumblin-view.mu .rb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; align-items: start; } }
+  .mu-pair .rb-card { min-width: 0; }
+  #rumblin-view.mu .rb-season { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.2; }
+  .mu-vs { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
   .rb-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(var(--rb-cardw, 270px), 1fr)); align-items: start; }
   .rb-card {
     --c: var(--accent-2);
@@ -2018,6 +2030,7 @@
       <div class="toggle-group" role="group" aria-label="Scoring source">
         <button type="button" id="mode-actual" class="active">Actual</button>
         <button type="button" id="mode-custom">Projected</button>
+        <button type="button" id="mode-matchups">Matchups</button>
         <button type="button" id="mode-rumblin">Rumblin'</button>
         <button type="button" id="mode-scen">Scenarios</button>
         <button type="button" id="mode-po" hidden>Playoff Hunt</button>
@@ -2061,6 +2074,7 @@
         <button type="button" id="rb-copy">Copy link</button>
       </div>
     </div>
+    <div class="mu-bar" id="mu-bar" hidden></div>
     <div class="rb-note" id="rb-note" hidden>In Play: teams whose Rumble against you is still undecided. Their points so far are below your projection, and yours are below theirs.</div>
     <div class="rb-grid totals" id="rb-grid"></div>
     <div class="rb-scen" id="rb-scen-view" hidden><div id="scen-weeks" class="scen-wk-note" hidden></div><div id="scen-blocks"></div></div>
@@ -2371,6 +2385,7 @@
     body: document.getElementById("standings-body"),
     modeActual: document.getElementById("mode-actual"),
     modeRumblin: document.getElementById("mode-rumblin"),
+    modeMatchups: document.getElementById("mode-matchups"),
     modeScen: document.getElementById("mode-scen"),
     modePo: document.getElementById("mode-po"),
     modeCustom: document.getElementById("mode-custom"),
@@ -7895,15 +7910,27 @@
     if (cc && cc.key === baseA) { if (cel) cel.innerHTML = cc.v; } else { poChipTok++; poChips(teams, ti, W, poChipTok, baseA, pinsA, liveOn); }
   }
   function setView(view) {
+    // "matchups" is the Rumblin' view laid out as head-to-head pairs (state.rb.mu): it shares the cards, so state.view stays "rumblin".
+    var mu = view === "matchups"; if (mu) view = "rumblin";
+    var rbs = state.rb;
+    if (mu && !rbs.mu) {   // entering: Totals cards for everyone, remembering what Rumblin' was showing
+      rbs.mu0 = { density: rbs.density, mode: rbs.mode, sub: rbs.sub, open: rbs.open, scenBest: rbs.scenBest };
+      rbs.muOpen = rbs.muOpen || {}; rbs.open = rbs.muOpen; rbs.mode = "all"; rbs.sub = "matchup"; rbs.scenBest = false; rbSetDensity("totals");
+    } else if (!mu && rbs.mu) {
+      var m0 = rbs.mu0 || {}; rbs.open = m0.open || {}; rbs.mode = m0.mode || "all"; rbs.sub = m0.sub || "matchup"; rbs.scenBest = !!m0.scenBest;
+      if (m0.density) rbSetDensity(m0.density);
+    }
+    rbs.mu = mu;
     state.view = view; hideHowTo();
     var rb = view === "rumblin", po = view === "playoffs";
     els.modeActual.classList.toggle("active", !rb && !po && state.mode === "actual");
     els.modeCustom.classList.toggle("active", !rb && !po && state.mode === "custom");
     els.modePo.classList.toggle("active", po);
     var onScen = (state.rb.mode === "me" && state.rb.sub === "scenarios") || (state.rb.scenBest && state.rb.sub === "scenarios");
-    els.modeRumblin.classList.toggle("active", rb && !onScen);
-    els.modeScen.classList.toggle("active", rb && onScen);
-    document.getElementById("scen-mode-row").hidden = !(rb && onScen);
+    els.modeRumblin.classList.toggle("active", rb && !onScen && !mu);
+    els.modeMatchups.classList.toggle("active", rb && mu);
+    els.modeScen.classList.toggle("active", rb && onScen && !mu);
+    document.getElementById("scen-mode-row").hidden = !(rb && onScen && !mu);
     document.getElementById("standings-view").hidden = rb || po;
     document.getElementById("rumblin-view").hidden = !rb;
     document.getElementById("po-view").hidden = !po;
@@ -10560,6 +10587,43 @@
     var done = (state.history && state.history.weeks_completed) || [];
     return done.length ? rbPastTeams(Math.max.apply(null, done)) : [];
   }
+  // Matchups: every head-to-head as a pair, the away team on the left and the home team on the right (the lower roster number is away, as Sleeper lists
+  // them). Your own matchup is first and starts open; every other one starts as Totals and opens with a tap.
+  function rbMatchupOpenMe(teams) {   // before the cards are drawn: the first time for a manager, their own matchup starts open
+    var rb = state.rb; if (!rb.mu || rb.me == null) return;
+    var meT = teams.filter(function (t) { return t.rid === rb.me; })[0];
+    if (meT && rb.muMe !== meT.rid) { rb.muMe = meT.rid; rb.open[meT.rid] = true; if (meT.opp != null) rb.open[meT.opp] = true; }
+  }
+  function rbMatchupLayout(teams, grid) {
+    var rb = state.rb, bar = document.getElementById("mu-bar");
+    [].slice.call(grid.querySelectorAll(".mu-pair")).forEach(function (w) { w.remove(); });
+    bar.hidden = !rb.mu;
+    if (!rb.mu) return;
+    var by = {}; teams.forEach(function (t) { by[t.rid] = t; });
+    var seen = {}, pairs = [];
+    teams.slice().sort(function (a, b) { return a.rid - b.rid; }).forEach(function (t) {
+      if (seen[t.rid]) return;
+      var o = t.opp != null ? by[t.opp] : null;
+      seen[t.rid] = true; if (o) seen[o.rid] = true;
+      pairs.push(o ? [t, o] : [t]);
+    });
+    var meT = rb.me != null ? by[rb.me] : null;
+    pairs.sort(function (a, b) {
+      var am = meT && (a[0] === meT || a[1] === meT) ? 0 : 1, bm = meT && (b[0] === meT || b[1] === meT) ? 0 : 1;
+      return am - bm;
+    });
+    pairs.forEach(function (pr) {
+      var w = document.createElement("div"); w.className = "mu-pair" + (pr.length === 1 ? " solo" : "") + (meT && pr.indexOf(meT) >= 0 ? " mine" : "");
+      pr.forEach(function (t, i) {
+        var el = rb.cardEls[t.rid]; if (!el) return;
+        w.appendChild(el);
+        if (i === 0 && pr.length === 2) { var v = document.createElement("span"); v.className = "mu-vs"; v.textContent = "VS"; w.appendChild(v); }
+      });
+      grid.appendChild(w);
+    });
+    bar.innerHTML = meT ? '<span><b>' + escapeHtml(meT.name) + '</b>’s matchup is first.</span><button type="button" id="mu-change">Change</button>' : '<span>Pick your team to put your matchup first.</span><button type="button" id="mu-change">Pick</button>';
+    document.getElementById("mu-change").onclick = function () { openWhoPicker(); };
+  }
   function renderRumblin() {
     var rb = state.rb;
     // Best matchups needs no manager and no live cards: it has the page to itself.
@@ -10580,6 +10644,8 @@
     var grid = document.getElementById("rb-grid");
     var strip = document.getElementById("rb-strip");
     var empty = document.getElementById("rb-empty");
+    rb.lastTeams = teams;
+    document.getElementById("rumblin-view").classList.toggle("mu", !!rb.mu && !ARCHIVE);
     if (!teams.length) {
       grid.innerHTML = ""; strip.innerHTML = ""; rb.cardEls = {}; rb.chipEls = {};
       document.getElementById("rb-feed").hidden = true;
@@ -10627,7 +10693,7 @@
     var showPast = pickedPast != null ? pickedPast : (scenWait && pastWeeks.length && !(state.live && state.live.hasKickedOff) ? pastWeeks[0] : !curWin && !scenWait && pastWeeks.length ? (rbFinalsWeek(pastWeeks) != null ? rbFinalsWeek(pastWeeks) : pastWeeks[0]) : null);
     var scenOn = rb.sub === "scenarios" && !scenBtn.hidden && !scenBtn.disabled;
     scenRow.hidden = !scenOn || state.view !== "rumblin";
-    if (state.view === "rumblin") { els.modeScen.classList.toggle("active", scenOn); els.modeRumblin.classList.toggle("active", !scenOn); }
+    if (state.view === "rumblin") { els.modeScen.classList.toggle("active", scenOn); els.modeRumblin.classList.toggle("active", !scenOn && !rb.mu); els.modeMatchups.classList.toggle("active", !!rb.mu); }
     var scenView = document.getElementById("rb-scen-view");
     scenView.hidden = !scenOn;
     grid.style.display = scenOn ? "none" : "";
@@ -10725,6 +10791,7 @@
     // Cards. Only fade the ones with nobody in a live game while some game IS live; with none live, every card is bright.
     var rbAnyLive = teams.some(function (t) { return t.liveCount > 0; });
     var rbView = document.getElementById("rumblin-view"); if (rbView) rbView.classList.toggle("rb-nolive", !rbAnyLive);
+    rbMatchupOpenMe(teams);
     var before = rbRects(rb.cardEls);
     Object.keys(rb.cardEls).forEach(function (rid) {
       if (!shownSet[rid]) { rb.cardEls[rid].remove(); delete rb.cardEls[rid]; }
@@ -10739,7 +10806,9 @@
           // In Totals, tap a card to open it into the Compact view; tap again to close.
           function toggle() {
             if (state.rb.density !== "totals") return;
-            state.rb.open[rid] = !state.rb.open[rid];
+            var o = state.rb.open, tm = rb.lastTeams && rb.lastTeams.filter(function (x) { return x.rid === rid; })[0], oppId = state.rb.mu && tm && tm.opp != null ? tm.opp : null;
+            o[rid] = !o[rid];
+            if (oppId != null) o[oppId] = o[rid];   // Matchups: the pair opens and closes together
             renderRumblin();
           }
           el.addEventListener("click", toggle);
@@ -10774,6 +10843,7 @@
       rb.lastTotals[t.rid] = t.act;
       grid.appendChild(el);
     });
+    rbMatchupLayout(teams, grid);
     // Who traded places in the projected order since the last refresh (only cards already on screen).
     var swapUp = [], swapDn = [], swapSkip = {};
     teams.forEach(function (t, i) {
@@ -11198,7 +11268,7 @@
     var rb = state.rb;
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
-        v: state.view, m: state.mode, sort: state.userSorted ? state.sort : null, epa: state.epaOn,
+        v: state.rb.mu ? "matchups" : state.view, m: state.mode, sort: state.userSorted ? state.sort : null, epa: state.epaOn,
         rb: { mode: rb.mode, sub: rb.sub, density: rb.density, liveSort: rb.liveSort, sel: Object.keys(rb.sel) }
       }));
     } catch (e) { /* storage blocked: fine */ }
@@ -11220,7 +11290,7 @@
     else if (r.mode === "custom" && Object.keys(rb.sel).length) rb.mode = "custom";
     else rb.mode = "all";
     if (r.density === "full" || r.density === "compact" || r.density === "totals") rbSetDensity(r.density);
-    if (p.v === "rumblin" || p.v === "standings") setView(p.v);
+    if (p.v === "rumblin" || p.v === "standings" || p.v === "matchups") setView(p.v);
   }
   function wpIsStandalone() {
     return !!((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone);
@@ -11414,6 +11484,10 @@
     var d = e.target && e.target.getAttribute("data-d");
     if (d) rbSetDensity(d);
   });
+  els.modeMatchups.addEventListener("click", function () {
+    if (ARCHIVE) return;   // live matchups are for the current season
+    setView("matchups");
+  });
   els.modeRumblin.addEventListener("click", function () {
     if (ARCHIVE) return;   // live cards are for the current season
     // Leaving Scenarios for the cards: back to the Matchup view of the Me tab (or whatever Rumblin' was on).
@@ -11581,7 +11655,7 @@
     });
 })();
 </script>
-<script>window.DTF_VIEWS = {"hide": ".toggle-group[aria-label=\"Scoring source\"]", "items": [{"label": "Actual", "sel": "#mode-actual"}, {"label": "Projected", "sel": "#mode-custom"}, {"label": "Rumblin'", "sel": "#mode-rumblin"}, {"label": "Scenarios", "sel": "#mode-scen"}, {"label": "Playoff Hunt", "sel": "#mode-po"}]};</script>
+<script>window.DTF_VIEWS = {"hide": ".toggle-group[aria-label=\"Scoring source\"]", "items": [{"label": "Actual", "sel": "#mode-actual"}, {"label": "Projected", "sel": "#mode-custom"}, {"label": "Matchups", "sel": "#mode-matchups"}, {"label": "Rumblin'", "sel": "#mode-rumblin"}, {"label": "Scenarios", "sel": "#mode-scen"}, {"label": "Playoff Hunt", "sel": "#mode-po"}]};</script>
 <script>window.DTF_TIPS = ["#pts-tooltip", "#qb-adj-tooltip", "#qb-adj-captured-tooltip", "#pfpa-tooltip", "#howto-tooltip", "#trend-tip", "#wp-tipx", "#wp-tipm"];</script>
 <script src="/shell/nav.js" defer></script>
 </body>
