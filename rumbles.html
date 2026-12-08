@@ -4655,18 +4655,18 @@
     for (var w = Number(live.week) + 1; w <= meta.lastRegWeek; w++) out.push(w);
     return out;
   }
-  function futureReady(n) {
-    for (var w = Number(state.live.week) + 1; w <= n; w++) {
+  function futureReady(n, from) {
+    for (var w = from || Number(state.live.week) + 1; w <= n; w++) {
       var c = state.future.weeks[w];
       if (!c || Date.now() - c.at > FUTURE_TTL_MS) return false;
     }
     return true;
   }
-  function loadFutureWeeks(n) {
+  function loadFutureWeeks(n, from) {
     var meta = state.futureMeta, f = state.future;
     if (!meta || f.loading) return Promise.resolve();
     var need = [];
-    for (var w = Number(state.live.week) + 1; w <= n; w++) { var c = f.weeks[w]; if (!c || Date.now() - c.at > FUTURE_TTL_MS) need.push(w); }
+    for (var w = from || Number(state.live.week) + 1; w <= n; w++) { var c = f.weeks[w]; if (!c || Date.now() - c.at > FUTURE_TTL_MS) need.push(w); }
     if (!need.length) return Promise.resolve();
     f.loading = true; f.err = null;
     var q = "?season_type=" + encodeURIComponent(meta.seasonType);
@@ -4686,7 +4686,14 @@
         });
         var bd = {};
         ms.forEach(function (m) { bd[m.roster_id] = buildPlayerBreakdown(m, {}, projMap, meta.scoring, state.playersMeta || {}, {}, meta.rosterPositions || []); });
-        f.weeks[w] = { at: Date.now(), by: computeRumblesForWeek(scores, pairs), bd: bd };
+        var bn = {};   // everyone not starting (Matchups shows them as bench)
+        ms.forEach(function (m) {
+          var st = {}; (m.starters || []).forEach(function (pid) { st[pid] = true; });
+          bn[m.roster_id] = (m.players || []).filter(function (pid) { return pid && pid !== "0" && !st[pid]; }).map(function (pid) {
+            return computePlayerBreakdownEntry(pid, {}, projMap, meta.scoring, state.playersMeta || {}, {});
+          }).sort(function (a, b) { return tooltipSlotRank(a.position) - tooltipSlotRank(b.position); });
+        });
+        f.weeks[w] = { at: Date.now(), by: computeRumblesForWeek(scores, pairs), bd: bd, bn: bn };
       });
     })).then(function () { f.loading = false; }, function (err) { f.loading = false; f.err = err && err.message ? err.message : "couldn't load"; });
   }
@@ -5259,15 +5266,16 @@
       return;
     }
     if (state.view === "rumblin" && state.rb && state.rb.mu && !ARCHIVE) {   // Matchups: this week, or any finished one
-      var mw = muPastWeeks(), msig = "m:" + mw.join(",");
-      sel.disabled = !mw.length;
+      var mw = muPastWeeks(), mf = muFutureWeeks(), lv = !!(state.live && state.live.isLive), msig = "m:" + mw.join(",") + "|" + mf.join(",") + (lv ? "L" : "");
+      sel.disabled = mw.length + mf.length + (lv ? 1 : 0) < 2;
       els.weekSelectWrap.classList.toggle("is-disabled", sel.disabled);
       els.weekSelectWrap.title = "";
       if (sel.getAttribute("data-weeks") !== msig) {
-        sel.innerHTML = '<option value="">Current</option>' + mw.map(function (w) { return '<option value="' + w + '">' + wpWeekName(w) + "</option>"; }).join("");
+        sel.innerHTML = (lv ? '<option value="">Current</option>' : "") + mf.map(function (w) { return '<option value="f' + w + '">' + wpWeekName(w) + "</option>"; }).join("") + mw.map(function (w) { return '<option value="' + w + '">' + wpWeekName(w) + "</option>"; }).join("");
         sel.setAttribute("data-weeks", msig);
       }
-      sel.value = state.rb.muWeek != null ? String(state.rb.muWeek) : "";
+      var ms0 = muSel();
+      sel.value = state.rb.muWeek != null ? String(state.rb.muWeek) : lv ? "" : ms0.kind === "fut" ? "f" + ms0.week : "";
       return;
     }
     var inActual = state.mode === "actual" && state.view !== "rumblin" && state.view !== "playoffs";
@@ -8132,7 +8140,7 @@
   els.weekSelect.addEventListener("change", function () {
     var v = els.weekSelect.value;
     if (state.view === "rumblin" && state.rb.mu && !ARCHIVE) {
-      state.rb.muWeek = v === "" ? null : parseInt(v, 10);
+      state.rb.muWeek = v === "" ? null : v.charAt(0) === "f" ? v : parseInt(v, 10);
       state.rb.lastTotals = {}; state.rb.lastRank = {}; state.rb.lastRumbles = {};
       state.rb.muOpen = {}; state.rb.open = state.rb.muOpen; state.rb.muMe = null;   // each week starts with your own matchup open
       renderRumblin();
@@ -10619,6 +10627,49 @@
     var liveWk = state.live && state.live.isLive && state.live.week != null ? Number(state.live.week) : null;
     return Object.keys(out).map(Number).filter(function (w) { return w !== liveWk && rbWeekLog(w); }).sort(function (a, b) { return b - a; });
   }
+  // Upcoming weeks for Matchups: after the live week, or from the week itself while it isn't live (matchups not posted / not started).
+  function muFutureWeeks() {
+    var live = state.live, meta = state.futureMeta;
+    if (!live || !meta || live.week == null || ARCHIVE) return [];
+    var out = [];
+    for (var w = Number(live.week) + (live.isLive ? 1 : 0); w <= meta.lastRegWeek; w++) out.push(w);
+    return out;
+  }
+  // What the picker currently means: {kind: "live"|"past"|"fut", week}
+  function muSel() {
+    var rb = state.rb, live = state.live, v = rb.muWeek;
+    if (typeof v === "string" && v.charAt(0) === "f") return { kind: "fut", week: parseInt(v.slice(1), 10) };
+    if (v != null) return { kind: "past", week: Number(v) };
+    if (live && live.isLive) return { kind: "live", week: Number(live.week) };
+    var fw = muFutureWeeks();
+    return fw.length ? { kind: "fut", week: fw[0] } : { kind: "live", week: live ? Number(live.week) : null };
+  }
+  function muFutureTeams(week) {
+    var f = state.future, c = f.weeks[week], from = muFutureWeeks()[0];
+    if (!c || Date.now() - c.at > FUTURE_TTL_MS) {
+      if (f.loading) setTimeout(function () { if (state.rb.mu) renderRumblin(); }, 700);
+      else if (!state.muFutBusy) { state.muFutBusy = true; f.err = null; ensurePlayersMeta().catch(function () {}).then(function () { return loadFutureWeeks(week, week); }).then(function () { state.muFutBusy = false; if (state.rb.mu) renderRumblin(); }); }
+      return [];
+    }
+    var managers = {}, season = {};
+    ((state.history && state.history.standings) || []).forEach(function (st) { managers[st.roster_id] = st.manager; season[st.roster_id] = st; });
+    var done = ((state.history && state.history.weeks_completed) || []);
+    var teams = Object.keys(c.by).map(function (rid) {
+      var i = c.by[rid], st = season[rid] || {};
+      var mark = function (p) { var q = {}; for (var k in p) q[k] = p[k]; q.game_status = "pre_game"; q.game_start_ms = null; q.actual = q.proj; return q; };
+      // Season totals as of the live data, plus projected weeks before this one.
+      var r = num(st.rumbles), w = num(st.h2h_w), l = num(st.h2h_l);
+      for (var k = Number(state.live.week) + (state.live.isLive ? 0 : 0); k < week; k++) {
+        var e = f.weeks[k] && f.weeks[k].by[rid]; if (!e) continue;
+        r += num(e.rumbles); if (e.h2hWin === true) w++; else if (e.h2hWin === false) l++;
+      }
+      return { rid: Number(rid), name: managers[rid] || ("Roster " + rid), act: num(i.points), proj: num(i.points),
+        players: ((c.bd || {})[rid] || []).map(mark), bench: ((c.bn || {})[rid] || []).map(mark), ir: [], adj: null,
+        opp: i.opponentRosterId != null ? Number(i.opponentRosterId) : null,
+        seasonRumbles: r, seasonW: w, seasonL: l, liveCount: 0 };
+    }).sort(function (a, b) { return b.proj - a.proj || a.name.localeCompare(b.name); });
+    return rbWithRumbles(teams);
+  }
   function muPastTeams(week) {
     if (!state.epa) { if (!state.muEpaBusy) { state.muEpaBusy = true; epaLoad().then(function () { state.muEpaBusy = false; renderRumblin(); }, function () { state.muEpaBusy = false; }); } return []; }
     var teams = rbPastTeams(week);
@@ -10698,8 +10749,9 @@
     ["rb-strip", "rb-note", "rb-next"].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = ""; });
     if (ctlBox) ctlBox.style.display = "";
     rbScenModeUi(false);
-    var muPast = !!rb.mu && rb.muWeek != null && !ARCHIVE;
-    var teams = ARCHIVE ? rbArchiveTeams() : muPast ? muPastTeams(rb.muWeek) : rbTeams();
+    var muS = rb.mu && !ARCHIVE ? muSel() : null;
+    var muPast = !!muS && muS.kind !== "live";   // a finished or upcoming week: static cards, no live feed
+    var teams = ARCHIVE ? rbArchiveTeams() : !muS ? rbTeams() : muS.kind === "fut" ? muFutureTeams(muS.week) : muS.kind === "past" ? muPastTeams(muS.week) : rbTeams();
     if (ARCHIVE) {
       // Scenarios is all a past season has: you as a manager of that season, any week, with the charts.
       rb.mode = rb.me != null ? "me" : "all";
@@ -10715,7 +10767,7 @@
       grid.innerHTML = ""; strip.innerHTML = ""; rb.cardEls = {}; rb.chipEls = {};
       document.getElementById("rb-feed").hidden = true;
       empty.hidden = false;
-      empty.textContent = muPast ? "Loading week " + rb.muWeek + "\u2026" : state.live && state.live.week ? "Week " + state.live.week + " matchups aren't posted yet." : "No live week right now.";
+      empty.textContent = muPast ? (muS.kind === "fut" && state.future.err ? "Couldn't load week " + muS.week + ": " + state.future.err + "." : "Loading week " + muS.week + "\u2026") : state.live && state.live.week ? "Week " + state.live.week + " matchups aren't posted yet." : "No live week right now.";
       return;
     }
     empty.hidden = true;
