@@ -11370,6 +11370,19 @@
       location.replace(u.toString());
     } catch (e) { /* storage blocked: fine */ }
   });
+  // The identity was changed on another page (Home) while this one stayed open in the background: pick it up when the tab is
+  // changed (storage event) or comes back to the front, the same way the in-page picker does.
+  var rbMeSeen = dtfMeName();
+  function rbMeSync() {
+    var cur = dtfMeName();
+    if (cur === rbMeSeen) return;
+    rbMeSeen = cur;
+    if (cur && state.rb.me != null && rbFindManager(cur) && Number(rbFindManager(cur).roster_id) === state.rb.me) return;
+    try { var u = new URL(location.href); u.searchParams.delete("u"); location.replace(u.toString()); } catch (e) { location.reload(); }
+  }
+  window.addEventListener("storage", function (ev) { if (ev.key === "dtf.me") rbMeSync(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) rbMeSync(); });
+  window.addEventListener("pageshow", function (ev) { if (ev.persisted) rbMeSync(); });
   function rbLoadMeName() {
     try { return dtfMeName() || localStorage.getItem(RB_ME_KEY + ".name"); } catch (e) { return null; }
   }
