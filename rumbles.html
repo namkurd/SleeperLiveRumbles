@@ -8171,7 +8171,10 @@
   // Opponents share a color: the same matchup colors the standings use
   // for this week's pairs (state.matchupColorByRosterId). Falls back to a
   // per-manager color if a team has no matchup this week.
+  var MATCHUP_PALETTE_RB = ["var(--matchup-1)", "var(--matchup-2)", "var(--matchup-3)", "var(--matchup-4)", "var(--matchup-5)", "var(--matchup-6)"];
+  var rbColorOverride = null;   // Matchups on a past/upcoming week: that week's pair colors
   function rbColor(rid) {
+    if (rbColorOverride && rbColorOverride[rid]) return rbColorOverride[rid];
     return (state.matchupColorByRosterId && state.matchupColorByRosterId[rid]) ||
       RB_COLORS[(Number(rid) - 1 + RB_COLORS.length) % RB_COLORS.length];
   }
@@ -10749,6 +10752,7 @@
     ["rb-strip", "rb-note", "rb-next"].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = ""; });
     if (ctlBox) ctlBox.style.display = "";
     rbScenModeUi(false);
+    rbColorOverride = null;
     var muS = rb.mu && !ARCHIVE ? muSel() : null;
     var muPast = !!muS && muS.kind !== "live";   // a finished or upcoming week: static cards, no live feed
     var teams = ARCHIVE ? rbArchiveTeams() : !muS ? rbTeams() : muS.kind === "fut" ? muFutureTeams(muS.week) : muS.kind === "past" ? muPastTeams(muS.week) : rbTeams();
@@ -10895,6 +10899,14 @@
       rbStickOffset();
       prefsSave();
       return;
+    }
+    rbColorOverride = null;
+    if (muPast) {
+      var mpk = [], mseen = {};
+      teams.forEach(function (t) { if (t.opp == null) return; var k = [t.rid, t.opp].sort(function (x, y) { return x - y; }).join("-"); if (!mseen[k]) { mseen[k] = true; mpk.push(k); } });
+      mpk.sort(function (x, y) { var xp = x.split("-").map(Number), yp = y.split("-").map(Number); return xp[0] !== yp[0] ? xp[0] - yp[0] : xp[1] - yp[1]; });
+      rbColorOverride = {};
+      teams.forEach(function (t) { if (t.opp == null) return; var k = [t.rid, t.opp].sort(function (x, y) { return x - y; }).join("-"); rbColorOverride[t.rid] = MATCHUP_PALETTE_RB[mpk.indexOf(k) % MATCHUP_PALETTE_RB.length]; });
     }
     rbOppOverride = muPast ? ((teams.filter(function (t) { return t.rid === rb.me; })[0] || {}).opp != null ? teams.filter(function (t) { return t.rid === rb.me; })[0].opp : null) : null;
     rb.scenDone = false;
