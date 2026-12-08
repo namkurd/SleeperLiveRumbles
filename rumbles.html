@@ -11398,16 +11398,16 @@
     box.innerHTML = txt;
     box.hidden = !txt;
   }
-  // Where the page opens: on a game day, a known manager lands on their own live matchup in Rumblin'; any other day, on the Actual standings.
+  // Where the page opens: while games are live, on Matchups; any other day, on the Actual standings.
   function rbAutoLand() {
     var params = null;
     try { params = new URLSearchParams(location.search); } catch (e) { /* old browser */ }
     if (params && (params.get("tab") || params.get("me") || params.get("wp") || params.get("card"))) return;
     var live = state.live;
-    if (state.rb.me == null || !live || !live.isLive || !live.hasKickedOff || live.weekFinal) return;
-    // a game day opens straight on your live matchup (unless you left the page in the Rumblin' view: that is kept as you left it)
-    if (state.view !== "rumblin") { rbEnterMe(); state.rb.sub = "matchup"; }
-    setView("rumblin");
+    if (!live || !live.isLive || !live.hasKickedOff || live.weekFinal) return;
+    // while the week's games are being played the page opens on Matchups (your own matchup first and open when it knows who you are);
+    // a page left on Rumblin' or Matchups is kept as you left it
+    if (state.view !== "rumblin") setView("matchups");
   }
   function rbCopyText(text) {
     function fallback() {
