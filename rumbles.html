@@ -1381,6 +1381,8 @@
   .mu-pair.solo { grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1000px) { #rumblin-view.mu .rb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; align-items: start; } }
   .mu-pair .rb-card { min-width: 0; }
+  /* Matchups open into Compact cards that keep the bench and IR rows */
+  #rumblin-view.mu .rb-compact .rb-bench, #rumblin-view.mu .rb-compact .rb-bench-h { display: table-row; }
   #rumblin-view.mu .rb-season { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.2; }
   .mu-vs { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
   .rb-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(var(--rb-cardw, 270px), 1fr)); align-items: start; }
