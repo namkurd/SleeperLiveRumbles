@@ -1383,7 +1383,7 @@
   .mu-pair .rb-card { min-width: 0; }
   /* Matchups open into Compact cards that keep the bench and IR rows */
   #rumblin-view.mu .rb-compact .rb-bench, #rumblin-view.mu .rb-compact .rb-bench-h { display: table-row; }
-  #rumblin-view.mu .rb-season { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.2; }
+  #rumblin-view.mu .rb-season { white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.2; letter-spacing: -0.01em; }
   .mu-vs { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
   .rb-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(var(--rb-cardw, 270px), 1fr)); align-items: start; }
   .rb-card {
@@ -1413,7 +1413,7 @@
   .rb-rum-n { font-weight: 800; font-size: 1.3rem; color: var(--c); font-variant-numeric: tabular-nums; }
   .rb-rum-m { display: none; font-size: 0.6rem; font-weight: 600; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .rb-season { display: block; font-size: 0.7rem; font-weight: 600; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .rb-season b { color: var(--text); font-size: 0.8rem; font-weight: 800; }
+  .rb-season b { color: var(--text); font-size: 0.8rem; font-weight: 800; margin-right: 0.15em; }
   .rb-season small { display: block; font-size: 0.6rem; font-weight: 600; }
   .rb-rum-m b { color: var(--c); font-size: 0.72rem; font-weight: 800; }
   .rb-rum-f { font-size: 0.56rem; font-weight: 600; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -10458,7 +10458,7 @@
     var bench = t.bench.map(function (p) { return rbPlayerRow(p, true); }).join("");
     var ir = t.ir.map(function (p) { return rbPlayerRow(p, true); }).join("");
     return '<div class="rb-head"><span class="rb-rum" title="Projected Rumbles this week: ' + t.rumbles + ' (' + (t.h2hWin ? (RUMBLES_PER_WIN + 1) + ' for the H2H win + ' + Math.max(0, t.vsField - 1) + ' for additional teams outscored' : t.vsField + ' for teams outscored') + ')"><span class="rb-rum-n">' + fl("rb:" + t.rid + ":rum", t.rumbles) + '</span><span class="rb-rum-f">vs. Field ' + t.vsField + '</span></span><div class="rb-who-name"><span class="rb-mgr">' + escapeHtml(t.name) + "</span>" +
-      '<span class="rb-season" title="Season: ' + t.seasonRumbles + ' Rumbles, ' + t.seasonW + '-' + t.seasonL + ' head-to-head"><b>' + fl("rb:" + t.rid + ":season", t.seasonRumbles) + "</b> season <small>H2H " + t.seasonW + "-" + t.seasonL + "</small></span>" +
+      '<span class="rb-season" title="Season: ' + t.seasonRumbles + ' Rumbles, ' + t.seasonW + '-' + t.seasonL + ' head-to-head"><b>' + fl("rb:" + t.rid + ":season", t.seasonRumbles) + "</b> Rmbls <small>H2H " + t.seasonW + "-" + t.seasonL + "</small></span>" +
       '<span class="rb-rum-m"><b>' + fl("rb:" + t.rid + ":rumm", t.rumbles) + "</b> &middot; vs. Field " + t.vsField + "</span>" +
       '<div class="rb-chips">' + (me ? '<span class="rb-you">YOU</span>' : "") +
       (isOpp ? '<span class="rb-you rb-opp">OPP</span>' : "") +
