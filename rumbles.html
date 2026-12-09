@@ -1405,6 +1405,18 @@
   @keyframes mu-champ { 0%, 100% { box-shadow: 0 0 0 2px var(--panel), 0 0 6px 1px rgba(255, 200, 60, .75), 0 0 14px 3px rgba(255, 170, 0, .35); } 50% { box-shadow: 0 0 0 2px var(--panel), 0 0 12px 4px rgba(255, 215, 90, .95), 0 0 28px 9px rgba(255, 170, 0, .55); } }
   @keyframes mu-twinkle { 0%, 100% { opacity: .35; transform: scale(.7) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
   @media (prefers-reduced-motion: reduce) { .sc-av.mu-champ, .sc-av.mu-champ::after { animation: none; } }
+  .mu-live { border-top: 1px solid var(--panel-border); padding: 6px 10px 8px; }
+  .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 4px; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .mu-lgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
+  .mu-lr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; padding: 3px 0; align-items: baseline; } .mu-lr.r { text-align: right; } .mu-lr.r .mu-ln { order: 2; } .mu-lr.r .mu-la { order: 1; } .mu-lr.r .mu-lg2 { order: 4; } .mu-lr.r .mu-lj { order: 3; }
+  .mu-lr.r { grid-template-columns: auto minmax(0, 1fr); }
+  .mu-ln { font-size: 0.74rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-la { font-size: 0.8rem; font-weight: 800; color: var(--good); font-variant-numeric: tabular-nums; }
+  .mu-lg2, .mu-lj { font-size: 0.56rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mu-lnone { font-size: 0.65rem; color: var(--text-dim); padding: 2px 0; }
+  .mu-fr { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; gap: 0 6px; align-items: baseline; padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 55%, transparent); font-size: 0.68rem; }
+  .mu-fr.new { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .mu-ft, .mu-fm { font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; } .mu-fp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-fp .neg { color: var(--bad); }
+  .mu-fd { font-weight: 800; font-variant-numeric: tabular-nums; } .mu-fd.gain { color: var(--good); } .mu-fd.loss { color: var(--bad); }
   .mu-body { border-top: 1px solid var(--panel-border); padding: 2px 10px 8px; }
   .mu-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 0 4px; align-items: start; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent); }
   .mu-row:first-child { border-top: 0; }
@@ -10883,6 +10895,28 @@
     var pos = wp > 50 ? 0 : wp < 50 ? 100 : 50;
     return html.replace(/left:[\d.]+%/, "left:" + pos + "%").replace(/data-to="[\d.]+"/, 'data-to="' + pos + '"').replace('class="sc-av"', 'class="sc-av mu-champ"');
   }
+  // Live games: this matchup's started players and its latest scoring plays, like Rumblin''s Live Players and Score Feed.
+  function muLiveHtml(L, R) {
+    var sides = [L, R].filter(Boolean), cols = "", any = false;
+    [L, R].forEach(function (t, i) {
+      if (!t) { cols += "<div></div>"; return; }
+      var rows = t.players.filter(function (p) { return p.game_status === "in_progress" && !rbRuledOut(p) && !(isOutStatus(p.injury_status) && !p.replacement); }).map(function (p) {
+        any = true;
+        var ml = p.game_minutes_left != null ? p.game_minutes_left + "m" : "", gl = ml + (p.game_score ? (ml ? " · " : "") + p.game_score : "");
+        return '<div class="mu-lr' + (i ? " r" : "") + '"><span class="mu-ln">' + escapeHtml(p.short_name || p.name) + '</span><span class="mu-la">' + num(p.actual).toFixed(2) + '</span><span class="mu-lg2">' + escapeHtml(gl) + '</span><span class="mu-lj">proj ' + num(p.proj).toFixed(2) + "</span></div>";
+      }).join("");
+      cols += '<div class="mu-lc' + (i ? " r" : "") + '">' + (rows || '<div class="mu-lnone">No one live</div>') + "</div>";
+    });
+    var ids = {}; sides.forEach(function (t) { ids[t.rid] = t; });
+    var items = (state.feed || []).filter(function (f) { return ids[f.rid]; }), now = Date.now();
+    if (!any && !items.length) return "";
+    var feed = items.slice(0, 5).map(function (f) {
+      var tm = new Date(f.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s*[AP]M$/i, "");
+      return '<div class="mu-fr' + (now - f.ts < 4000 ? " new" : "") + '"><span class="mu-ft">' + escapeHtml(tm) + '</span><span class="mu-fp"><b>' + escapeHtml(f.n || "") + "</b> " + rbPlayHtml(f.p) + '</span><span class="mu-fm">' + escapeHtml(ids[f.rid].name) + '</span><span class="mu-fd ' + (f.d > 0 ? "gain" : "loss") + '">' + (f.d > 0 ? "+" : "−") + Math.abs(f.d).toFixed(2) + "</span></div>";
+    }).join("");
+    return '<div class="mu-live"><div class="mu-lh">Live players</div><div class="mu-lgrid">' + cols + "</div>" +
+      '<div class="mu-lh">Score feed' + (items.length > 5 ? "<small>latest 5 of " + items.length + "</small>" : "") + "</div>" + (feed || '<div class="mu-lnone">No scoring yet. New points show up within 30 seconds of a play.</div>') + "</div>";
+  }
   function muCardEl(L, R, kind, week, open) {
     var el = document.createElement("div"), col = rbColor(L.rid), wp = muWinPct(L, R, kind), done = kind === "past" || (kind === "live" && state.live && state.live.weekFinal);
     var mine = state.rb.me != null && (L.rid === state.rb.me || (R && R.rid === state.rb.me));
@@ -10890,7 +10924,7 @@
     el.style.setProperty("--c", col);
     scAvatars();
     var bar = wp == null ? "" : '<div class="mu-wpw">' + muBarEnd(scBarHtml(L, R, wp, col, col), done, wp) + "</div>";
-    el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" +
+    el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" + (kind === "live" && !done ? muLiveHtml(L, R) : "") +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
     var toggle = function () { var o = state.rb.open; o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin(); };
