@@ -8830,7 +8830,7 @@
   }
   // A finished week as the same team shape the live view uses: final points, the starters, and who each team played.
   function rbPastTeams(week) {
-    var wd = weekDetailFromFile(week), hw = rbWeekLog(week);
+    var wd = weekDetailFromFile(week) || (state.rb.mu && state.muStart && state.muStart[week]) || null, hw = rbWeekLog(week);   // Matchups shows Sleeper's lineups straight away; the EPA file's (with credited backup QBs) replace them when it lands
     if (!wd || !hw) return [];
     var names = {};
     ((state.history && state.history.standings) || []).forEach(function (st) { names[st.roster_id] = st.manager; });
@@ -10746,7 +10746,8 @@
     // stats and bench download alongside the EPA file, not after it
     muLoadStats(week);
     if (!(state.muBench && state.muBench[week]) && state.muBenchBusy !== week) { var er0 = (state.muBenchErr || {})[week]; if (!er0 || Date.now() - er0 > 8000) muLoadBench(week); }
-    if (!state.epa) { if (!state.muEpaBusy) { state.muEpaBusy = true; epaLoad().then(function () { state.muEpaBusy = false; renderRumblin(); }, function () { state.muEpaBusy = false; }); } return []; }
+    // EPA goes last: only once the lineups, bench and stats are in does its file load (it adds credited backup QBs)
+    if (!state.epa && !state.muEpaBusy && state.muStart && state.muStart[week] && state.muStats && state.muStats[week]) { state.muEpaBusy = true; epaLoad().then(function () { state.muEpaBusy = false; renderRumblin(); }, function () { state.muEpaBusy = false; }); }
     var teams = rbPastTeams(week);
     var hw = (state.history && state.history.weekly) || {}, done = ((state.history && state.history.weeks_completed) || []).map(Number);
     teams.forEach(function (t) {
@@ -10769,9 +10770,18 @@
   function muLoadBench(week) {
     var lid = state.history && state.history.league_id; if (!lid) return;
     state.muBenchBusy = week;
-    Promise.all([fetchJson(API_V1 + "/league/" + lid + "/matchups/" + week), ensurePlayersMeta()]).then(function (res) {
-      var meta = res[1] || {}, by = {};
+    Promise.all([fetchJson(API_V1 + "/league/" + lid + "/matchups/" + week), ensurePlayersMeta(), fetchJson(API_V1 + "/league/" + lid).catch(function () { return null; })]).then(function (res) {
+      var meta = res[1] || {}, by = {}, slots = (res[2] && res[2].roster_positions) || [], sd = {};
       (res[0] || []).forEach(function (m) {
+        var pts0 = m.players_points || {}, sl = [];
+        (m.starters || []).forEach(function (pid, i) {
+          if (!pid || pid === "0") return;
+          var pm = meta[pid] || null;
+          sl.push({ player_id: pid, name: pm ? playerName(pm) : pid, short_name: pm ? shortPlayerName(pm) : null, position: pm ? (pm.position || null) : null, actual: round2(num(pts0[pid])), proj: 0, played: true,
+            injury_status: null, team: pm ? (pm.team || null) : null, game_status: "complete", game_start_ms: null, slot: slots[i] || null });
+        });
+        sl.sort(function (a, b) { return tooltipSlotRank(a.slot) - tooltipSlotRank(b.slot); });
+        sd[m.roster_id] = sl;
         var starters = {}, pts = m.players_points || {};
         (m.starters || []).forEach(function (pid) { starters[pid] = true; });
         by[m.roster_id] = (m.players || []).filter(function (pid) { return pid && pid !== "0" && !starters[pid]; }).map(function (pid) {
@@ -10781,7 +10791,7 @@
         }).sort(function (a, b) { return tooltipSlotRank(a.position) - tooltipSlotRank(b.position); });
       });
       if (!Object.keys(by).length) throw new Error("no bench");
-      state.muBench = state.muBench || {}; state.muBench[week] = by;
+      state.muBench = state.muBench || {}; state.muBench[week] = by; state.muStart = state.muStart || {}; state.muStart[week] = sd;
     }).catch(function () { state.muBenchErr = state.muBenchErr || {}; state.muBenchErr[week] = Date.now(); }).then(function () { state.muBenchBusy = null; if (state.rb.mu && muSel().week === week) renderRumblin(); });
   }
   // The shared identity (the Hub's "Who are you?") is a manager NAME; roster numbers can differ between seasons or load late.
