@@ -10781,6 +10781,15 @@
             injury_status: null, team: pm ? (pm.team || null) : null, game_status: "complete", game_start_ms: null, slot: slots[i] || null });
         });
         sl.sort(function (a, b) { return tooltipSlotRank(a.slot) - tooltipSlotRank(b.slot); });
+        // a QB-injury replacement the league credited comes from the history file, so it shows without the EPA file
+        ((state.history && state.history.qb_adjustments) || []).forEach(function (e) {
+          if (e.week !== week || e.roster_id !== m.roster_id || (e.confidence !== "likely" && e.confidence !== "confirmed")) return;
+          (e.backup_qbs || []).forEach(function (bq) {
+            var bm = meta[bq.player_id] || null;
+            sl.push({ player_id: bq.player_id, name: bm ? playerName(bm) : bq.name, short_name: bm ? shortPlayerName(bm) : null, position: "QB", actual: round2(num(bq.points)), proj: 0, played: true,
+              injury_status: null, team: bm ? (bm.team || null) : null, game_status: "complete", game_start_ms: null, slot: null, replacement: e.confidence });
+          });
+        });
         sd[m.roster_id] = sl;
         var starters = {}, pts = m.players_points || {};
         (m.starters || []).forEach(function (pid) { starters[pid] = true; });
