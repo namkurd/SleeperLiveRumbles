@@ -1397,10 +1397,9 @@
   .mu-hb b { color: var(--text); font-size: 0.72rem; } .mu-hv { font-size: 0.6rem; color: var(--text-dim); white-space: nowrap; } .mu-hv b { color: var(--c); font-size: 0.72rem; }
   .mu-hd .rb-you { font-size: 0.5rem; padding: 1px 4px; align-self: center; }
   .mu-vs { text-align: center; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--text-dim); padding-top: 6px; }
-  .mu-wp { grid-column: 1 / -1; position: relative; height: 17px; margin-top: 7px; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--c) 16%, transparent); }
-  .mu-wp i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); border-radius: 9px 0 0 9px; }
-  .mu-wp b { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font-size: 0.62rem; font-weight: 800; padding: 0 8px; font-variant-numeric: tabular-nums; }
-  .mu-wp b.a { left: 0; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45); } .mu-wp b.b { right: 0; color: var(--text); }
+  .mu-wpw { grid-column: 1 / -1; position: relative; }
+  .mu-wpw .sc-bar { margin: 18px 6px 14px; }
+  .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; }
   .mu-body { border-top: 1px solid var(--panel-border); padding: 2px 10px 8px; }
   .mu-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 0 4px; align-items: start; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent); }
   .mu-row:first-child { border-top: 0; }
@@ -10783,7 +10782,7 @@
   function muPlayerHtml(p, side, kind, stats, struck) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
-    var sub = (p.position || "") + (p.team ? " • " + p.team : ""), when = "";
+    var sub = p.team || "", when = "";
     if (kind !== "fut") {
       if (st === "in_progress") when = p.game_minutes_left != null ? p.game_minutes_left + "m left" : "live";
       else if (st === "pre_game") when = rbShortStart(p.game_start_ms);
@@ -10792,7 +10791,7 @@
     var stat = kind === "fut" ? "" : muStatLine(p, stats && stats[p.player_id]);
     var cls = (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pn" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
-      '<div class="mu-pb"><span class="mu-pm">' + escapeHtml(sub) + (when ? " · " + escapeHtml(when) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>" +
+      '<div class="mu-pb"><span class="mu-pm">' + escapeHtml(sub) + (when ? (sub ? " · " : "") + escapeHtml(when) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>" +
       (stat ? '<div class="mu-st">' + escapeHtml(stat) + "</div>" : "") + "</div>";
   }
   function muSlotBadge(slot, pa, pb) {
@@ -10841,9 +10840,11 @@
     var mine = state.rb.me != null && (L.rid === state.rb.me || (R && R.rid === state.rb.me));
     el.className = "mu-card" + (mine ? " mine" : "") + (open ? " open" : "") + (R ? "" : " solo");
     el.style.setProperty("--c", col);
-    var bar = wp == null ? "" : '<div class="mu-wp' + (done ? " done" : "") + '" title="' + (done ? "Final" : wp + "% to win") + '"><i style="width:' + wp + '%"></i><b class="a">' + (done ? (wp > 50 ? "W" : wp < 50 ? "L" : "T") : wp + "%") + '</b><b class="b">' + (done ? (wp < 50 ? "W" : wp > 50 ? "L" : "T") : (100 - wp) + "%") + "</b></div>";
+    scAvatars();
+    var bar = wp == null ? "" : '<div class="mu-wpw"><span class="mu-wl a">' + (done ? (wp > 50 ? "W" : wp < 50 ? "L" : "T") : wp + "%") + '</span><span class="mu-wl b">' + (done ? (wp < 50 ? "W" : wp > 50 ? "L" : "T") : (100 - wp) + "%") + "</span>" + scBarHtml(L, R, wp, col, col) + "</div>";
     el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind) + bar + "</div>" +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
+    requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
     var toggle = function () { var o = state.rb.open; o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin(); };
     var hd = el.querySelector(".mu-hd");
     hd.addEventListener("click", toggle);
