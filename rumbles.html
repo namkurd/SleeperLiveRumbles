@@ -10824,7 +10824,7 @@
     var add = function (t, test) { g.push({ t: t, test: test }); };
     if (pos === "DEF") {
       var np = function (c, l) { return c ? c + " " + l : ""; };
-      add(np(n("sack"), "SCK"), re(/^(sack|sack_yd)$/)); add(np(n("int"), "INT"), re(/^int$/)); add(np(n("fum_rec"), "FR"), re(/^fum_rec$/)); add(np(n("ff"), "FF"), re(/^ff$/));
+      add(np(n("sack"), "SCK"), re(/^(sack|sack_yd)$/)); add(np(n("int"), "INT"), re(/^int$/)); add(np(n("fum_rec") + n("def_st_fum_rec") + n("st_fum_rec"), "FR"), re(/^(fum_rec|def_st_fum_rec|st_fum_rec)$/)); add(np(n("ff") + n("def_st_ff") + n("st_ff"), "FF"), re(/^(ff|def_st_ff|st_ff)$/));
       add(np(n("def_td") + n("def_st_td") + n("st_td"), "TD"), re(/^(def_td|def_st_td|st_td|int_td|fum_rec_td)$/)); add(np(n("safe"), "SAF"), re(/^safe$/)); add(np(n("blk_kick"), "BLK"), re(/^blk_kick$/));
       add(np(n("def_3_and_out"), "3nO"), re(/^def_3_and_out$/)); add(np(n("def_4_and_stop"), "4stop"), re(/^def_4_and_stop$/));
       var dr = n("int_ret_yd") + n("fum_ret_yd") + n("fg_ret_yd") + n("blk_kick_ret_yd"); add(dr ? dr + "y DefRet" : "", re(/^(int|fum|fg|blk_kick)_ret_yd$/));
@@ -10833,7 +10833,7 @@
       return g;
     }
     if (pos === "K") {
-      add(n("fga") || n("fgm") ? n("fgm") + "/" + n("fga") + " FG" : "", re(/^fg/)); add(n("xpa") || n("xpm") ? n("xpm") + "/" + n("xpa") + " XP" : "", re(/^xp/));
+      add("", re(/^fg/)); add(n("xpa") || n("xpm") ? n("xpm") + "/" + n("xpa") + " XP" : "", re(/^xp/));
       return g;
     }
     add(n("pass_att") ? n("pass_cmp") + "/" + n("pass_att") + " " + n("pass_yd") + "y" : "", re(/^(pass_(cmp|att|inc|yd|\d)|bonus_pass)/));
@@ -10851,6 +10851,7 @@
     var r = Math.round(v * 100) / 100; return r === 1 ? "1 " + ab : r + " " + ab;
   }
   // [{t: "13c 100y", p: 10}, ...] for one player; p is null when the league's scoring isn't known.
+  function n0(v) { return typeof v === "number" ? v : 0; }
   function muStatTokens(p, s) {
     if (!s) return [];
     var sc = muScoring(), G = muGroups(p.position, s), pts = G.map(function () { return 0; }), other = {};
@@ -10867,6 +10868,18 @@
     }
     var out = [];
     G.forEach(function (g, i) { if (g.t) out.push({ t: g.t, p: sc ? pts[i] : null }); });
+    if (p.position === "K") {
+      var W = function (k) { return sc && typeof sc[k] === "number" ? sc[k] : 0; }, mk = 0, ms = 0;
+      [["0_19", "0-19"], ["20_29", "20-29"], ["30_39", "30-39"], ["40_49", "40-49"], ["50p", "50+"]].forEach(function (b) {
+        var m = n0(s["fgm_" + b[0]]), x = n0(s["fgmiss_" + b[0]]); mk += m; ms += x;
+        if (m) out.push({ t: m + " " + b[1] + " FG", p: sc ? m * (W("fgm") + W("fgm_" + b[0])) : null });
+        if (x) out.push({ t: x + " " + b[1] + " miss", p: sc ? x * W("fgmiss") : null });
+      });
+      if (n0(s.fgm) > mk) out.push({ t: (n0(s.fgm) - mk) + " FG", p: sc ? (n0(s.fgm) - mk) * W("fgm") : null });
+      if (n0(s.fgmiss) > ms) out.push({ t: (n0(s.fgmiss) - ms) + " miss", p: sc ? (n0(s.fgmiss) - ms) * W("fgmiss") : null });
+      var yb = n0(s.fgm_yds_over_30); if (yb && W("fgm_yds_over_30")) out.push({ t: yb + " yards", p: yb * W("fgm_yds_over_30") });
+    }
+    if (p.position === "DEF" && sc) out = out.filter(function (x) { return x.p == null || Math.abs(x.p) >= 0.005; });
     if (sc) for (var ok in other) if (Math.abs(other[ok].p) >= 0.005) out.push({ t: muOtherLabel(ok, other[ok].v), p: other[ok].p });
     return out;
   }
@@ -10875,7 +10888,7 @@
     var tk = muStatTokens(p, s).map(function (x, i) { x.i = i; return x; }); if (!tk.length) return "";
     tk.sort(function (a, b) { return (b.p || 0) - (a.p || 0) || a.i - b.i; });
     return '<div class="mu-st">' + tk.map(function (x) {
-      return '<span class="mu-sg"><span class="mu-sgt">' + escapeHtml(x.t) + "</span>" + (x.p == null ? "" : '<span class="mu-sgp ' + (x.p > 0.004 ? "pos" : x.p < -0.004 ? "neg" : "zero") + '">' + muPtsText(x.p) + "</span>") + "</span>";
+      return '<span class="mu-sg" data-p="' + (x.p == null ? 0 : Math.abs(x.p)) + '"><span class="mu-sgt">' + escapeHtml(x.t) + "</span>" + (x.p == null ? "" : '<span class="mu-sgp ' + (x.p > 0.004 ? "pos" : x.p < -0.004 ? "neg" : "zero") + '">' + muPtsText(x.p) + "</span>") + "</span>";
     }).join("") + "</div>";
   }
   // A stat line never wraps: if it is too wide for its half of the card it gets a little smaller.
@@ -10883,7 +10896,13 @@
     [].forEach.call(root.querySelectorAll(".mu-st"), function (el) {
       var fs = 0.58; el.style.fontSize = fs + "rem";
       var need = function () { var w = 0, k = el.children; for (var i = 0; i < k.length; i++) w += k[i].getBoundingClientRect().width; return w + Math.max(0, k.length - 1) * (parseFloat(getComputedStyle(el).columnGap) || 0); };
-      while (need() > el.clientWidth + 1 && fs > 0.3) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + "rem"; }
+      while (need() > el.clientWidth + 1 && fs > 0.34) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + "rem"; }
+      for (var g = 6; need() > el.clientWidth + 1 && g >= 1; g -= 1.5) el.style.columnGap = g + "px";
+      // still too wide: drop the stats worth the fewest points so nothing is cut off at the edge
+      while (need() > el.clientWidth + 1 && el.children.length > 1) {
+        var k = [].slice.call(el.children), lo = k[0]; k.forEach(function (c) { if (parseFloat(c.getAttribute("data-p")) < parseFloat(lo.getAttribute("data-p"))) lo = c; });
+        el.removeChild(lo);
+      }
     });
   }
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
