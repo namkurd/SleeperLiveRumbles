@@ -525,6 +525,8 @@
     background: #6b7280;
   }
   .pos-QB { background: #dc2626; }
+  /* a saved secondary league: no DTF Club house-rule sections, EPA file, Rulebook line */
+  html.other-league .dtf-only, html.other-league #epa-toggle, html.other-league footer > span:first-child { display: none !important; }
   .pos-RB { background: #16a34a; }
   .pos-WR { background: #2563eb; }
   .pos-TE { background: #eab308; color: #1a1d24; }
@@ -2211,10 +2213,10 @@
     <span id="live-week-label" hidden></span>
   </footer>
 
-  <h2 class="section-title">QB Injury Backup Adjustments</h2>
-  <p class="section-subtitle">If a QB you started gets injured and ruled OUT on Sleeper during their game, all points by that NFL team's backup QBs go to your team. <span id="qb-adj-live-label"></span></p>
+  <h2 class="section-title dtf-only">QB Injury Backup Adjustments</h2>
+  <p class="section-subtitle dtf-only">If a QB you started gets injured and ruled OUT on Sleeper during their game, all points by that NFL team's backup QBs go to your team. <span id="qb-adj-live-label"></span></p>
 
-  <div class="table-panel">
+  <div class="table-panel dtf-only">
     <div class="qb-scroll-hint">Swipe to see the full row →</div>
     <div class="table-scroll">
     <table id="qb-adj-table">
@@ -2235,7 +2237,7 @@
     </table>
     </div>
   </div>
-  <ul class="footnote qb-adj-legend">
+  <ul class="footnote qb-adj-legend dtf-only">
     <li><strong>Confirmed:</strong> the commissioner has added the backup's points to your official score.</li>
     <li><strong>Likely:</strong> your starter's status changed to Out during the game and a backup from his team came in and scored. The backup's points count toward your score. It becomes Confirmed once the commissioner enters it in Sleeper. Hover or tap the QB's name to see when the change was logged.</li>
     <li><strong>Possible:</strong> your QB played and a backup from his team also played, but his status was not caught changing to Out during the game. This could just be a normal substitution, so no points are added unless the commissioner confirms it.</li>
@@ -2306,13 +2308,21 @@
 (function () {
   "use strict";
 
+  // A saved secondary league (picked in the Hub: dtf.league / dtf.leagues). It uses its own Sleeper data and scoring, and none of the DTF Club
+  // house rules (no QB-injury replacement anywhere) or DTF-only data files.
+  var OTHER = null;
+  try {
+    var _lid = localStorage.getItem("dtf.league");
+    if (_lid) OTHER = (JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return x && String(x.id) === String(_lid); })[0]) || null;
+    if (OTHER) document.documentElement.classList.add("other-league");
+  } catch (e) { OTHER = null; }
   var HISTORY_URL = "./rumbles_history.json";
   // Past seasons: ?season=2025 shows that season's saved files (seasons/2025/...) instead of the live league. Nothing live
   // is fetched for it; it is read-only, like the current season once it is over.
   var SEASON_INDEX = [];     // seasons/index.json: the past seasons that can be opened
   var SEASON_CURRENT = null; // ...and which season is the live one
   var ARCHIVE = null;        // { season, base } while a past season is showing
-  var DATA_BASE = "./";      // where rumbles_history.json, epa_weekly.json and wp_timeline/ are read from
+  var DATA_BASE = OTHER ? "./__other_league__/" : "./";      // where rumbles_history.json, epa_weekly.json and wp_timeline/ are read from
   // Durable, timestamped log of QB-injury-backup cases that
   // capture_live_qb_injuries.py (a separate, more-frequently-scheduled
   // GitHub Actions workflow -- see that script's own header) confirmed
@@ -2326,13 +2336,13 @@
   // just means no durable captures are available yet -- every case
   // falls back to the pre-existing in-session game-status-gated check,
   // exactly as it worked before this file existed.
-  var LIVE_CAPTURES_URL = "./live_qb_captures.json";
+  var LIVE_CAPTURES_URL = OTHER ? "./__other_league__/none.json" : "./live_qb_captures.json";
   // Starters ruled out during their own game, logged by capture_live_qb_injuries.py (live_injury_captures.json) or entered by hand
   // (injury_overrides.json): "season:week:player id" -> true. They get the OUT tag whatever Sleeper's status says by now.
   var INJ_OUT = {};
   (function loadInjuryCaptures() {
     var add = function (season, week, pid) { if (pid != null) INJ_OUT[season + ":" + week + ":" + pid] = true; };
-    Promise.all([fetchJson("./live_injury_captures.json").catch(function () { return {}; }), fetchJson("./injury_overrides.json").catch(function () { return {}; })]).then(function (r) {
+    Promise.all([OTHER ? Promise.resolve({}) : fetchJson("./live_injury_captures.json").catch(function () { return {}; }), OTHER ? Promise.resolve({}) : fetchJson("./injury_overrides.json").catch(function () { return {}; })]).then(function (r) {
       ((r[0] || {}).captures || []).forEach(function (e) { if (e.player) add(e.season, e.week, e.player.player_id); });
       ((r[1] || {}).ruled_out || []).forEach(function (e) { add(e.season, e.week, e.player_id); });
       try { if (state.live && Object.keys(INJ_OUT).length) renderRumblin(); } catch (e) { /* the next refresh draws it */ }
@@ -3393,6 +3403,7 @@
   }
 
   function detectQbAdjustmentsForWeek(week, matchups, playersMeta, teamQbIndex, statsMap, scoringSettings, managerByRosterId, isFresh, teamGameSchedule, liveCaptures) {
+    if (OTHER) return [];   // the QB-injury replacement is a DTF Club house rule
     var entries = [];
     matchups.forEach(function (m) {
       var rosterId = m.roster_id;
@@ -3783,7 +3794,7 @@
     var sig = shown + "|" + SEASON_INDEX.map(function (r) { return r.season; }).join(",") + "|" + (ARCHIVE ? String((state.history && state.history.season) || "") : String(currentSeason || ""));
     if (sub.getAttribute("data-sig") === sig) return;
     sub.setAttribute("data-sig", sig);
-    if (!SEASON_INDEX.length) { sub.textContent = "DTF Club \u00b7 " + shown; return; }
+    if (!SEASON_INDEX.length) { sub.textContent = (OTHER ? OTHER.name : "DTF Club") + " \u00b7 " + shown; return; }
     var cur = ARCHIVE ? String(SEASON_CURRENT || (Math.max.apply(null, SEASON_INDEX.map(function (r) { return Number(r.season); })) + 1)) : String(currentSeason || "");
     var opts = [{ v: "", t: cur }].concat(SEASON_INDEX.map(function (r) { return { v: r.season, t: r.season }; }));
     sub.innerHTML = "DTF Club \u00b7 " + '<span class="season-pick"><select id="season-select" class="season-select" aria-label="Season" title="Switch season">' + opts.map(function (o) {
@@ -3801,6 +3812,7 @@
   });
 
   function loadSeasonIndex() {
+    if (OTHER) { SEASON_INDEX = []; return Promise.resolve(); }
     return fetchJson("./seasons/index.json").then(function (d) { SEASON_INDEX = (d && d.seasons) || []; SEASON_CURRENT = d && d.current || null; }, function () { SEASON_INDEX = []; }).then(function () {
       var y = null;
       try { y = new URLSearchParams(location.search).get("season"); } catch (e) { /* old browser */ }
@@ -3831,7 +3843,63 @@
     Object.keys((ARCHIVE && ARCHIVE.playoffs) || {}).forEach(function (k) { if (ARCHIVE.playoffs[k].short === "Final" && pastWeeks.indexOf(Number(k)) >= 0) w = Number(k); });
     return w;
   }
+  // A saved league has no pre-built history file: build the same structure from Sleeper (rosters, users, every scored week's matchups),
+  // with the Rumble rules (9 for the H2H win, +1 for every team outscored) applied the way build_rumbles.py does.
+  function loadOtherHistory() {
+    var lid = String(OTHER.id), sorted = function (a) { return a.slice().sort(function (x, y) { return x - y; }); };
+    return Promise.all([fetchJson(API_V1 + "/league/" + lid), fetchJson(API_V1 + "/league/" + lid + "/users"), fetchJson(API_V1 + "/league/" + lid + "/rosters")]).then(function (r) {
+      var lg = r[0] || {}, users = {}, set = lg.settings || {}, mgr = {}, rosters = r[2] || [];
+      (r[1] || []).forEach(function (u) { users[u.user_id] = u; });
+      rosters.forEach(function (ro) { var u = users[ro.owner_id]; mgr[ro.roster_id] = (u && (u.display_name || (u.metadata && u.metadata.team_name))) || ("Roster " + ro.roster_id); });
+      var lastReg = (Number(set.playoff_week_start) || 15) - 1, scored = Math.min(Number(set.last_scored_leg) || 0, lastReg), weeks = [];
+      for (var w = 1; w <= scored; w++) weeks.push(w);
+      var n = rosters.length, perWin = 9;
+      return Promise.all(weeks.map(function (w) { return fetchJson(API_V1 + "/league/" + lid + "/matchups/" + w).catch(function () { return []; }); })).then(function (all) {
+        var weekly = {}, cum = {}, done = [];
+        rosters.forEach(function (ro) { cum[ro.roster_id] = { rumbles: 0, pf: 0, pa: 0, h2h_w: 0, h2h_l: 0, vw: 0, vl: 0 }; });
+        all.forEach(function (ms, i) {
+          if (!ms || !ms.length) return;
+          var pts = {}, pairs = {}, res = {};
+          ms.forEach(function (m) { pts[m.roster_id] = round2(m.custom_points != null ? num(m.custom_points) : num(m.points)); (pairs[m.matchup_id] = pairs[m.matchup_id] || []).push(m); });
+          if (!Object.keys(pts).some(function (k) { return pts[k] > 0; })) return;   // not played yet
+          Object.keys(pairs).forEach(function (k) {
+            var pr = pairs[k];
+            if (pr.length !== 2) { pr.forEach(function (m) { res[m.roster_id] = { points: pts[m.roster_id], opponent_roster_id: null, opponent_points: null, h2h_win: null }; }); return; }
+            var a = pr[0], b = pr[1], pa = pts[a.roster_id], pb = pts[b.roster_id];
+            res[a.roster_id] = { points: pa, opponent_roster_id: b.roster_id, opponent_points: pb, h2h_win: pa > pb };
+            res[b.roster_id] = { points: pb, opponent_roster_id: a.roster_id, opponent_points: pa, h2h_win: pb > pa };
+          });
+          Object.keys(res).forEach(function (k) {
+            var inf = res[k], os = 0, ob = 0;
+            Object.keys(pts).forEach(function (o) { if (o !== k) { if (inf.points > pts[o]) os++; else if (pts[o] > inf.points) ob++; } });
+            inf.teams_outscored = os; inf.teams_outscored_by = ob; inf.rumbles = os + (inf.h2h_win ? perWin : 0);
+            var c = cum[k]; if (!c) return;
+            c.rumbles += inf.rumbles; c.pf += inf.points; if (inf.opponent_points != null) c.pa += inf.opponent_points;
+            if (inf.h2h_win === true) c.h2h_w++; else if (inf.h2h_win === false) c.h2h_l++;
+            c.vw += os; c.vl += ob;
+          });
+          weekly[String(weeks[i])] = res; done.push(weeks[i]);
+        });
+        var maxPer = perWin + Math.max(0, n - 1), maxPos = done.length * maxPer, lastK = done.length ? String(done[done.length - 1]) : null;
+        var standings = rosters.map(function (ro) {
+          var c = cum[ro.roster_id], li = lastK && weekly[lastK] && weekly[lastK][ro.roster_id] || {};
+          return { roster_id: ro.roster_id, manager: mgr[ro.roster_id], rumbles: c.rumbles, rumble_pct: maxPos ? Math.round(c.rumbles / maxPos * 1000) / 10 : 0, last_completed_week_rumbles: li.rumbles || 0,
+            last_completed_week_points: round2(li.points || 0), pf: round2(c.pf), pa: round2(c.pa), h2h_w: c.h2h_w, h2h_l: c.h2h_l, vs_field_w: c.vw, vs_field_l: c.vl };
+        }).sort(function (a, b) { return b.rumbles - a.rumbles || b.pf - a.pf; });
+        standings.forEach(function (x, i) { x.rank = i + 1; });
+        if (Number(set.playoff_teams)) PLAYOFF_SPOTS = Number(set.playoff_teams);
+        MAX_RUMBLES_PER_WEEK = maxPer;
+        state.history = { season: String(lg.season || ""), league_id: lid, generated_at: new Date().toISOString(), weeks_completed: done, max_rumbles_per_week: maxPer, rumbles_per_h2h_win: perWin, standings: standings, weekly: weekly, qb_adjustments: [], league_name: lg.name || OTHER.name };
+        if (lg.name && lg.name !== OTHER.name) { OTHER.name = lg.name; }
+      });
+    }).catch(function (err) {
+      console.warn("[rumbles] couldn't load the saved league:", err);
+      state.historyError = err;
+      state.history = { season: null, league_id: lid, weeks_completed: [], max_rumbles_per_week: MAX_RUMBLES_PER_WEEK, standings: [], weekly: {}, qb_adjustments: [] };
+    });
+  }
   function loadHistory() {
+    if (OTHER) return loadOtherHistory();
     state.historyError = null;
     return fetchJson(HISTORY_URL)
       .then(function (data) {
@@ -9059,7 +9127,7 @@
   // ---------------------------------------------------------------------------
   // Win-probability chart: loading, the mini chart in each Scenarios block, the expanded sheet, sharing.
   // ---------------------------------------------------------------------------
-  var WP_LIVE_RAW = "https://raw.githubusercontent.com/namkurd/SleeperLiveRumbles/wp-data/wp_live/week_";
+  var WP_LIVE_RAW = OTHER ? "./__other_league__/wp_live_" : "https://raw.githubusercontent.com/namkurd/SleeperLiveRumbles/wp-data/wp_live/week_";
   var wpDocs = {};         // week -> { doc, at, busy, final, missing }
   var wpIdx = null;        // wp_timeline/index.json: which weeks have a play-by-play timeline
   var wpIdxBusy = false;
@@ -11715,10 +11783,11 @@
     renderRumblin();
   });
   // ---- remembering who you are (this device only) ----------------------
-  var RB_ME_KEY = "rumbles.me";
+  var RB_ME_KEY = OTHER ? "rumbles.me." + OTHER.id : "rumbles.me";
   // Who you are is shared with the rest of the app: the hub's "Who are you?" picker stores {id, name} under dtf.me, and picking
   // here writes it too, so one choice follows you everywhere. The shared name wins when there is one.
   function dtfMeName() {
+    if (OTHER) return null;   // the Hub's identity is a DTF Club manager
     try { var v = JSON.parse(localStorage.getItem("dtf.me") || "null"); return v && v.name ? String(v.name) : null; } catch (e) { return null; }
   }
   function rbSaveMe(rid) {
@@ -11727,7 +11796,7 @@
       var row = rbFindManager(rid);
       if (row) {
         localStorage.setItem(RB_ME_KEY + ".name", row.manager);   // roster numbers change from year to year; the name does not
-        localStorage.setItem("dtf.me", JSON.stringify({ id: String(row.manager).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name: row.manager }));
+        if (!OTHER) localStorage.setItem("dtf.me", JSON.stringify({ id: String(row.manager).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name: row.manager }));
       }
     } catch (e) { /* storage blocked: fine */ }
   }
