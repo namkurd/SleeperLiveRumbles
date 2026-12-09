@@ -10781,6 +10781,15 @@
       state.muBench = state.muBench || {}; state.muBench[week] = by;
     }).catch(function () { state.muBenchErr = state.muBenchErr || {}; state.muBenchErr[week] = Date.now(); }).then(function () { state.muBenchBusy = null; if (state.rb.mu && muSel().week === week) renderRumblin(); });
   }
+  // The shared identity (the Hub's "Who are you?") is a manager NAME; roster numbers can differ between seasons or load late.
+  // Whenever teams are on screen and the stored roster isn't among them, find the manager by name instead.
+  function rbResolveMe(teams) {
+    var rb = state.rb;
+    if (rb.me != null && teams.some(function (t) { return t.rid === rb.me; })) return;
+    var nm = dtfMeName() || rbLoadMeName(); if (!nm) return;
+    var t = teams.filter(function (x) { return String(x.name).toLowerCase() === String(nm).toLowerCase(); })[0];
+    if (t) { rb.me = t.rid; rb.muMe = null; }
+  }
   function rbMatchupOpenMe(teams) {   // before the cards are drawn: the first time for a manager, their own matchup starts open
     var rb = state.rb; if (!rb.mu || rb.me == null) return;
     var meT = teams.filter(function (t) { return t.rid === rb.me; })[0];
@@ -10946,6 +10955,7 @@
     bar.hidden = !rb.mu;
     if (!rb.mu) return;
     Object.keys(rb.cardEls).forEach(function (k) { rb.cardEls[k].remove(); });   // Matchups draws its own combined cards
+    rbResolveMe(teams);
     var by = {}; teams.forEach(function (t) { by[t.rid] = t; });
     var seen = {}, pairs = [];
     teams.slice().sort(function (a, b) { return a.rid - b.rid; }).forEach(function (t) {
@@ -11145,6 +11155,7 @@
     // Cards. Only fade the ones with nobody in a live game while some game IS live; with none live, every card is bright.
     var rbAnyLive = teams.some(function (t) { return t.liveCount > 0; });
     var rbView = document.getElementById("rumblin-view"); if (rbView) rbView.classList.toggle("rb-nolive", !rbAnyLive);
+    if (rb.mu) rbResolveMe(teams);
     rbMatchupOpenMe(teams);
     var before = rbRects(rb.cardEls);
     Object.keys(rb.cardEls).forEach(function (rid) {
