@@ -10824,7 +10824,7 @@
     var add = function (t, test) { g.push({ t: t, test: test }); };
     if (pos === "DEF") {
       var np = function (c, l) { return c ? c + " " + l : ""; };
-      add(np(n("sack"), "SCK"), re(/^(sack|sack_yd)$/)); add(np(n("int"), "INT"), re(/^int$/)); add(np(n("fum_rec"), "FR"), re(/^fum_rec$/)); add(np(n("ff"), "FF"), re(/^ff$/));
+      add(np(n("sack"), "SCK"), re(/^(sack|sack_yd)$/)); add(np(n("int"), "INT"), re(/^int$/)); add(np(n("fum_rec") + n("def_st_fum_rec") + n("st_fum_rec"), "FR"), re(/^(fum_rec|def_st_fum_rec|st_fum_rec)$/)); add(np(n("ff") + n("def_st_ff") + n("st_ff"), "FF"), re(/^(ff|def_st_ff|st_ff)$/));
       add(np(n("def_td") + n("def_st_td") + n("st_td"), "TD"), re(/^(def_td|def_st_td|st_td|int_td|fum_rec_td)$/)); add(np(n("safe"), "SAF"), re(/^safe$/)); add(np(n("blk_kick"), "BLK"), re(/^blk_kick$/));
       add(np(n("def_3_and_out"), "3nO"), re(/^def_3_and_out$/)); add(np(n("def_4_and_stop"), "4stop"), re(/^def_4_and_stop$/));
       var dr = n("int_ret_yd") + n("fum_ret_yd") + n("fg_ret_yd") + n("blk_kick_ret_yd"); add(dr ? dr + "y DefRet" : "", re(/^(int|fum|fg|blk_kick)_ret_yd$/));
@@ -10877,7 +10877,7 @@
       });
       if (n0(s.fgm) > mk) out.push({ t: (n0(s.fgm) - mk) + " FG", p: sc ? (n0(s.fgm) - mk) * W("fgm") : null });
       if (n0(s.fgmiss) > ms) out.push({ t: (n0(s.fgmiss) - ms) + " miss", p: sc ? (n0(s.fgmiss) - ms) * W("fgmiss") : null });
-      var yb = n0(s.fgm_yds_over_30); if (yb && W("fgm_yds_over_30")) out.push({ t: yb + "y>30", p: yb * W("fgm_yds_over_30") });
+      var yb = n0(s.fgm_yds_over_30); if (yb && W("fgm_yds_over_30")) out.push({ t: yb + " yards", p: yb * W("fgm_yds_over_30") });
     }
     if (p.position === "DEF" && sc) out = out.filter(function (x) { return x.p == null || Math.abs(x.p) >= 0.005; });
     if (sc) for (var ok in other) if (Math.abs(other[ok].p) >= 0.005) out.push({ t: muOtherLabel(ok, other[ok].v), p: other[ok].p });
