@@ -10872,6 +10872,32 @@
     var r = Math.round(v * 100) / 100; return r === 1 ? "1 " + ab : r + " " + ab;
   }
   // [{t: "13c 100y", p: 10}, ...] for one player; p is null when the league's scoring isn't known.
+  // Sleeper only totals a kicker's field goals (makes per range, total and longest distance, total yards over 30), not each kick.
+  // Find every set of distances that fits those numbers; where all agree a kick's distance is exact, otherwise it keeps its range.
+  function muFgKicks(s) {
+    var B = [["0_19", "0-19", 17, 19], ["20_29", "20-29", 20, 29], ["30_39", "30-39", 30, 39], ["40_49", "40-49", 40, 49], ["50p", "50+", 50, 66]], slots = [];
+    B.forEach(function (b) { for (var c = n0(s["fgm_" + b[0]]); c > 0; c--) slots.push(b); });
+    var made = n0(s.fgm); if (!made) return [];
+    if (slots.length !== made || made > 7) return null;
+    var tot = typeof s.fgm_yds === "number" ? s.fgm_yds : null, lng = typeof s.fgm_lng === "number" ? s.fgm_lng : null, ov = typeof s.fgm_yds_over_30 === "number" ? s.fgm_yds_over_30 : null;
+    var sols = [], cur = [];
+    (function rec(i) {
+      if (sols.length > 4000) return;
+      if (i === slots.length) {
+        var sum = 0, mx = 0, o = 0; cur.forEach(function (d) { sum += d; mx = Math.max(mx, d); o += Math.max(0, d - 30); });
+        if ((tot == null || sum === tot) && (lng == null || mx === lng) && (ov == null || o === ov)) sols.push(cur.slice());
+        return;
+      }
+      var lo = slots[i][2], same = i > 0 && slots[i - 1] === slots[i];
+      if (same) lo = Math.max(lo, cur[i - 1]);
+      for (var d = lo; d <= slots[i][3]; d++) { cur[i] = d; rec(i + 1); }
+    })(0);
+    if (!sols.length || sols.length > 4000) return null;
+    var res = slots.map(function (b, i) { var d = sols[0][i], ok = sols.every(function (x) { return x[i] === d; }); return { d: ok ? d : null, b: b[1], key: b[0], share: 0 }; });
+    var known = 0, unk = 0; res.forEach(function (k) { if (k.d != null) known += Math.max(0, k.d - 30); else unk++; });
+    if (unk && ov != null) res.forEach(function (k) { if (k.d == null) k.share = (ov - known) / unk; });
+    return res;
+  }
   function n0(v) { return typeof v === "number" ? v : 0; }
   function muStatTokens(p, s) {
     if (!s) return [];
@@ -10890,15 +10916,16 @@
     var out = [];
     G.forEach(function (g, i) { if (g.t) out.push({ t: g.t, p: sc ? pts[i] : null }); });
     if (p.position === "K") {
-      var W = function (k) { return sc && typeof sc[k] === "number" ? sc[k] : 0; }, mk = 0, ms = 0;
-      [["0_19", "0-19"], ["20_29", "20-29"], ["30_39", "30-39"], ["40_49", "40-49"], ["50p", "50+"]].forEach(function (b) {
-        var m = n0(s["fgm_" + b[0]]), x = n0(s["fgmiss_" + b[0]]); mk += m; ms += x;
-        if (m) out.push({ t: m + " " + b[1] + " FG", p: sc ? m * (W("fgm") + W("fgm_" + b[0])) : null });
-        if (x) out.push({ t: x + " " + b[1] + " miss", p: sc ? x * W("fgmiss") : null });
-      });
-      if (n0(s.fgm) > mk) out.push({ t: (n0(s.fgm) - mk) + " FG", p: sc ? (n0(s.fgm) - mk) * W("fgm") : null });
-      if (n0(s.fgmiss) > ms) out.push({ t: (n0(s.fgmiss) - ms) + " miss", p: sc ? (n0(s.fgmiss) - ms) * W("fgmiss") : null });
-      var yb = n0(s.fgm_yds_over_30); if (yb && W("fgm_yds_over_30")) out.push({ t: yb + " yards", p: yb * W("fgm_yds_over_30") });
+      var W = function (k) { return sc && typeof sc[k] === "number" ? sc[k] : 0; };
+      var kk = muFgKicks(s);
+      if (kk) kk.forEach(function (k) { out.push({ t: k.d != null ? k.d + "yd" : k.b + "yd", p: sc ? W("fgm") + W("fgm_" + k.key) + W("fgm_yds_over_30") * (k.d != null ? Math.max(0, k.d - 30) : k.share) : null }); });
+      else {   // the distances can't be pinned down: group the makes by range
+        [["0_19", "0-19"], ["20_29", "20-29"], ["30_39", "30-39"], ["40_49", "40-49"], ["50p", "50+"]].forEach(function (b) {
+          var m = n0(s["fgm_" + b[0]]); if (m) out.push({ t: m + " " + b[1] + " FG", p: sc ? m * (W("fgm") + W("fgm_" + b[0])) : null });
+        });
+        var yb = n0(s.fgm_yds_over_30); if (yb && W("fgm_yds_over_30")) out.push({ t: yb + " yards", p: yb * W("fgm_yds_over_30") });
+      }
+      var miss = n0(s.fgmiss); if (miss) out.push({ t: miss + " miss", p: sc ? miss * W("fgmiss") : null });
     }
     if (p.position === "DEF" && sc) out = out.filter(function (x) { return x.p == null || Math.abs(x.p) >= 0.005; });
     if (sc) for (var ok in other) if (Math.abs(other[ok].p) >= 0.005) out.push({ t: muOtherLabel(ok, other[ok].v), p: other[ok].p });
@@ -10915,7 +10942,7 @@
   // A stat line never wraps: if it is too wide for its half of the card it gets a little smaller.
   function muFitStats(root) {
     [].forEach.call(root.querySelectorAll(".mu-st"), function (el) {
-      var fs = 0.58; el.style.fontSize = fs + "rem";
+      var fs = 0.66; el.style.fontSize = fs + "rem";
       var need = function () { var w = 0, k = el.children; for (var i = 0; i < k.length; i++) w += k[i].getBoundingClientRect().width; return w + Math.max(0, k.length - 1) * (parseFloat(getComputedStyle(el).columnGap) || 0); };
       while (need() > el.clientWidth + 1 && fs > 0.34) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + "rem"; }
       for (var g = 6; need() > el.clientWidth + 1 && g >= 1; g -= 1.5) el.style.columnGap = g + "px";
