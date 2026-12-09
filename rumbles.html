@@ -1433,7 +1433,7 @@
   .mu-st { display: flex; flex-wrap: nowrap; gap: 0 8px; margin-top: 2px; font-size: 0.58rem; line-height: 1.25; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow: hidden; } .mu-p.r .mu-st { justify-content: flex-end; }
   .mu-sg { display: inline-flex; flex-direction: column; align-items: center; white-space: nowrap; flex: none; } .mu-sgp { font-size: 0.92em; font-weight: 700; } .mu-sgp.pos { color: var(--good); } .mu-sgp.neg { color: var(--bad); } .mu-sgp.zero { opacity: 0.6; }
   .mu-p.live .mu-ps { color: var(--good); } .mu-p.pre .mu-ps { opacity: 0.4; } .mu-p.out .mu-pn { text-decoration: line-through; opacity: 0.55; } .mu-out { color: var(--bad); font-style: normal; font-weight: 800; }
-  .mu-p.repl .mu-pn::before { content: "+ "; color: var(--c); } .mu-p.empty { min-height: 1px; }
+  .mu-p.repl .mu-pn, .mu-p.repl .mu-ps { color: var(--replacement); } .mu-slot.mu-repl { color: var(--replacement); } .mu-ts.repl { color: var(--replacement); } .mu-tsw { position: relative; display: inline-block; } .mu-qa { position: absolute; top: 100%; right: 0; margin-top: 1px; font-size: 0.62rem; font-weight: 700; line-height: normal; font-variant-numeric: tabular-nums; color: var(--replacement); white-space: nowrap; } .mu-p.empty { min-height: 1px; }
   .mu-vs-old { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
   .rb-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(var(--rb-cardw, 270px), 1fr)); align-items: start; }
   .rb-card {
@@ -10972,9 +10972,9 @@
   }
   function muSlotBadge(slot, pa, pb) {
     var raw = slot || (pa && pa.position) || (pb && pb.position) || "", lab = MU_SLOT[raw] || raw;
-    if (raw === "+") { raw = "QB"; lab = "+QB+"; }
+    var rep = raw === "+"; if (rep) { raw = "QB"; lab = "+QB+"; }
     var known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
-    return '<span class="pos-badge mu-slot' + (known[raw] ? " pos-" + raw : "") + '">' + escapeHtml(lab) + "</span>";
+    return '<span class="pos-badge mu-slot' + (known[raw] ? " pos-" + raw : "") + (rep ? " mu-repl" : "") + '">' + escapeHtml(lab) + "</span>";
   }
   function muRowsHtml(L, R, kind, week) {
     var stats = muStatsFor(kind, week), h = "";
@@ -10992,8 +10992,22 @@
         h += '<div class="mu-row">' + muPlayerHtml(pa, "l", kind, stats, struckA && pa && struckA(pa), bn, week) + (bn ? '<span class="mu-slot-sp"></span>' : muSlotBadge(slotOf, pa, pb)) + muPlayerHtml(pb, "r", kind, stats, struckB && pb && struckB(pb), bn, week) + "</div>";
       }
     }
-    rows(a.st, b.st, null, function (p) { return a.inj && String(p.player_id) === a.inj && a.rp.length > 0; }, function (p) { return b.inj && String(p.player_id) === b.inj && b.rp.length > 0; });
-    if (a.rp.length || b.rp.length) rows(a.rp, b.rp, "+");
+    // the replacement QB sits right under the QB he replaced
+    var anchor = function (side, t) {
+      if (!side.rp.length) return -1;
+      var id = side.inj;
+      if (!id && t) ((state.history && state.history.qb_adjustments) || []).forEach(function (e) { if (e.week === week && e.roster_id === t.rid && e.injured_qb && (e.confidence === "likely" || e.confidence === "confirmed")) id = String(e.injured_qb.player_id); });
+      var ix = -1; side.st.forEach(function (x, i) { if (ix < 0 && id && String(x.player_id) === id) ix = i; });
+      if (ix < 0) side.st.forEach(function (x, i) { if (ix < 0 && x.position === "QB") ix = i; });
+      return ix < 0 ? side.st.length - 1 : ix;
+    };
+    var ia = anchor(a, L), ib = anchor(b, R), struckL = function (p) { return a.inj && String(p.player_id) === a.inj && a.rp.length > 0; }, struckR = function (p) { return b.inj && String(p.player_id) === b.inj && b.rp.length > 0; };
+    for (var i = 0; i < Math.max(a.st.length, b.st.length); i++) {
+      var pa = a.st[i], pb = b.st[i];
+      h += '<div class="mu-row">' + muPlayerHtml(pa, "l", kind, stats, pa && struckL(pa), false, week) + muSlotBadge(null, pa, pb) + muPlayerHtml(pb, "r", kind, stats, pb && struckR(pb), false, week) + "</div>";
+      var xa = i === ia ? a.rp : [], xb = i === ib ? b.rp : [];
+      for (var j = 0; j < Math.max(xa.length, xb.length); j++) h += '<div class="mu-row">' + muPlayerHtml(xa[j], "l", kind, stats, false, false, week) + muSlotBadge("+", xa[j], xb[j]) + muPlayerHtml(xb[j], "r", kind, stats, false, false, week) + "</div>";
+    }
     if (a.bn.length || b.bn.length) { h += '<div class="mu-sec">BENCH</div>'; rows(a.bn, b.bn, "BN"); }
     else if (kind === "past") h += '<div class="mu-sec">' + ((state.muBenchErr || {})[week] ? "BENCH \u00b7 couldn\u2019t load, retrying\u2026" : "BENCH \u00b7 loading\u2026") + "</div>";
     if (a.ir.length || b.ir.length) { h += '<div class="mu-sec">IR</div>'; rows(a.ir, b.ir, "IR"); }
@@ -11011,9 +11025,9 @@
   }
   function muHeadSide(t, side, kind, pct) {
     if (!t) return '<div class="mu-hs ' + side + '"></div>';
-    var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid);
+    var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid), rpl = t.players.filter(function (x) { return x.replacement; });
     return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") +
-      '<span class="mu-ts">' + t.act.toFixed(2) + '</span></div><div class="mu-hb"><span><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H " + t.seasonW + "-" + t.seasonL + "</span>" + (pct == null ? "" : '<span class="mu-wp ' + (pct > 53 ? "g" : pct < 47 ? "r" : "y") + '" title="Win probability">' + pct + "%</span>") + "</div>" +
+      '<span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + t.act.toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + '</span></div><div class="mu-hb"><span><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H " + t.seasonW + "-" + t.seasonL + "</span>" + (pct == null ? "" : '<span class="mu-wp ' + (pct > 53 ? "g" : pct < 47 ? "r" : "y") + '" title="Win probability">' + pct + "%</span>") + "</div>" +
       '<div class="mu-hb"><span class="mu-hv"><b>' + t.rumbles + "</b> \u00b7 vs. Field " + t.vsField + "</span>" + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">proj ' + t.proj.toFixed(2) + "</span>") + "</div></div>";
   }
   // A decided matchup: the winner's picture sits at the very end of the bar.
