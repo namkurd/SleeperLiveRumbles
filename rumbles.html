@@ -1399,7 +1399,7 @@
   .mu-vs { text-align: center; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--text-dim); padding-top: 6px; }
   .mu-wpw { grid-column: 1 / -1; position: relative; }
   .mu-wpw .sc-bar { margin: 18px 6px 14px; }
-  .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; }
+  .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; } .mu-wl.win { color: var(--c); font-size: 0.8rem; font-weight: 900; top: 10px; } .mu-wl.a.win { left: 36px; } .mu-wl.b.win { right: 36px; }
   .mu-body { border-top: 1px solid var(--panel-border); padding: 2px 10px 8px; }
   .mu-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 0 4px; align-items: start; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent); }
   .mu-row:first-child { border-top: 0; }
@@ -4704,8 +4704,10 @@
     return Promise.all(need.map(function (w) {
       return Promise.all([
         fetchJson(API_V1 + "/league/" + meta.leagueId + "/matchups/" + w),
-        fetchJson(PROJECTIONS_BASE + "/" + meta.season + "/" + w + q).catch(function () { return []; })
+        fetchJson(PROJECTIONS_BASE + "/" + meta.season + "/" + w + q).catch(function () { return []; }),
+        fetchJson(SCORES_BASE + "/" + meta.seasonType + "/" + meta.season + "/" + w).catch(function () { return []; })
       ]).then(function (r) {
+        var sched = buildTeamGameSchedule(r[2] || []), hasSched = Object.keys(sched).length > 0;
         var ms = r[0] || [], projMap = arrayToPlayerMap(r[1]);
         if (!ms.length) throw new Error("Week " + w + " matchups aren't posted yet");
         var scores = {}, pairs = {};
@@ -4716,15 +4718,15 @@
           (pairs[m.matchup_id] = pairs[m.matchup_id] || []).push(m.roster_id);
         });
         var bd = {};
-        ms.forEach(function (m) { bd[m.roster_id] = buildPlayerBreakdown(m, {}, projMap, meta.scoring, state.playersMeta || {}, {}, meta.rosterPositions || []); });
+        ms.forEach(function (m) { bd[m.roster_id] = buildPlayerBreakdown(m, {}, projMap, meta.scoring, state.playersMeta || {}, sched, meta.rosterPositions || []); });
         var bn = {};   // everyone not starting (Matchups shows them as bench)
         ms.forEach(function (m) {
           var st = {}; (m.starters || []).forEach(function (pid) { st[pid] = true; });
           bn[m.roster_id] = (m.players || []).filter(function (pid) { return pid && pid !== "0" && !st[pid]; }).map(function (pid) {
-            return computePlayerBreakdownEntry(pid, {}, projMap, meta.scoring, state.playersMeta || {}, {});
+            return computePlayerBreakdownEntry(pid, {}, projMap, meta.scoring, state.playersMeta || {}, sched);
           }).sort(function (a, b) { return tooltipSlotRank(a.position) - tooltipSlotRank(b.position); });
         });
-        f.weeks[w] = { at: Date.now(), by: computeRumblesForWeek(scores, pairs), bd: bd, bn: bn };
+        f.weeks[w] = { at: Date.now(), by: computeRumblesForWeek(scores, pairs), bd: bd, bn: bn, slot: buildTimeSlotColors(sched), hasSched: hasSched };
       });
     })).then(function () { f.loading = false; }, function (err) { f.loading = false; f.err = err && err.message ? err.message : "couldn't load"; });
   }
@@ -10690,7 +10692,7 @@
     var done = ((state.history && state.history.weeks_completed) || []);
     var teams = Object.keys(c.by).map(function (rid) {
       var i = c.by[rid], st = season[rid] || {};
-      var mark = function (p) { var q = {}; for (var k in p) q[k] = p[k]; q.game_status = "pre_game"; q.game_start_ms = null; q.actual = q.proj; return q; };
+      var mark = function (p) { var q = {}; for (var k in p) q[k] = p[k]; if (!c.hasSched) { q.game_status = "pre_game"; q.game_start_ms = null; } q.actual = q.proj; return q; };
       // Season totals as of the live data, plus projected weeks before this one.
       var r = num(st.rumbles), w = num(st.h2h_w), l = num(st.h2h_l);
       for (var k = Number(state.live.week) + (state.live.isLive ? 0 : 0); k < week; k++) {
@@ -10719,7 +10721,11 @@
     muLoadStats(week);
     var bench = state.muBench && state.muBench[week];
     if (bench) teams.forEach(function (t) { t.bench = bench[t.rid] || []; });
-    else if (!state.muBenchBusy || state.muBenchBusy !== week) muLoadBench(week);
+    else {
+      var err = (state.muBenchErr || {})[week];
+      if ((!state.muBenchBusy || state.muBenchBusy !== week) && (!err || Date.now() - err > 8000)) muLoadBench(week);
+      else if (err) setTimeout(function () { if (state.rb.mu) renderRumblin(); }, 8200);
+    }
     return teams;
   }
   function muLoadBench(week) {
@@ -10736,8 +10742,9 @@
             played: true, injury_status: null, team: pm ? (pm.team || null) : null, game_status: "complete", game_start_ms: null, slot: null };
         }).sort(function (a, b) { return tooltipSlotRank(a.position) - tooltipSlotRank(b.position); });
       });
+      if (!Object.keys(by).length) throw new Error("no bench");
       state.muBench = state.muBench || {}; state.muBench[week] = by;
-    }).catch(function () { state.muBench = state.muBench || {}; state.muBench[week] = {}; }).then(function () { state.muBenchBusy = null; if (state.rb.mu && state.rb.muWeek === week) renderRumblin(); });
+    }).catch(function () { state.muBenchErr = state.muBenchErr || {}; state.muBenchErr[week] = Date.now(); }).then(function () { state.muBenchBusy = null; if (state.rb.mu && state.rb.muWeek === week) renderRumblin(); });
   }
   function rbMatchupOpenMe(teams) {   // before the cards are drawn: the first time for a manager, their own matchup starts open
     var rb = state.rb; if (!rb.mu || rb.me == null) return;
@@ -10782,19 +10789,21 @@
     if (n("fum_lost")) out.push(n("fum_lost") + "FL");
     return out.join(" · ");
   }
-  function muPlayerHtml(p, side, kind, stats, struck, bench) {
+  function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
     var sub = p.team || "", when = "";
-    if (kind !== "fut") {
+    if (true) {
       if (st === "in_progress") when = p.game_minutes_left != null ? p.game_minutes_left + "m left" : "live";
       else if (st === "pre_game") when = rbShortStart(p.game_start_ms);
-      else if (st !== "complete") when = "Bye";
+      else if (st !== "complete" && !(kind === "fut" && !(state.future.weeks[week] && state.future.weeks[week].hasSched))) when = "Bye";
     }
+    var lab = st === "pre_game" ? formatGameStartLabel(p.game_start_ms) : "";
+    var tc = lab ? (kind === "fut" ? (state.future.weeks[week] && state.future.weeks[week].slot || {})[lab] : state.timeSlotColorByLabel && state.timeSlotColorByLabel[lab]) : null;
     var stat = kind === "fut" ? "" : muStatLine(p, stats && stats[p.player_id]);
     var cls = (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span></span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
-      '<div class="mu-pb"><span class="mu-pm">' + (bench ? "" : escapeHtml(sub)) + (when && !bench ? (sub ? " · " : "") + escapeHtml(when) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>" +
+      '<div class="mu-pb"><span class="mu-pm">' + (bench ? "" : escapeHtml(sub)) + (when && !bench ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>" +
       (stat ? '<div class="mu-st">' + escapeHtml(stat) + "</div>" : "") + "</div>";
   }
   function muSlotBadge(slot, pa, pb) {
@@ -10813,12 +10822,13 @@
       var bn = slotOf === "BN" || slotOf === "IR";
       for (var i = 0; i < Math.max(la.length, lb.length); i++) {
         var pa = la[i], pb = lb[i];
-        h += '<div class="mu-row">' + muPlayerHtml(pa, "l", kind, stats, struckA && pa && struckA(pa), bn) + (bn ? '<span class="mu-slot-sp"></span>' : muSlotBadge(slotOf, pa, pb)) + muPlayerHtml(pb, "r", kind, stats, struckB && pb && struckB(pb), bn) + "</div>";
+        h += '<div class="mu-row">' + muPlayerHtml(pa, "l", kind, stats, struckA && pa && struckA(pa), bn, week) + (bn ? '<span class="mu-slot-sp"></span>' : muSlotBadge(slotOf, pa, pb)) + muPlayerHtml(pb, "r", kind, stats, struckB && pb && struckB(pb), bn, week) + "</div>";
       }
     }
     rows(a.st, b.st, null, function (p) { return a.inj && String(p.player_id) === a.inj && a.rp.length > 0; }, function (p) { return b.inj && String(p.player_id) === b.inj && b.rp.length > 0; });
     if (a.rp.length || b.rp.length) rows(a.rp, b.rp, "+");
     if (a.bn.length || b.bn.length) { h += '<div class="mu-sec">BENCH</div>'; rows(a.bn, b.bn, "BN"); }
+    else if (kind === "past") h += '<div class="mu-sec">' + ((state.muBenchErr || {})[week] ? "BENCH \u00b7 couldn\u2019t load, retrying\u2026" : "BENCH \u00b7 loading\u2026") + "</div>";
     if (a.ir.length || b.ir.length) { h += '<div class="mu-sec">IR</div>'; rows(a.ir, b.ir, "IR"); }
     return h;
   }
@@ -10839,13 +10849,19 @@
       '<span class="mu-ts">' + t.act.toFixed(2) + '</span></div><div class="mu-hb"><span><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H " + t.seasonW + "-" + t.seasonL + "</span></div>" +
       '<div class="mu-hb"><span class="mu-hv"><b>' + t.rumbles + "</b> \u00b7 vs. Field " + t.vsField + "</span>" + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">proj ' + t.proj.toFixed(2) + "</span>") + "</div></div>";
   }
+  // A decided matchup: the winner's picture sits at the very end of the bar.
+  function muBarEnd(html, done, wp) {
+    if (!done) return html;
+    var pos = wp > 50 ? 0 : wp < 50 ? 100 : 50;
+    return html.replace(/left:[\d.]+%/, "left:" + pos + "%").replace(/data-to="[\d.]+"/, 'data-to="' + pos + '"');
+  }
   function muCardEl(L, R, kind, week, open) {
     var el = document.createElement("div"), col = rbColor(L.rid), wp = muWinPct(L, R, kind), done = kind === "past" || (kind === "live" && state.live && state.live.weekFinal);
     var mine = state.rb.me != null && (L.rid === state.rb.me || (R && R.rid === state.rb.me));
     el.className = "mu-card" + (mine ? " mine" : "") + (open ? " open" : "") + (R ? "" : " solo");
     el.style.setProperty("--c", col);
     scAvatars();
-    var bar = wp == null ? "" : '<div class="mu-wpw"><span class="mu-wl a">' + (done ? (wp > 50 ? "W" : wp < 50 ? "L" : "T") : wp + "%") + '</span><span class="mu-wl b">' + (done ? (wp < 50 ? "W" : wp > 50 ? "L" : "T") : (100 - wp) + "%") + "</span>" + scBarHtml(L, R, wp, col, col) + "</div>";
+    var bar = wp == null ? "" : '<div class="mu-wpw"><span class="mu-wl a' + (done && wp > 50 ? " win" : "") + '">' + (done ? (wp > 50 ? "W" : wp < 50 ? "L" : "T") : wp + "%") + '</span><span class="mu-wl b' + (done && wp < 50 ? " win" : "") + '">' + (done ? (wp < 50 ? "W" : wp > 50 ? "L" : "T") : (100 - wp) + "%") + "</span>" + muBarEnd(scBarHtml(L, R, wp, col, col), done, wp) + "</div>";
     el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind) + bar + "</div>" +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
