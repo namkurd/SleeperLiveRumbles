@@ -1407,6 +1407,8 @@
   .mu-sec { margin: 6px -10px 0; padding: 3px 10px; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; color: var(--text-dim); background: color-mix(in srgb, var(--text) 5%, transparent); }
   .mu-p { min-width: 0; } .mu-p.r { text-align: right; }
   .mu-pt, .mu-pb { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; } .mu-p.r .mu-pt, .mu-p.r .mu-pb { flex-direction: row-reverse; }
+  .mu-pnw { min-width: 0; display: flex; align-items: baseline; gap: 5px; } .mu-p.r .mu-pnw { flex-direction: row-reverse; }
+  .mu-bp { flex: none; font-style: normal; font-size: 0.5rem; font-weight: 800; padding: 1px 4px; border-radius: 3px; background: #6b7280; color: #fff; }
   .mu-pn { min-width: 0; font-weight: 700; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
   .mu-pm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
@@ -10776,10 +10778,11 @@
     if (n("rush_att")) out.push(n("rush_att") + "c " + n("rush_yd") + "y");
     if (n("rec_tgt") || n("rec")) out.push(n("rec") + "/" + n("rec_tgt") + "rec " + n("rec_yd") + "y");
     var td = n("rush_td") + n("rec_td"); if (td) out.push(td + "TD");
+    var fd = n("pass_fd") + n("rush_fd") + n("rec_fd"); if (fd) out.push(fd + "FD");
     if (n("fum_lost")) out.push(n("fum_lost") + "FL");
     return out.join(" · ");
   }
-  function muPlayerHtml(p, side, kind, stats, struck) {
+  function muPlayerHtml(p, side, kind, stats, struck, bench) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
     var sub = p.team || "", when = "";
@@ -10790,8 +10793,8 @@
     }
     var stat = kind === "fut" ? "" : muStatLine(p, stats && stats[p.player_id]);
     var cls = (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
-    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pn" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
-      '<div class="mu-pb"><span class="mu-pm">' + escapeHtml(sub) + (when ? (sub ? " · " : "") + escapeHtml(when) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>" +
+    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span></span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
+      '<div class="mu-pb"><span class="mu-pm">' + (bench ? "" : escapeHtml(sub)) + (when && !bench ? (sub ? " · " : "") + escapeHtml(when) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>" +
       (stat ? '<div class="mu-st">' + escapeHtml(stat) + "</div>" : "") + "</div>";
   }
   function muSlotBadge(slot, pa, pb) {
@@ -10807,9 +10810,10 @@
     };
     var a = split(L), b = split(R);
     function rows(la, lb, slotOf, struckA, struckB) {
+      var bn = slotOf === "BN" || slotOf === "IR";
       for (var i = 0; i < Math.max(la.length, lb.length); i++) {
         var pa = la[i], pb = lb[i];
-        h += '<div class="mu-row">' + muPlayerHtml(pa, "l", kind, stats, struckA && pa && struckA(pa)) + muSlotBadge(slotOf, pa, pb) + muPlayerHtml(pb, "r", kind, stats, struckB && pb && struckB(pb)) + "</div>";
+        h += '<div class="mu-row">' + muPlayerHtml(pa, "l", kind, stats, struckA && pa && struckA(pa), bn) + (bn ? '<span class="mu-slot-sp"></span>' : muSlotBadge(slotOf, pa, pb)) + muPlayerHtml(pb, "r", kind, stats, struckB && pb && struckB(pb), bn) + "</div>";
       }
     }
     rows(a.st, b.st, null, function (p) { return a.inj && String(p.player_id) === a.inj && a.rp.length > 0; }, function (p) { return b.inj && String(p.player_id) === b.inj && b.rp.length > 0; });
