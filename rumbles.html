@@ -1399,6 +1399,7 @@
   .mu-vs { text-align: center; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--text-dim); padding-top: 6px; }
   .mu-wpw { grid-column: 1 / -1; position: relative; }
   .mu-wpw .sc-bar { margin: 18px 6px 14px; }
+  .mu-wp { flex: none; font-weight: 800; font-size: 0.7rem; } .mu-wp.g { color: var(--good); } .mu-wp.r { color: var(--bad); } .mu-wp.y { color: #f0b429; }
   .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; } .sc-av.mu-champ { animation: mu-champ 2.4s ease-in-out infinite; z-index: 2; overflow: visible; } .sc-av.mu-champ img { border-radius: 50%; }
   .sc-av.mu-champ::after { content: "\2726"; position: absolute; top: -9px; right: -7px; font-size: 0.8rem; line-height: 1; color: #ffd54a; text-shadow: 0 0 6px #ffb300; animation: mu-twinkle 1.6s ease-in-out infinite; }
   @keyframes mu-champ { 0%, 100% { box-shadow: 0 0 0 2px var(--panel), 0 0 6px 1px rgba(255, 200, 60, .75), 0 0 14px 3px rgba(255, 170, 0, .35); } 50% { box-shadow: 0 0 0 2px var(--panel), 0 0 12px 4px rgba(255, 215, 90, .95), 0 0 28px 9px rgba(255, 170, 0, .55); } }
@@ -10869,11 +10870,11 @@
     }
     return clamp(Math.round(rbWinChance(L.act - R.act, L.players, R.players) * 100));
   }
-  function muHeadSide(t, side, kind) {
+  function muHeadSide(t, side, kind, pct) {
     if (!t) return '<div class="mu-hs ' + side + '"></div>';
     var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid);
     return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") +
-      '<span class="mu-ts">' + t.act.toFixed(2) + '</span></div><div class="mu-hb"><span><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H " + t.seasonW + "-" + t.seasonL + "</span></div>" +
+      '<span class="mu-ts">' + t.act.toFixed(2) + '</span></div><div class="mu-hb"><span><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H " + t.seasonW + "-" + t.seasonL + "</span>" + (pct == null ? "" : '<span class="mu-wp ' + (pct > 53 ? "g" : pct < 47 ? "r" : "y") + '" title="Win probability">' + pct + "%</span>") + "</div>" +
       '<div class="mu-hb"><span class="mu-hv"><b>' + t.rumbles + "</b> \u00b7 vs. Field " + t.vsField + "</span>" + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">proj ' + t.proj.toFixed(2) + "</span>") + "</div></div>";
   }
   // A decided matchup: the winner's picture sits at the very end of the bar.
@@ -10888,8 +10889,8 @@
     el.className = "mu-card" + (mine ? " mine" : "") + (open ? " open" : "") + (R ? "" : " solo");
     el.style.setProperty("--c", col);
     scAvatars();
-    var bar = wp == null ? "" : '<div class="mu-wpw"><span class="mu-wl a' + "\">" + (done ? "" : wp + "%") + '</span><span class="mu-wl b">' + (done ? "" : (100 - wp) + "%") + "</span>" + muBarEnd(scBarHtml(L, R, wp, col, col), done, wp) + "</div>";
-    el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind) + bar + "</div>" +
+    var bar = wp == null ? "" : '<div class="mu-wpw">' + muBarEnd(scBarHtml(L, R, wp, col, col), done, wp) + "</div>";
+    el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
     var toggle = function () { var o = state.rb.open; o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin(); };
