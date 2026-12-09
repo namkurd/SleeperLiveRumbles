@@ -1399,7 +1399,11 @@
   .mu-vs { text-align: center; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--text-dim); padding-top: 6px; }
   .mu-wpw { grid-column: 1 / -1; position: relative; }
   .mu-wpw .sc-bar { margin: 18px 6px 14px; }
-  .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; } .mu-wl.win { color: var(--c); font-size: 0.8rem; font-weight: 900; top: 10px; } .mu-wl.a.win { left: 36px; } .mu-wl.b.win { right: 36px; }
+  .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; } .sc-av.mu-champ { animation: mu-champ 2.4s ease-in-out infinite; z-index: 2; overflow: visible; } .sc-av.mu-champ img { border-radius: 50%; }
+  .sc-av.mu-champ::after { content: "\2726"; position: absolute; top: -9px; right: -7px; font-size: 0.8rem; line-height: 1; color: #ffd54a; text-shadow: 0 0 6px #ffb300; animation: mu-twinkle 1.6s ease-in-out infinite; }
+  @keyframes mu-champ { 0%, 100% { box-shadow: 0 0 0 2px var(--panel), 0 0 6px 1px rgba(255, 200, 60, .75), 0 0 14px 3px rgba(255, 170, 0, .35); } 50% { box-shadow: 0 0 0 2px var(--panel), 0 0 12px 4px rgba(255, 215, 90, .95), 0 0 28px 9px rgba(255, 170, 0, .55); } }
+  @keyframes mu-twinkle { 0%, 100% { opacity: .35; transform: scale(.7) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
+  @media (prefers-reduced-motion: reduce) { .sc-av.mu-champ, .sc-av.mu-champ::after { animation: none; } }
   .mu-body { border-top: 1px solid var(--panel-border); padding: 2px 10px 8px; }
   .mu-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 0 4px; align-items: start; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent); }
   .mu-row:first-child { border-top: 0; }
@@ -10778,10 +10782,14 @@
   // A finished week's raw stat lines (the live week's come with the live data).
   function muLoadStats(week) {
     var lv = state.live; if (!lv) return;
-    state.muStats = state.muStats || {}; state.muStatsBusy = state.muStatsBusy || {};
-    if (state.muStats[week] !== undefined || state.muStatsBusy[week]) return;
+    state.muStats = state.muStats || {}; state.muStatsBusy = state.muStatsBusy || {}; state.muStatsErr = state.muStatsErr || {};
+    var err = state.muStatsErr[week];
+    if (state.muStats[week] || state.muStatsBusy[week] || (err && (err.n >= 4 || Date.now() - err.at < 6000))) return;
     state.muStatsBusy[week] = true;
-    fetchJson(STATS_BASE + "/" + lv.season + "/" + week + "?season_type=regular").then(function (r) { state.muStats[week] = arrayToPlayerMap(r || []); }, function () { state.muStats[week] = null; })
+    fetchJson(STATS_BASE + "/" + lv.season + "/" + week + "?season_type=regular").then(function (r) {
+      if (!r || !r.length) throw new Error("empty");
+      state.muStats[week] = arrayToPlayerMap(r);
+    }).catch(function () { var e = state.muStatsErr[week] || { n: 0 }; state.muStatsErr[week] = { n: e.n + 1, at: Date.now() }; setTimeout(function () { if (state.rb.mu) renderRumblin(); }, 6200); })
       .then(function () { state.muStatsBusy[week] = false; if (state.rb.mu) renderRumblin(); });
   }
   // The stat line, as short as it can be: "18/27 245y 2TD 1INT · 4c 22y" ...
@@ -10835,6 +10843,8 @@
       return { st: t.players.filter(function (x) { return !x.replacement; }), rp: t.players.filter(function (x) { return x.replacement; }), bn: t.bench || [], ir: t.ir || [], inj: t.adj && t.adj.injured_qb ? String(t.adj.injured_qb.player_id) : null };
     };
     var a = split(L), b = split(R);
+    var byPts = function (x, y) { return num(y.actual) - num(x.actual) || num(y.proj) - num(x.proj); };
+    a.bn = a.bn.slice().sort(byPts); b.bn = b.bn.slice().sort(byPts); a.ir = a.ir.slice().sort(byPts); b.ir = b.ir.slice().sort(byPts);
     function rows(la, lb, slotOf, struckA, struckB) {
       var bn = slotOf === "BN" || slotOf === "IR";
       for (var i = 0; i < Math.max(la.length, lb.length); i++) {
@@ -10870,7 +10880,7 @@
   function muBarEnd(html, done, wp) {
     if (!done) return html;
     var pos = wp > 50 ? 0 : wp < 50 ? 100 : 50;
-    return html.replace(/left:[\d.]+%/, "left:" + pos + "%").replace(/data-to="[\d.]+"/, 'data-to="' + pos + '"');
+    return html.replace(/left:[\d.]+%/, "left:" + pos + "%").replace(/data-to="[\d.]+"/, 'data-to="' + pos + '"').replace('class="sc-av"', 'class="sc-av mu-champ"');
   }
   function muCardEl(L, R, kind, week, open) {
     var el = document.createElement("div"), col = rbColor(L.rid), wp = muWinPct(L, R, kind), done = kind === "past" || (kind === "live" && state.live && state.live.weekFinal);
@@ -10878,7 +10888,7 @@
     el.className = "mu-card" + (mine ? " mine" : "") + (open ? " open" : "") + (R ? "" : " solo");
     el.style.setProperty("--c", col);
     scAvatars();
-    var bar = wp == null ? "" : '<div class="mu-wpw"><span class="mu-wl a' + (done && wp > 50 ? " win" : "") + '">' + (done ? (wp > 50 ? "W" : wp < 50 ? "L" : "T") : wp + "%") + '</span><span class="mu-wl b' + (done && wp < 50 ? " win" : "") + '">' + (done ? (wp < 50 ? "W" : wp > 50 ? "L" : "T") : (100 - wp) + "%") + "</span>" + muBarEnd(scBarHtml(L, R, wp, col, col), done, wp) + "</div>";
+    var bar = wp == null ? "" : '<div class="mu-wpw"><span class="mu-wl a' + "\">" + (done ? "" : wp + "%") + '</span><span class="mu-wl b">' + (done ? "" : (100 - wp) + "%") + "</span>" + muBarEnd(scBarHtml(L, R, wp, col, col), done, wp) + "</div>";
     el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind) + bar + "</div>" +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
