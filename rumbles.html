@@ -1384,7 +1384,37 @@
   /* Matchups open into Compact cards that keep the bench and IR rows */
   #rumblin-view.mu .rb-compact .rb-bench, #rumblin-view.mu .rb-compact .rb-bench-h { display: table-row; }
   #rumblin-view.mu .rb-season { white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.2; letter-spacing: -0.01em; }
-  .mu-vs { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
+  /* Matchups: one Sleeper-style card per head-to-head */
+  .mu-card { --c: var(--accent-2); width: 100%; box-sizing: border-box; position: relative; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px; overflow: hidden; background-image: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, transparent), transparent 90px); }
+  .mu-card.mine { border-color: color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 0 0 1px var(--c), 0 0 22px color-mix(in srgb, var(--c) 30%, transparent); }
+  .mu-hd { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: start; padding: 9px 10px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .mu-hd:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
+  .mu-hs { min-width: 0; } .mu-hs.r { text-align: right; }
+  .mu-ht { display: flex; align-items: baseline; gap: 5px; } .mu-hs.r .mu-ht, .mu-hs.r .mu-hb { flex-direction: row-reverse; }
+  .mu-tn { color: var(--c); font-weight: 800; font-size: 0.98rem; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mu-ts { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; flex: none; }
+  .mu-hb { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mu-hb b { color: var(--text); font-size: 0.72rem; } .mu-hv { font-size: 0.6rem; color: var(--text-dim); white-space: nowrap; } .mu-hv b { color: var(--c); font-size: 0.72rem; }
+  .mu-hd .rb-you { font-size: 0.5rem; padding: 1px 4px; align-self: center; }
+  .mu-vs { text-align: center; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--text-dim); padding-top: 6px; }
+  .mu-wp { grid-column: 1 / -1; position: relative; height: 17px; margin-top: 7px; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .mu-wp i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); border-radius: 9px 0 0 9px; }
+  .mu-wp b { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font-size: 0.62rem; font-weight: 800; padding: 0 8px; font-variant-numeric: tabular-nums; }
+  .mu-wp b.a { left: 0; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45); } .mu-wp b.b { right: 0; color: var(--text); }
+  .mu-body { border-top: 1px solid var(--panel-border); padding: 2px 10px 8px; }
+  .mu-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 0 4px; align-items: start; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent); }
+  .mu-row:first-child { border-top: 0; }
+  .mu-slot { margin: 6px 0 0; min-width: 0; width: 30px; font-size: 0.5rem; padding: 3px 0; }
+  .mu-sec { margin: 6px -10px 0; padding: 3px 10px; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; color: var(--text-dim); background: color-mix(in srgb, var(--text) 5%, transparent); }
+  .mu-p { min-width: 0; } .mu-p.r { text-align: right; }
+  .mu-pt, .mu-pb { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; } .mu-p.r .mu-pt, .mu-p.r .mu-pb { flex-direction: row-reverse; }
+  .mu-pn { min-width: 0; font-weight: 700; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
+  .mu-pm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .mu-st { margin-top: 2px; font-size: 0.58rem; line-height: 1.3; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .mu-p.live .mu-ps { color: var(--good); } .mu-p.pre .mu-ps { opacity: 0.4; } .mu-p.out .mu-pn { text-decoration: line-through; opacity: 0.55; } .mu-out { color: var(--bad); font-style: normal; font-weight: 800; }
+  .mu-p.repl .mu-pn::before { content: "+ "; color: var(--c); } .mu-p.empty { min-height: 1px; }
+  .mu-vs-old { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
   .rb-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(var(--rb-cardw, 270px), 1fr)); align-items: start; }
   .rb-card {
     --c: var(--accent-2);
@@ -10685,6 +10715,7 @@
       });
       t.seasonRumbles = r; t.seasonW = w; t.seasonL = l;
     });
+    muLoadStats(week);
     var bench = state.muBench && state.muBench[week];
     if (bench) teams.forEach(function (t) { t.bench = bench[t.rid] || []; });
     else if (!state.muBenchBusy || state.muBenchBusy !== week) muLoadBench(week);
@@ -10712,11 +10743,119 @@
     var meT = teams.filter(function (t) { return t.rid === rb.me; })[0];
     if (meT && rb.muMe !== meT.rid) { rb.muMe = meT.rid; rb.open[meT.rid] = true; if (meT.opp != null) rb.open[meT.opp] = true; }
   }
+  // ---- Matchups: one Sleeper-style card per head-to-head ----------------------------------------------------------
+  var MU_SLOT = { SUPER_FLEX: "SF", FLEX: "WRT", REC_FLEX: "W/T", WRRB_FLEX: "W/R", DEF: "DEF", BN: "BN", IR: "IR" };
+  function muStatsFor(kind, week) {
+    if (kind === "live") return (state.live && state.live.stats) || null;
+    if (kind === "past") return (state.muStats && state.muStats[week]) || null;
+    return null;
+  }
+  // A finished week's raw stat lines (the live week's come with the live data).
+  function muLoadStats(week) {
+    var lv = state.live; if (!lv) return;
+    state.muStats = state.muStats || {}; state.muStatsBusy = state.muStatsBusy || {};
+    if (state.muStats[week] !== undefined || state.muStatsBusy[week]) return;
+    state.muStatsBusy[week] = true;
+    fetchJson(STATS_BASE + "/" + lv.season + "/" + week + "?season_type=regular").then(function (r) { state.muStats[week] = arrayToPlayerMap(r || []); }, function () { state.muStats[week] = null; })
+      .then(function () { state.muStatsBusy[week] = false; if (state.rb.mu) renderRumblin(); });
+  }
+  // The stat line, as short as it can be: "18/27 245y 2TD 1INT · 4c 22y" ...
+  function muStatLine(p, s) {
+    if (!s) return "";
+    var n = function (k) { return num(s[k]); }, out = [], pos = p.position;
+    if (pos === "DEF") {
+      if (n("sack")) out.push(n("sack") + " SCK"); if (n("int")) out.push(n("int") + " INT"); if (n("fum_rec")) out.push(n("fum_rec") + " FR");
+      if (n("def_td") + n("def_st_td")) out.push((n("def_td") + n("def_st_td")) + " TD"); if (n("safe")) out.push(n("safe") + " SAF");
+      if (s.pts_allow != null) out.push(n("pts_allow") + " PA");
+      return out.join(", ");
+    }
+    if (pos === "K") {
+      if (n("fga") || n("fgm")) out.push(n("fgm") + "/" + n("fga") + " FG"); if (n("xpa") || n("xpm")) out.push(n("xpm") + "/" + n("xpa") + " XP");
+      return out.join(", ");
+    }
+    if (n("pass_att")) out.push(n("pass_cmp") + "/" + n("pass_att") + " " + n("pass_yd") + "y" + (n("pass_td") ? " " + n("pass_td") + "TD" : "") + (n("pass_int") ? " " + n("pass_int") + "INT" : ""));
+    if (n("rush_att")) out.push(n("rush_att") + "c " + n("rush_yd") + "y");
+    if (n("rec_tgt") || n("rec")) out.push(n("rec") + "/" + n("rec_tgt") + "rec " + n("rec_yd") + "y");
+    var td = n("rush_td") + n("rec_td"); if (td) out.push(td + "TD");
+    if (n("fum_lost")) out.push(n("fum_lost") + "FL");
+    return out.join(" · ");
+  }
+  function muPlayerHtml(p, side, kind, stats, struck) {
+    if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
+    var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
+    var sub = (p.position || "") + (p.team ? " • " + p.team : ""), when = "";
+    if (kind !== "fut") {
+      if (st === "in_progress") when = p.game_minutes_left != null ? p.game_minutes_left + "m left" : "live";
+      else if (st === "pre_game") when = rbShortStart(p.game_start_ms);
+      else if (st !== "complete") when = "Bye";
+    }
+    var stat = kind === "fut" ? "" : muStatLine(p, stats && stats[p.player_id]);
+    var cls = (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
+    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pn" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
+      '<div class="mu-pb"><span class="mu-pm">' + escapeHtml(sub) + (when ? " · " + escapeHtml(when) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>" +
+      (stat ? '<div class="mu-st">' + escapeHtml(stat) + "</div>" : "") + "</div>";
+  }
+  function muSlotBadge(slot, pa, pb) {
+    var raw = slot || (pa && pa.position) || (pb && pb.position) || "", lab = MU_SLOT[raw] || raw;
+    var known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
+    return '<span class="pos-badge mu-slot' + (known[raw] ? " pos-" + raw : "") + '">' + escapeHtml(lab) + "</span>";
+  }
+  function muRowsHtml(L, R, kind, week) {
+    var stats = muStatsFor(kind, week), h = "";
+    var split = function (t) {
+      if (!t) return { st: [], rp: [], bn: [], ir: [], inj: null };
+      return { st: t.players.filter(function (x) { return !x.replacement; }), rp: t.players.filter(function (x) { return x.replacement; }), bn: t.bench || [], ir: t.ir || [], inj: t.adj && t.adj.injured_qb ? String(t.adj.injured_qb.player_id) : null };
+    };
+    var a = split(L), b = split(R);
+    function rows(la, lb, slotOf, struckA, struckB) {
+      for (var i = 0; i < Math.max(la.length, lb.length); i++) {
+        var pa = la[i], pb = lb[i];
+        h += '<div class="mu-row">' + muPlayerHtml(pa, "l", kind, stats, struckA && pa && struckA(pa)) + muSlotBadge(slotOf, pa, pb) + muPlayerHtml(pb, "r", kind, stats, struckB && pb && struckB(pb)) + "</div>";
+      }
+    }
+    rows(a.st, b.st, null, function (p) { return a.inj && String(p.player_id) === a.inj && a.rp.length > 0; }, function (p) { return b.inj && String(p.player_id) === b.inj && b.rp.length > 0; });
+    if (a.rp.length || b.rp.length) rows(a.rp, b.rp, "+");
+    if (a.bn.length || b.bn.length) { h += '<div class="mu-sec">BENCH</div>'; rows(a.bn, b.bn, "BN"); }
+    if (a.ir.length || b.ir.length) { h += '<div class="mu-sec">IR</div>'; rows(a.ir, b.ir, "IR"); }
+    return h;
+  }
+  function muWinPct(L, R, kind) {
+    if (!R) return null;
+    var lv = state.live, clamp = function (x) { return Math.max(1, Math.min(99, x)); };
+    if (kind === "past" || (kind === "live" && lv && lv.weekFinal)) { var g = L.act - R.act; return g > 0.004 ? 100 : g < -0.004 ? 0 : 50; }
+    if (kind === "fut") {
+      var z = function (t) { return t.players.map(function (q) { return { proj: q.proj, actual: 0, position: q.position }; }); };
+      return clamp(Math.round(rbWinChance(0, z(L), z(R)) * 100));
+    }
+    return clamp(Math.round(rbWinChance(L.act - R.act, L.players, R.players) * 100));
+  }
+  function muHeadSide(t, side, kind) {
+    if (!t) return '<div class="mu-hs ' + side + '"></div>';
+    var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid);
+    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") +
+      '<span class="mu-ts">' + t.act.toFixed(2) + '</span></div><div class="mu-hb"><span><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H " + t.seasonW + "-" + t.seasonL + "</span></div>" +
+      '<div class="mu-hb"><span class="mu-hv"><b>' + t.rumbles + "</b> \u00b7 vs. Field " + t.vsField + "</span>" + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">proj ' + t.proj.toFixed(2) + "</span>") + "</div></div>";
+  }
+  function muCardEl(L, R, kind, week, open) {
+    var el = document.createElement("div"), col = rbColor(L.rid), wp = muWinPct(L, R, kind), done = kind === "past" || (kind === "live" && state.live && state.live.weekFinal);
+    var mine = state.rb.me != null && (L.rid === state.rb.me || (R && R.rid === state.rb.me));
+    el.className = "mu-card" + (mine ? " mine" : "") + (open ? " open" : "") + (R ? "" : " solo");
+    el.style.setProperty("--c", col);
+    var bar = wp == null ? "" : '<div class="mu-wp' + (done ? " done" : "") + '" title="' + (done ? "Final" : wp + "% to win") + '"><i style="width:' + wp + '%"></i><b class="a">' + (done ? (wp > 50 ? "W" : wp < 50 ? "L" : "T") : wp + "%") + '</b><b class="b">' + (done ? (wp < 50 ? "W" : wp > 50 ? "L" : "T") : (100 - wp) + "%") + "</b></div>";
+    el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind) + bar + "</div>" +
+      (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
+    var toggle = function () { var o = state.rb.open; o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin(); };
+    var hd = el.querySelector(".mu-hd");
+    hd.addEventListener("click", toggle);
+    hd.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    return el;
+  }
   function rbMatchupLayout(teams, grid) {
     var rb = state.rb, bar = document.getElementById("mu-bar");
-    [].slice.call(grid.querySelectorAll(".mu-pair")).forEach(function (w) { w.remove(); });
+    [].slice.call(grid.querySelectorAll(".mu-card")).forEach(function (w) { w.remove(); });
     bar.hidden = !rb.mu;
     if (!rb.mu) return;
+    Object.keys(rb.cardEls).forEach(function (k) { rb.cardEls[k].remove(); });   // Matchups draws its own combined cards
     var by = {}; teams.forEach(function (t) { by[t.rid] = t; });
     var seen = {}, pairs = [];
     teams.slice().sort(function (a, b) { return a.rid - b.rid; }).forEach(function (t) {
@@ -10730,14 +10869,11 @@
       var am = meT && (a[0] === meT || a[1] === meT) ? 0 : 1, bm = meT && (b[0] === meT || b[1] === meT) ? 0 : 1;
       return am - bm;
     });
+    var ms = muSel();
     pairs.forEach(function (pr) {
-      var w = document.createElement("div"); w.className = "mu-pair" + (pr.length === 1 ? " solo" : "") + (meT && pr.indexOf(meT) >= 0 ? " mine" : "");
-      pr.forEach(function (t, i) {
-        var el = rb.cardEls[t.rid]; if (!el) return;
-        w.appendChild(el);
-        if (i === 0 && pr.length === 2) { var v = document.createElement("span"); v.className = "mu-vs"; v.textContent = "VS"; w.appendChild(v); }
-      });
-      grid.appendChild(w);
+      var L = pr[0], R = pr[1] || null;
+      if (R && R.rid < L.rid) { var tmp = L; L = R; R = tmp; }   // lower roster id on the left (away), as on Sleeper
+      grid.appendChild(muCardEl(L, R, ms.kind, ms.week, !!rb.open[L.rid]));
     });
     bar.innerHTML = meT ? '<span><b>' + escapeHtml(meT.name) + '</b>’s matchup is first.</span><button type="button" id="mu-change">Change</button>' : '<span>Pick your team to put your matchup first.</span><button type="button" id="mu-change">Pick</button>';
     document.getElementById("mu-change").onclick = function () { openWhoPicker(); };
