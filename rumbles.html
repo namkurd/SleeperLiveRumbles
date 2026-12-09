@@ -1430,7 +1430,8 @@
   .mu-pn { min-width: 0; font-weight: 700; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
   .mu-pm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-  .mu-st { margin-top: 2px; font-size: 0.58rem; line-height: 1.3; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .mu-st { display: flex; flex-wrap: nowrap; gap: 0 8px; margin-top: 2px; font-size: 0.58rem; line-height: 1.25; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow: hidden; } .mu-p.r .mu-st { justify-content: flex-end; }
+  .mu-sg { display: inline-flex; flex-direction: column; align-items: center; white-space: nowrap; flex: none; } .mu-sgp { font-size: 0.92em; font-weight: 700; } .mu-sgp.pos { color: var(--good); } .mu-sgp.neg { color: var(--bad); } .mu-sgp.zero { opacity: 0.6; }
   .mu-p.live .mu-ps { color: var(--good); } .mu-p.pre .mu-ps { opacity: 0.4; } .mu-p.out .mu-pn { text-decoration: line-through; opacity: 0.55; } .mu-out { color: var(--bad); font-style: normal; font-weight: 800; }
   .mu-p.repl .mu-pn::before { content: "+ "; color: var(--c); } .mu-p.empty { min-height: 1px; }
   .mu-vs-old { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
@@ -10815,27 +10816,69 @@
     }).catch(function () { var e = state.muStatsErr[week] || { n: 0 }; state.muStatsErr[week] = { n: e.n + 1, at: Date.now() }; setTimeout(function () { if (state.rb.mu) renderRumblin(); }, 6200); })
       .then(function () { state.muStatsBusy[week] = false; if (state.rb.mu) renderRumblin(); });
   }
-  // The stat line, as short as it can be: "18/27 245y 2TD 1INT · 4c 22y" ...
-  function muStatLine(p, s) {
-    if (!s) return "";
-    var n = function (k) { return num(s[k]); }, out = [], pos = p.position;
+  // ---- stat line: each stat group with the points it earned (or cost) under it, from the league's own scoring ----
+  function muScoring() { return (state.live && state.live.scoring) || (state.futureMeta && state.futureMeta.scoring) || null; }
+  // The stat groups shown for a player, in order: label text (empty = nothing to show) and which scoring keys belong to the group.
+  function muGroups(pos, s) {
+    var n = function (k) { return num(s[k]); }, re = function (r) { return function (k) { return r.test(k); }; }, g = [];
+    var add = function (t, test) { g.push({ t: t, test: test }); };
     if (pos === "DEF") {
-      if (n("sack")) out.push(n("sack") + " SCK"); if (n("int")) out.push(n("int") + " INT"); if (n("fum_rec")) out.push(n("fum_rec") + " FR");
-      if (n("def_td") + n("def_st_td")) out.push((n("def_td") + n("def_st_td")) + " TD"); if (n("safe")) out.push(n("safe") + " SAF");
-      if (s.pts_allow != null) out.push(n("pts_allow") + " PA");
-      return out.join(", ");
+      var np = function (c, l) { return c ? c + " " + l : ""; };
+      add(np(n("sack"), "SCK"), re(/^(sack|sack_yd)$/)); add(np(n("int"), "INT"), re(/^int$/)); add(np(n("fum_rec"), "FR"), re(/^fum_rec$/)); add(np(n("ff"), "FF"), re(/^ff$/));
+      add(np(n("def_td") + n("def_st_td") + n("st_td"), "TD"), re(/^(def_td|def_st_td|st_td|int_td|fum_rec_td)$/)); add(np(n("safe"), "SAF"), re(/^safe$/)); add(np(n("blk_kick"), "BLK"), re(/^blk_kick$/));
+      add(np(n("def_3_and_out"), "3nO"), re(/^def_3_and_out$/)); add(np(n("def_4_and_stop"), "4stop"), re(/^def_4_and_stop$/));
+      var dr = n("int_ret_yd") + n("fum_ret_yd") + n("fg_ret_yd") + n("blk_kick_ret_yd"); add(dr ? dr + "y DefRet" : "", re(/^(int|fum|fg|blk_kick)_ret_yd$/));
+      add(np(n("tkl_loss"), "TFL"), re(/^tkl_loss$/));
+      add(s.pts_allow != null ? n("pts_allow") + " PA" : "", re(/^pts_allow/)); add(s.yds_allow != null ? n("yds_allow") + " YA" : "", re(/^yds_allow/));
+      return g;
     }
     if (pos === "K") {
-      if (n("fga") || n("fgm")) out.push(n("fgm") + "/" + n("fga") + " FG"); if (n("xpa") || n("xpm")) out.push(n("xpm") + "/" + n("xpa") + " XP");
-      return out.join(", ");
+      add(n("fga") || n("fgm") ? n("fgm") + "/" + n("fga") + " FG" : "", re(/^fg/)); add(n("xpa") || n("xpm") ? n("xpm") + "/" + n("xpa") + " XP" : "", re(/^xp/));
+      return g;
     }
-    if (n("pass_att")) out.push(n("pass_cmp") + "/" + n("pass_att") + " " + n("pass_yd") + "y" + (n("pass_td") ? " " + n("pass_td") + "TD" : "") + (n("pass_int") ? " " + n("pass_int") + "INT" : ""));
-    if (n("rush_att")) out.push(n("rush_att") + "c " + n("rush_yd") + "y");
-    if (n("rec_tgt") || n("rec")) out.push(n("rec") + "/" + n("rec_tgt") + "rec " + n("rec_yd") + "y");
-    var td = n("rush_td") + n("rec_td"); if (td) out.push(td + "TD");
-    var fd = n("pass_fd") + n("rush_fd") + n("rec_fd"); if (fd) out.push(fd + "FD");
-    if (n("fum_lost")) out.push(n("fum_lost") + "FL");
-    return out.join(" · ");
+    add(n("pass_att") ? n("pass_cmp") + "/" + n("pass_att") + " " + n("pass_yd") + "y" : "", re(/^(pass_(cmp|att|inc|yd|\d)|bonus_pass)/));
+    add(n("pass_td") ? n("pass_td") + "TD" : "", re(/^pass_(td|2pt)$/)); add(n("pass_int") ? n("pass_int") + "INT" : "", re(/^pass_int/)); add(n("pass_sack") ? n("pass_sack") + "SK" : "", re(/^pass_sack$/));
+    add(n("rush_att") ? n("rush_att") + "c " + n("rush_yd") + "y" : "", re(/^rush_(att|yd|\d)|^rush_40p/));
+    add(n("rec_tgt") || n("rec") ? n("rec") + "/" + n("rec_tgt") + "rec " + n("rec_yd") + "y" : "", re(/^rec$|^rec_(tgt|yd)$|^rec_\d|^rec_40p$/));
+    var td = n("rush_td") + n("rec_td"); add(td ? td + "TD" : "", re(/^(rush|rec)_(td|2pt)|^fum_rec_td/));
+    var fd = n("pass_fd") + n("rush_fd") + n("rec_fd"); add(fd ? fd + "FD" : "", re(/_fd$|^bonus_fd/));
+    add(n("fum_lost") ? n("fum_lost") + "FL" : "", re(/^fum(_lost)?$/));
+    return g;
+  }
+  // [{t: "13c 100y", p: 10}, ...] for one player; p is null when the league's scoring isn't known.
+  function muStatTokens(p, s) {
+    if (!s) return [];
+    var sc = muScoring(), G = muGroups(p.position, s), pts = G.map(function () { return 0; }), other = 0;
+    if (sc) {
+      for (var k in sc) {
+        var w = sc[k]; if (typeof w !== "number" || !Object.prototype.hasOwnProperty.call(sc, k)) continue;
+        var v = s[k];
+        if (typeof v !== "number" && TIER_SUM_KEYS[k]) { var tt = 0, saw = false; for (var sk in s) if (sk.indexOf(k + "_") === 0 && typeof s[sk] === "number") { tt += s[sk]; saw = true; } if (saw) v = tt; }
+        if (typeof v !== "number") continue;
+        var amt = w * v, gi = -1;
+        for (var i = 0; i < G.length; i++) if (G[i].test(k)) { gi = i; break; }
+        if (gi >= 0) pts[gi] += amt; else other += amt;
+      }
+    }
+    var out = [];
+    G.forEach(function (g, i) { if (g.t) out.push({ t: g.t, p: sc ? pts[i] : null }); });
+    if (sc && Math.abs(other) >= 0.005) out.push({ t: "etc", p: other });
+    return out;
+  }
+  function muPtsText(x) { var r = Math.round(x * 100) / 100; return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toString(); }
+  function muStatHtml(p, s) {
+    var tk = muStatTokens(p, s); if (!tk.length) return "";
+    return '<div class="mu-st">' + tk.map(function (x) {
+      return '<span class="mu-sg"><span class="mu-sgt">' + escapeHtml(x.t) + "</span>" + (x.p == null ? "" : '<span class="mu-sgp ' + (x.p > 0.004 ? "pos" : x.p < -0.004 ? "neg" : "zero") + '">↓' + muPtsText(x.p) + "</span>") + "</span>";
+    }).join("") + "</div>";
+  }
+  // A stat line never wraps: if it is too wide for its half of the card it gets a little smaller.
+  function muFitStats(root) {
+    [].forEach.call(root.querySelectorAll(".mu-st"), function (el) {
+      var fs = 0.58; el.style.fontSize = fs + "rem";
+      var need = function () { var w = 0, k = el.children; for (var i = 0; i < k.length; i++) w += k[i].getBoundingClientRect().width; return w + Math.max(0, k.length - 1) * (parseFloat(getComputedStyle(el).columnGap) || 0); };
+      while (need() > el.clientWidth + 1 && fs > 0.36) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + "rem"; }
+    });
   }
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
@@ -10848,11 +10891,11 @@
     }
     var lab = st === "pre_game" ? formatGameStartLabel(p.game_start_ms) : "";
     var tc = lab ? (kind === "fut" ? (state.future.weeks[week] && state.future.weeks[week].slot || {})[lab] : state.timeSlotColorByLabel && state.timeSlotColorByLabel[lab]) : null;
-    var stat = kind === "fut" ? "" : muStatLine(p, stats && stats[p.player_id]);
+    var stat = kind === "fut" ? "" : muStatHtml(p, stats && stats[p.player_id]);
     var cls = (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span></span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
       '<div class="mu-pb"><span class="mu-pm">' + (bench ? "" : escapeHtml(sub)) + (when && !bench ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>" +
-      (stat ? '<div class="mu-st">' + escapeHtml(stat) + "</div>" : "") + "</div>";
+      stat + "</div>";
   }
   function muSlotBadge(slot, pa, pb) {
     var raw = slot || (pa && pa.position) || (pb && pb.position) || "", lab = MU_SLOT[raw] || raw;
@@ -10938,6 +10981,7 @@
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
     var toggle = function () { var o = state.rb.open; o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin(); };
+    requestAnimationFrame(function () { muFitStats(el); });
     var fs = el.querySelector(".mu-fscroll");
     if (fs) {   // the feed keeps its scroll position through refreshes
       state.muFeedTop = state.muFeedTop || {};
