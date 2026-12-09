@@ -2266,7 +2266,7 @@
   </ul>
   <p class="howto-heading">Rumblin'</p>
   <ul>
-    <li><b>Everyone</b> shows all 12, <b>Live</b> only teams in a game, <b>Me</b> your matchup, In Play and Scenarios. Tap names in the strip to pick managers.</li>
+    <li><b>Everyone</b> shows all <span class="ht-n">12</span>, <b>Live</b> only teams in a game, <b>Me</b> your matchup, In Play and Scenarios. Tap names in the strip to pick managers.</li>
     <li>Green: playing now. Football: has the ball. Fence: his defense is on the field.</li>
     <li><b>QUES</b> (orange): Questionable in his game, gone once he scores a real play. <b>OUT</b> (red): ruled out in his game.</li>
   </ul>
@@ -2315,6 +2315,7 @@
     var _lid = localStorage.getItem("dtf.league");
     if (_lid) OTHER = (JSON.parse(localStorage.getItem("dtf.leagues") || "[]").filter(function (x) { return x && String(x.id) === String(_lid); })[0]) || null;
     if (OTHER) document.documentElement.classList.add("other-league");
+    if (OTHER) { document.title = "Rumble Central \u00b7 " + OTHER.name; var _st = document.getElementById("subtitle"); if (_st) _st.textContent = OTHER.name + " \u00b7 loading\u2026"; }
   } catch (e) { OTHER = null; }
   var HISTORY_URL = "./rumbles_history.json";
   // Past seasons: ?season=2025 shows that season's saved files (seasons/2025/...) instead of the live league. Nothing live
@@ -3887,9 +3888,10 @@
             last_completed_week_points: round2(li.points || 0), pf: round2(c.pf), pa: round2(c.pa), h2h_w: c.h2h_w, h2h_l: c.h2h_l, vs_field_w: c.vw, vs_field_l: c.vl };
         }).sort(function (a, b) { return b.rumbles - a.rumbles || b.pf - a.pf; });
         standings.forEach(function (x, i) { x.rank = i + 1; });
-        if (Number(set.playoff_teams)) PLAYOFF_SPOTS = Number(set.playoff_teams);
-        MAX_RUMBLES_PER_WEEK = maxPer;
-        state.history = { season: String(lg.season || ""), league_id: lid, generated_at: new Date().toISOString(), weeks_completed: done, max_rumbles_per_week: maxPer, rumbles_per_h2h_win: perWin, standings: standings, weekly: weekly, qb_adjustments: [], league_name: lg.name || OTHER.name };
+        var pt = Number(set.playoff_teams) || 6; PLAYOFF_SPOTS = Math.max(2, Math.min(pt, n));
+        var pw2 = 1; while (pw2 < PLAYOFF_SPOTS) pw2 *= 2;
+        MAX_RUMBLES_PER_WEEK = maxPer; poSetGrid(maxPer);
+        state.history = { season: String(lg.season || ""), league_id: lid, generated_at: new Date().toISOString(), weeks_completed: done, max_rumbles_per_week: maxPer, rumbles_per_h2h_win: perWin, standings: standings, weekly: weekly, qb_adjustments: [], league_name: lg.name || OTHER.name, po_byes: Math.max(0, Math.min(pw2 - PLAYOFF_SPOTS, PLAYOFF_SPOTS - 1)) };
         if (lg.name && lg.name !== OTHER.name) { OTHER.name = lg.name; }
       });
     }).catch(function (err) {
@@ -3909,7 +3911,7 @@
         // (Sleeper's own setting said 4 for every past year, so the season decides, not the data.)
         if (data && data.season) PLAYOFF_SPOTS = Number(data.season) >= 2026 ? 6 : Number(data.season) >= 2023 ? 5 : 4;
         else if (data && data.playoff_spots) PLAYOFF_SPOTS = data.playoff_spots;
-        if (data && data.max_rumbles_per_week) MAX_RUMBLES_PER_WEEK = data.max_rumbles_per_week;
+        if (data && data.max_rumbles_per_week) { MAX_RUMBLES_PER_WEEK = data.max_rumbles_per_week; poSetGrid(MAX_RUMBLES_PER_WEEK); }
         return ARCHIVE ? null : markConfirmedFromSleeper(data);
       })
       .catch(function (err) {
@@ -6859,7 +6861,7 @@
 
   var HOWTO_MAIN = els.howtoTooltip.innerHTML, HOWTO_PO = "<p class=\"howto-heading\">Playoff Hunt</p><ul><li>Shows up on its own a few weeks before the end of the season, once any team can clinch or be eliminated. <b>View</b> picks the <b>League</b> or one team's own path.</li></ul><p class=\"howto-heading\">How the odds are made</p><ul><li>Every week left is played thousands of times. Each team's score is drawn around its season average, pulled toward the league average (as if it had 3 more average weeks) with the league's usual week-to-week swing. The real schedule decides each head-to-head; Rumbles come from the week's score order plus 9 for the head-to-head win. Seeds go by Rumbles, then points for.</li><li>This week uses the live scores plus projections for players still to play. A team's <b>Playoffs</b> % is how often it ends in the top {P}, <b>Bye</b> the top {B}. Estimates, not promises.</li></ul>";
   function showHowTo() {
-    els.howtoTooltip.innerHTML = state.view === "playoffs" ? HOWTO_PO.replace("{P}", PLAYOFF_SPOTS).replace("{B}", Math.max(1, poByes())) : HOWTO_MAIN;   // Playoff Hunt has its own page of help
+    els.howtoTooltip.innerHTML = state.view === "playoffs" ? HOWTO_PO.replace("{P}", PLAYOFF_SPOTS).replace("{B}", Math.max(1, poByes())) : HOWTO_MAIN.replace(/(<span class="ht-n">)\d+/, "$1" + (((state.history && state.history.standings) || []).length || 12));   // Playoff Hunt has its own page of help
     els.howtoTooltip.classList.add("visible");
     els.howtoTooltip.setAttribute("aria-hidden", "false");
     positionHowToTooltip();
@@ -7119,7 +7121,8 @@
   // most one team can earn in a week (20 in a 12-team league) and on what the league can hand out in a week, so a marker is never wrong,
   // it just shows up as late as the maths allows. The Playoffs tab is the realistic side: you pick an average.
   function poSeason() { return Number((state.history && state.history.season) || (ARCHIVE && ARCHIVE.season) || (state.live && state.live.season) || new Date().getFullYear()); }
-  function poByes() { var s = poSeason(); return s >= 2026 ? 2 : s >= 2023 ? 1 : 0; }
+  // First-round byes: DTF Club's own seasons by year; a saved league by its Sleeper playoff size (a standard bracket: 6 teams = 2 byes, 7 = 1).
+  function poByes() { if (OTHER) return state.history && state.history.po_byes != null ? state.history.po_byes : 0; var s = poSeason(); return s >= 2026 ? 2 : s >= 2023 ? 1 : 0; }
   function poTeams() {
     var h = state.history; if (!h || !h.standings || !h.standings.length) return null;
     return h.standings.map(function (r) { return { rid: r.roster_id, name: r.manager, R: num(r.rumbles), pf: num(r.pf), rank: r.rank, w: num(r.h2h_w), l: num(r.h2h_l) }; });
@@ -7438,6 +7441,10 @@
   }
   // Sacko hunt: last place only matters for one thing, an outright Sacko (31+ behind second-to-last). Everyone else is about forcing the Sacko bracket instead.
   var PO_SK_GRID = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+  // the Rumbles one team can take in a week depend on the league's size, so the grid reaches the most a week can pay
+  function poSetGrid(maxPer) { var top = Math.max(2, Math.ceil(Number(maxPer || 20) / 2) * 2); PO_SK_GRID = []; for (var g = 0; g <= top; g += 2) PO_SK_GRID.push(g); }
+  // what a set Win / Loss is worth in Rumbles: 12 and 5 in a 12-team league, scaled to the league's size
+  function poResR(m) { var n = ((state.history && state.history.standings) || []).length || 12; return m === "W" ? RUMBLES_PER_WIN + Math.round((n - 1) * 3 / 11) : Math.round((n - 1) * 5 / 11); }
   function poSkPa(tbl, g) { var i = Math.max(0, Math.min(PO_SK_GRID.length - 2, Math.floor(g / 2))), f = (g - PO_SK_GRID[i]) / 2; return tbl[i] + (tbl[i + 1] - tbl[i]) * f; }   // chance of avoiding an outright Sacko at g Rumbles this week
   function poSkTbl(rid) { var c = poCache.skt; return c && c.tbls ? c.tbls[rid] : null; }
   function poSkKey(teams) { var lf = 0; if (state.live && state.live.isLive) rbTeams().forEach(function (t) { lf += t.act + t.proj; }); return teams.map(function (t) { return t.R; }).join(",") + "|" + Math.round(lf * 10); }
@@ -7446,7 +7453,7 @@
     var tbl = poSkTbl(x.t.rid), nm = escapeHtml(x.t.name);
     if (!tbl) return '<span class="po-wait">working it out\u2026</span>';
     var real = null, long = null, g;
-    for (g = 0; g <= 20; g++) { var pa = poSkPa(tbl, g); if (real == null && pa >= 0.5) real = g; if (long == null && pa >= 0.15) long = g; }
+    for (g = 0; g <= PO_SK_GRID[PO_SK_GRID.length - 1]; g++) { var pa = poSkPa(tbl, g); if (real == null && pa >= 0.5) real = g; if (long == null && pa >= 0.15) long = g; }
     var pj = sc && sc.proj ? sc.proj[x.j] : null, tiers = [];
     if (lock != null && lock > 0) tiers.push(["No help", lock, "more Rumbles over the last " + W + " weeks (" + (lock / Math.max(1, W)).toFixed(1) + " a week) rules out an outright Sacko", true]);
     if (real != null) tiers.push(["Real shot", real, "this week for even odds (50%+) of avoiding it"]);
@@ -7753,7 +7760,7 @@
   }
   function poChips(teams, ti, W, token, key, pinsA, liveOn) {
     var el = document.getElementById("po-chips"); if (!el) return;
-    var vals = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20], res = [], i = 0, P = PLAYOFF_SPOTS;
+    var vals = PO_SK_GRID.slice(), res = [], i = 0, P = PLAYOFF_SPOTS;
     function step() {
       if (token !== poChipTok) return;
       var a = vals[i], sm = poSim(teams, ti, W, a, 700, pinsA, liveOn); res.push(sm ? poPct(sm, ti, P) : 0); i++;
@@ -11530,7 +11537,7 @@
     var projN = extras.length - (live && live.weekFinal && extras.length === 1 ? 1 : 0);
     return { weeks: weeks, teams: list, proj: projN > 0, projN: Math.max(0, projN) };
   }
-  function trendHeat(r) { var t = Math.max(0, Math.min(1, r / 20)); return "hsl(" + Math.round(t * 130) + " 55% " + Math.round(24 + 6 * (1 - Math.abs(t - 0.5) * 2)) + "%)"; }
+  function trendHeat(r) { var t = Math.max(0, Math.min(1, r / MAX_RUMBLES_PER_WEEK)); return "hsl(" + Math.round(t * 130) + " 55% " + Math.round(24 + 6 * (1 - Math.abs(t - 0.5) * 2)) + "%)"; }
   // Height = Rumbles behind that week's leader, so a close race bunches the lines together and a
   // runaway leader pulls away from the pack. Hover or tap a dot for that team's week.
   function trendRankSvg(D) {
@@ -11628,12 +11635,12 @@
     D.teams.forEach(function (t, ti) {
       o += '<tr' + (ti === PLAYOFF_SPOTS - 1 && D.teams.length > PLAYOFF_SPOTS ? ' class="po-cut"' : "") + '><td class="tr-m">' + escapeHtml(t.name) + "</td>";
       t.rum.forEach(function (r, i) {
-        var hot = r >= 15 && ((i > 0 && t.rum[i - 1] >= 15) || (i < t.rum.length - 1 && t.rum[i + 1] >= 15));
+        var big = Math.round(MAX_RUMBLES_PER_WEEK * 0.75), hot = r >= big && ((i > 0 && t.rum[i - 1] >= big) || (i < t.rum.length - 1 && t.rum[i + 1] >= big));
         o += '<td class="' + (hot ? "tr-hot " : "") + (D.proj && i >= t.rum.length - D.projN ? "tr-proj" : "") + '" data-tt="' + t.rid + "," + i + '" style="background:' + trendHeat(r) + '">' + r + "</td>";
       });
       o += '<td class="tr-t">' + t.cumR[t.cumR.length - 1] + "</td></tr>";
     });
-    return o + '</tbody></table><div class="tr-legend">0<i></i>20 Rumbles in a week<span class="hotkey"></span>2+ big weeks (15+) in a row</div><p class="trend-note">Rows are in current standing order. Green weeks are big ones, red weeks are bad ones.' + (D.proj ? " The dashed last column (W" + D.weeks[D.weeks.length - 1] + "*) is the live week as projected right now." : "") + "</p>";
+    return o + '</tbody></table><div class="tr-legend">0<i></i>' + MAX_RUMBLES_PER_WEEK + ' Rumbles in a week<span class="hotkey"></span>2+ big weeks (' + Math.round(MAX_RUMBLES_PER_WEEK * 0.75) + '+) in a row</div><p class="trend-note">Rows are in current standing order. Green weeks are big ones, red weeks are bad ones.' + (D.proj ? " The dashed last column (W" + D.weeks[D.weeks.length - 1] + "*) is the live week as projected right now." : "") + "</p>";
   }
   function trendFormHtml(D) {
     var nw = D.weeks.length;
@@ -11645,8 +11652,8 @@
     }).sort(function (a, b) { return b.d - a.d; });
     return '<div class="tr-form">' + cards.map(function (c) {
       var t = c.t, bw = 100 / nw, o = '<svg viewBox="0 0 100 44" preserveAspectRatio="none" aria-hidden="true">';
-      t.rum.forEach(function (r, i) { var h = Math.max(2, r / 20 * 40); o += '<rect data-tt="' + t.rid + "," + i + '" x="' + (i * bw + bw * 0.12).toFixed(1) + '" y="' + (42 - h).toFixed(1) + '" width="' + (bw * 0.76).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5" fill="' + trendHeat(r) + '"' + (D.proj && i >= nw - D.projN ? ' fill-opacity="0.55" stroke="#e8eaf0" stroke-width="0.8" stroke-dasharray="2 1.5" vector-effect="non-scaling-stroke"' : "") + '><title>W' + D.weeks[i] + ": " + r + " Rumbles" + (D.proj && i >= nw - D.projN ? " (projected)" : "") + "</title></rect>"; });
-      var ay = 42 - c.season / 20 * 40;
+      t.rum.forEach(function (r, i) { var h = Math.max(2, r / MAX_RUMBLES_PER_WEEK * 40); o += '<rect data-tt="' + t.rid + "," + i + '" x="' + (i * bw + bw * 0.12).toFixed(1) + '" y="' + (42 - h).toFixed(1) + '" width="' + (bw * 0.76).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5" fill="' + trendHeat(r) + '"' + (D.proj && i >= nw - D.projN ? ' fill-opacity="0.55" stroke="#e8eaf0" stroke-width="0.8" stroke-dasharray="2 1.5" vector-effect="non-scaling-stroke"' : "") + '><title>W' + D.weeks[i] + ": " + r + " Rumbles" + (D.proj && i >= nw - D.projN ? " (projected)" : "") + "</title></rect>"; });
+      var ay = 42 - c.season / MAX_RUMBLES_PER_WEEK * 40;
       o += '<line x1="0" x2="100" y1="' + ay.toFixed(1) + '" y2="' + ay.toFixed(1) + '" stroke="#9aa1b0" stroke-width="0.8" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/></svg>';
       var chip = c.d >= 6 ? '<span class="tr-chip hot2">On fire</span>' : c.d >= 2.5 ? '<span class="tr-chip hot">Heating up</span>' : c.d > -2.5 ? '<span class="tr-chip flat">Steady</span>' : c.d > -6 ? '<span class="tr-chip cold">Cooling</span>' : '<span class="tr-chip cold2">Ice cold</span>';
       return '<div class="tr-card"><div class="tr-h"><b style="color:' + trendColor(t.rid) + '">' + escapeHtml(t.name) + "</b>" + chip + "</div>" + o +
@@ -12107,7 +12114,7 @@
   document.getElementById("po-a-live").addEventListener("click", function (e) {
     var bt = e.target.closest("button[data-m]"); if (!bt) return;
     var wk = Number(bt.closest(".po-m").getAttribute("data-w")), m = bt.getAttribute("data-m");
-    poUi.liveSet = m === "auto" ? null : { wk: wk, res: m, r: m === "W" ? 12 : 5 };
+    poUi.liveSet = m === "auto" ? null : { wk: wk, res: m, r: poResR(m) };
     renderPlayoffs();
   });
   document.getElementById("po-a-live").addEventListener("input", function (e) {
@@ -12121,7 +12128,7 @@
   document.getElementById("po-sched").addEventListener("click", function (e) {
     var bt = e.target.closest("button[data-m]"); if (!bt) return;
     var wk = Number(bt.closest(".po-m").getAttribute("data-w")), m = bt.getAttribute("data-m");
-    if (m === "auto") delete poUi.sets[wk]; else poUi.sets[wk] = { res: m, r: m === "W" ? 12 : 5 };
+    if (m === "auto") delete poUi.sets[wk]; else poUi.sets[wk] = { res: m, r: poResR(m) };
     renderPlayoffs();
   });
   document.getElementById("po-sched").addEventListener("input", function (e) {
