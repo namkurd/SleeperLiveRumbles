@@ -1413,7 +1413,8 @@
   .mu-ln { font-size: 0.74rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-la { font-size: 0.8rem; font-weight: 800; color: var(--good); font-variant-numeric: tabular-nums; }
   .mu-lg2, .mu-lj { font-size: 0.56rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mu-lnone { font-size: 0.65rem; color: var(--text-dim); padding: 2px 0; }
-  .mu-fr { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; gap: 0 6px; align-items: baseline; padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 55%, transparent); font-size: 0.68rem; }
+  .mu-fscroll { max-height: 9.75rem; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .mu-fr { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; gap: 0 6px; align-items: center; height: 1.95rem; box-sizing: border-box; padding: 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 55%, transparent); font-size: 0.68rem; }
   .mu-fr.new { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .mu-ft, .mu-fm { font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; } .mu-fp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-fp .neg { color: var(--bad); }
   .mu-fd { font-weight: 800; font-variant-numeric: tabular-nums; } .mu-fd.gain { color: var(--good); } .mu-fd.loss { color: var(--bad); }
@@ -10910,12 +10911,12 @@
     var ids = {}; sides.forEach(function (t) { ids[t.rid] = t; });
     var items = (state.feed || []).filter(function (f) { return ids[f.rid]; }), now = Date.now();
     if (!any && !items.length) return "";
-    var feed = items.slice(0, 5).map(function (f) {
+    var feed = items.map(function (f) {
       var tm = new Date(f.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s*[AP]M$/i, "");
       return '<div class="mu-fr' + (now - f.ts < 4000 ? " new" : "") + '"><span class="mu-ft">' + escapeHtml(tm) + '</span><span class="mu-fp"><b>' + escapeHtml(f.n || "") + "</b> " + rbPlayHtml(f.p) + '</span><span class="mu-fm">' + escapeHtml(ids[f.rid].name) + '</span><span class="mu-fd ' + (f.d > 0 ? "gain" : "loss") + '">' + (f.d > 0 ? "+" : "−") + Math.abs(f.d).toFixed(2) + "</span></div>";
     }).join("");
     return '<div class="mu-live"><div class="mu-lh">Live players</div><div class="mu-lgrid">' + cols + "</div>" +
-      '<div class="mu-lh">Score feed' + (items.length > 5 ? "<small>latest 5 of " + items.length + "</small>" : "") + "</div>" + (feed || '<div class="mu-lnone">No scoring yet. New points show up within 30 seconds of a play.</div>') + "</div>";
+      '<div class="mu-lh">Score feed' + (items.length > 5 ? "<small>latest 5 of " + items.length + " \u00b7 scroll for more</small>" : "") + "</div>" + (feed ? '<div class="mu-fscroll" data-k="' + L.rid + '">' + feed + "</div>" : '<div class="mu-lnone">No scoring yet. New points show up within 30 seconds of a play.</div>') + "</div>";
   }
   function muCardEl(L, R, kind, week, open) {
     var el = document.createElement("div"), col = rbColor(L.rid), wp = muWinPct(L, R, kind), done = kind === "past" || (kind === "live" && state.live && state.live.weekFinal);
@@ -10928,6 +10929,12 @@
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
     var toggle = function () { var o = state.rb.open; o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin(); };
+    var fs = el.querySelector(".mu-fscroll");
+    if (fs) {   // the feed keeps its scroll position through refreshes
+      state.muFeedTop = state.muFeedTop || {};
+      var ft = state.muFeedTop[L.rid] || 0; if (ft) requestAnimationFrame(function () { fs.scrollTop = ft; });
+      fs.addEventListener("scroll", function () { state.muFeedTop[L.rid] = fs.scrollTop; });
+    }
     var hd = el.querySelector(".mu-hd");
     hd.addEventListener("click", toggle);
     hd.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
