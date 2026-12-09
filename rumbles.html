@@ -10743,6 +10743,9 @@
     return rbWithRumbles(teams);
   }
   function muPastTeams(week) {
+    // stats and bench download alongside the EPA file, not after it
+    muLoadStats(week);
+    if (!(state.muBench && state.muBench[week]) && state.muBenchBusy !== week) { var er0 = (state.muBenchErr || {})[week]; if (!er0 || Date.now() - er0 > 8000) muLoadBench(week); }
     if (!state.epa) { if (!state.muEpaBusy) { state.muEpaBusy = true; epaLoad().then(function () { state.muEpaBusy = false; renderRumblin(); }, function () { state.muEpaBusy = false; }); } return []; }
     var teams = rbPastTeams(week);
     var hw = (state.history && state.history.weekly) || {}, done = ((state.history && state.history.weeks_completed) || []).map(Number);
@@ -10754,7 +10757,6 @@
       });
       t.seasonRumbles = r; t.seasonW = w; t.seasonL = l;
     });
-    muLoadStats(week);
     var bench = state.muBench && state.muBench[week];
     if (bench) teams.forEach(function (t) { t.bench = bench[t.rid] || []; });
     else {
@@ -10924,6 +10926,7 @@
   }
   function muSlotBadge(slot, pa, pb) {
     var raw = slot || (pa && pa.position) || (pb && pb.position) || "", lab = MU_SLOT[raw] || raw;
+    if (raw === "+") { raw = "QB"; lab = "+QB+"; }
     var known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
     return '<span class="pos-badge mu-slot' + (known[raw] ? " pos-" + raw : "") + '">' + escapeHtml(lab) + "</span>";
   }
@@ -11792,10 +11795,10 @@
     if (me && !ARCHIVE && !wl && params && !params.get("me") && !params.get("u") && !wpIsStandalone()) {
       try { var uq = new URLSearchParams(location.search); uq.set("u", me.manager); history.replaceState(null, "", location.pathname + "?" + uq.toString() + location.hash); } catch (e) { /* fine */ }
     }
-    prefsRestore();
+    if (!state.userNav) prefsRestore();
     // Opened on its own when no game is live: always the Actual standings for the current week of the current season, whatever was open last time
     var lv = state.live, liveNow = !!(lv && lv.isLive && lv.hasKickedOff && !lv.weekFinal);
-    if (!ARCHIVE && !liveNow && !linkMe && !wl && !(params && (params.get("tab") || params.get("me") || params.get("card")))) { state.mode = "actual"; setView("standings"); }
+    if (!ARCHIVE && !state.userNav && !liveNow && !linkMe && !wl && !(params && (params.get("tab") || params.get("me") || params.get("card")))) { state.mode = "actual"; setView("standings"); }
     if (ARCHIVE && !me) { state.rb.scenBest = true; state.rb.sub = "scenarios"; }   // a past season with nobody picked: its best matchups
     if (linkMe) { rbSaveMe(linkMe.roster_id); rbEnterMe(); }
     if (ARCHIVE && params && params.get("tab") === "scenarios") { if (me) rbEnterMe(); setView("rumblin"); if (me) state.rb.sub = "scenarios"; }
@@ -11805,7 +11808,7 @@
     }
     else if (linkMe || (params && params.get("tab") === "rumblin")) setView("rumblin");
     else if (params && params.get("tab") === "playoffs") state.wantPo = true;   // the Hub's Playoff Hunt tile: opens it once the standings are in (and only while the race is on)
-    else rbAutoLand();
+    else if (!state.userNav) rbAutoLand();
     state.prefsReady = true;
   }
 
@@ -11953,6 +11956,8 @@
     renderRumblin();
   });
   els.modePo.addEventListener("click", function () { setView("playoffs"); });
+  // a tab tapped before the first load finishes must not be undone by the page's opening-view logic
+  ["modeActual", "modeCustom", "modeRumblin", "modeMatchups", "modeScen", "modePo"].forEach(function (k) { if (els[k]) els[k].addEventListener("click", function () { state.userNav = true; }, true); });
   document.getElementById("po-team").addEventListener("change", function () { poUi.rid = this.value === "league" ? "league" : Number(this.value); poUi.avg = null; poUi.sets = {}; poUi.liveSet = null; renderPlayoffs(); });
   document.getElementById("po-back").addEventListener("click", function () { poUi.rid = "league"; renderPlayoffs(); window.scrollTo(0, 0); });
   document.getElementById("po-league").addEventListener("input", function (ev) {
