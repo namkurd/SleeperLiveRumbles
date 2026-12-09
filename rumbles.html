@@ -1433,7 +1433,7 @@
   .mu-st { display: flex; flex-wrap: nowrap; gap: 0 8px; margin-top: 2px; font-size: 0.58rem; line-height: 1.25; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow: hidden; } .mu-p.r .mu-st { justify-content: flex-end; }
   .mu-sg { display: inline-flex; flex-direction: column; align-items: center; white-space: nowrap; flex: none; } .mu-sgp { font-size: 0.92em; font-weight: 700; } .mu-sgp.pos { color: var(--good); } .mu-sgp.neg { color: var(--bad); } .mu-sgp.zero { opacity: 0.6; }
   .mu-p.live .mu-ps { color: var(--good); } .mu-p.pre .mu-ps { opacity: 0.4; } .mu-p.out .mu-pn { text-decoration: line-through; opacity: 0.55; } .mu-out { color: var(--bad); font-style: normal; font-weight: 800; }
-  .mu-p.repl .mu-pn, .mu-p.repl .mu-ps { color: var(--replacement); } .mu-slot.mu-repl { color: var(--replacement); } .mu-ts.repl { color: var(--replacement); } .mu-tsw { position: relative; display: inline-block; } .mu-qa { position: absolute; top: 100%; right: 0; margin-top: 1px; font-size: 0.62rem; font-weight: 700; line-height: normal; font-variant-numeric: tabular-nums; color: var(--replacement); white-space: nowrap; } .mu-p.empty { min-height: 1px; }
+  .mu-p.repl .mu-pn, .mu-p.repl .mu-ps { color: var(--replacement); } .mu-slot.mu-repl { color: var(--replacement); } .mu-ts.repl { color: var(--replacement); } .mu-tsw { position: relative; display: inline-block; } .mu-hs.r .mu-qa { right: auto; left: 0; } .mu-qa { position: absolute; top: 100%; right: 0; margin-top: 1px; font-size: 0.62rem; font-weight: 700; line-height: normal; font-variant-numeric: tabular-nums; color: var(--replacement); white-space: nowrap; } .mu-p.empty { min-height: 1px; }
   .mu-vs-old { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
   .rb-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(var(--rb-cardw, 270px), 1fr)); align-items: start; }
   .rb-card {
@@ -11099,7 +11099,9 @@
     var meT = rb.me != null ? by[rb.me] : null;
     pairs.sort(function (a, b) {
       var am = meT && (a[0] === meT || a[1] === meT) ? 0 : 1, bm = meT && (b[0] === meT || b[1] === meT) ? 0 : 1;
-      return am - bm;
+      if (am !== bm) return am - bm;
+      var tot = function (pr) { return num(pr[0].seasonRumbles) + (pr[1] ? num(pr[1].seasonRumbles) : 0); };   // then the matchups with the most season Rumbles between the two managers first
+      return tot(b) - tot(a);
     });
     var ms = muSel();
     pairs.forEach(function (pr) {
@@ -11107,7 +11109,7 @@
       if (R && R.rid < L.rid) { var tmp = L; L = R; R = tmp; }   // lower roster id on the left (away), as on Sleeper
       grid.appendChild(muCardEl(L, R, ms.kind, ms.week, !!rb.open[L.rid]));
     });
-    bar.innerHTML = meT ? '<span><b>' + escapeHtml(meT.name) + '</b>’s matchup is first.</span><button type="button" id="mu-change">Change</button>' : '<span>Pick your team to put your matchup first.</span><button type="button" id="mu-change">Pick</button>';
+    bar.innerHTML = meT ? '<span><b>' + escapeHtml(meT.name) + '</b>’s matchup is first, then the most Rumbles between the two managers.</span><button type="button" id="mu-change">Change</button>' : '<span>Pick your team to put your matchup first.</span><button type="button" id="mu-change">Pick</button>';
     document.getElementById("mu-change").onclick = function () { openWhoPicker(); };
   }
   function renderRumblin() {
