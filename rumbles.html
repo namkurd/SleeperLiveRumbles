@@ -2320,6 +2320,7 @@
   var HISTORY_URL = "./rumbles_history.json";
   // Past seasons: ?season=2025 shows that season's saved files (seasons/2025/...) instead of the live league. Nothing live
   // is fetched for it; it is read-only, like the current season once it is over.
+  var OTHER_CUR = "";   // a saved league: the current season's year (the season picker's first entry)
   var SEASON_INDEX = [];     // seasons/index.json: the past seasons that can be opened
   var SEASON_CURRENT = null; // ...and which season is the live one
   var ARCHIVE = null;        // { season, base } while a past season is showing
@@ -3796,9 +3797,9 @@
     if (sub.getAttribute("data-sig") === sig) return;
     sub.setAttribute("data-sig", sig);
     if (!SEASON_INDEX.length) { sub.textContent = (OTHER ? OTHER.name : "DTF Club") + " \u00b7 " + shown; return; }
-    var cur = ARCHIVE ? String(SEASON_CURRENT || (Math.max.apply(null, SEASON_INDEX.map(function (r) { return Number(r.season); })) + 1)) : String(currentSeason || "");
+    var cur = ARCHIVE ? String(SEASON_CURRENT || OTHER_CUR || (Math.max.apply(null, SEASON_INDEX.map(function (r) { return Number(r.season); })) + 1)) : String(currentSeason || "");
     var opts = [{ v: "", t: cur }].concat(SEASON_INDEX.map(function (r) { return { v: r.season, t: r.season }; }));
-    sub.innerHTML = "DTF Club \u00b7 " + '<span class="season-pick"><select id="season-select" class="season-select" aria-label="Season" title="Switch season">' + opts.map(function (o) {
+    sub.innerHTML = (OTHER ? escapeHtml(OTHER.name) : "DTF Club") + " \u00b7 " + '<span class="season-pick"><select id="season-select" class="season-select" aria-label="Season" title="Switch season">' + opts.map(function (o) {
       return '<option value="' + o.v + '"' + ((ARCHIVE ? o.v === ARCHIVE.season : o.v === "") ? " selected" : "") + ">" + escapeHtml(o.t) + "</option>";
     }).join("") + "</select></span>";
   }
@@ -3813,7 +3814,21 @@
   });
 
   function loadSeasonIndex() {
-    if (OTHER) { SEASON_INDEX = []; return Promise.resolve(); }
+    if (OTHER) {
+      // a saved league: its past seasons are the earlier leagues Sleeper links through previous_league_id
+      var past = [], seen = {};
+      var walk = function (id) {
+        if (!id || id === "0" || seen[id]) return Promise.resolve();
+        seen[id] = 1;
+        return fetchJson(API_V1 + "/league/" + id).then(function (l) { if (!l) return; if (id === String(OTHER.id)) OTHER_CUR = String(l.season); else past.push({ season: String(l.season), league_id: String(id) }); return walk(l.previous_league_id); }, function () { /* stop at the first one Sleeper will not give */ });
+      };
+      return walk(String(OTHER.id)).then(function () {
+        SEASON_INDEX = past; SEASON_CURRENT = null;
+        var y = null; try { y = new URLSearchParams(location.search).get("season"); } catch (e) { /* old browser */ }
+        var hit = y && past.filter(function (r) { return r.season === y; })[0];
+        if (hit) { ARCHIVE = { season: hit.season, base: "./__other_league__/" + hit.season + "/", lid: hit.league_id }; DATA_BASE = ARCHIVE.base; document.body.classList.add("archive"); }
+      });
+    }
     return fetchJson("./seasons/index.json").then(function (d) { SEASON_INDEX = (d && d.seasons) || []; SEASON_CURRENT = d && d.current || null; }, function () { SEASON_INDEX = []; }).then(function () {
       var y = null;
       try { y = new URLSearchParams(location.search).get("season"); } catch (e) { /* old browser */ }
@@ -3847,7 +3862,7 @@
   // A saved league has no pre-built history file: build the same structure from Sleeper (rosters, users, every scored week's matchups),
   // with the Rumble rules (9 for the H2H win, +1 for every team outscored) applied the way build_rumbles.py does.
   function loadOtherHistory() {
-    var lid = String(OTHER.id), sorted = function (a) { return a.slice().sort(function (x, y) { return x - y; }); };
+    var lid = String(ARCHIVE && ARCHIVE.lid || OTHER.id), sorted = function (a) { return a.slice().sort(function (x, y) { return x - y; }); };
     return Promise.all([fetchJson(API_V1 + "/league/" + lid), fetchJson(API_V1 + "/league/" + lid + "/users"), fetchJson(API_V1 + "/league/" + lid + "/rosters")]).then(function (r) {
       var lg = r[0] || {}, users = {}, set = lg.settings || {}, mgr = {}, rosters = r[2] || [];
       (r[1] || []).forEach(function (u) { users[u.user_id] = u; });
