@@ -11958,6 +11958,7 @@
       state.wantCard = rbFindManager(params.get("card")).roster_id; state.rb.mode = "all"; rbSetDensity("full"); setView("rumblin");
     }
     else if (linkMe || (params && params.get("tab") === "rumblin")) setView("rumblin");
+    else if (params && params.get("tab") === "matchups") setView("matchups");   // the Hub Home matchup card
     else if (params && params.get("tab") === "playoffs") state.wantPo = true;   // the Hub's Playoff Hunt tile: opens it once the standings are in (and only while the race is on)
     else if (!state.userNav) rbAutoLand();
     state.prefsReady = true;
