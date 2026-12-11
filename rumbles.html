@@ -11005,10 +11005,11 @@
   function n0(v) { return typeof v === "number" ? v : 0; }
   function muStatTokens(p, s) {
     if (!s) return [];
-    var sc = muScoring(), G = muGroups(p.position, s), pts = G.map(function () { return 0; }), other = {};
+    var sc = muScoring(), G = muGroups(p.position, s), pts = G.map(function () { return 0; }), other = {}, awarded = G.map(function () { return false; });
     if (sc) {
       for (var k in sc) {
         var w = sc[k]; if (typeof w !== "number" || !Object.prototype.hasOwnProperty.call(sc, k)) continue;
+        if (w !== 0) for (var gj = 0; gj < G.length; gj++) if (G[gj].test(k)) { awarded[gj] = true; break; }   // the league scores this group
         var v = s[k];
         if (typeof v !== "number" && TIER_SUM_KEYS[k]) { var tt = 0, saw = false; for (var sk in s) if (sk.indexOf(k + "_") === 0 && typeof s[sk] === "number") { tt += s[sk]; saw = true; } if (saw) v = tt; }
         if (typeof v !== "number") continue;
@@ -11018,7 +11019,7 @@
       }
     }
     var out = [];
-    G.forEach(function (g, i) { if (g.t) out.push({ t: g.t, p: sc ? pts[i] : null }); });
+    G.forEach(function (g, i) { if (g.t && (!sc || awarded[i])) out.push({ t: g.t, p: sc ? pts[i] : null }); });   // stats the league gives no points for are not shown
     if (p.position === "K") {
       var W = function (k) { return sc && typeof sc[k] === "number" ? sc[k] : 0; };
       var kk = muFgKicks(s);
