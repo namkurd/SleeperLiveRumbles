@@ -2476,6 +2476,18 @@
     });
   }
 
+  // Projections are ~600KB per week and barely move once a week starts: keep each response in memory for
+  // PROJ_TTL_MS (shared by in-flight callers) so the 30s poll doesn't re-download them every time.
+  var PROJ_TTL_MS = 10 * 60 * 1000, projCache = {};
+  function fetchProj(url) {
+    var c = projCache[url];
+    if (c && Date.now() - c.t < PROJ_TTL_MS) return c.p;
+    var p = fetchJson(url);
+    projCache[url] = { t: Date.now(), p: p };
+    p.catch(function () { if (projCache[url] && projCache[url].p === p) delete projCache[url]; });
+    return p;
+  }
+
   // Sleeper's bulk stats/projections endpoints return a JSON ARRAY of
   // per-player entries shaped like:
   //   { player_id: "12596", stats: { pts_ppr: 0.25, rec_yd: ..., ... }, week, team, opponent, ... }
@@ -4020,7 +4032,7 @@
       // projectionsAvailable below is what tells the tooltip to fall back
       // to hiding the column entirely rather than showing a misleading
       // all-zero diff if this ever comes back empty.
-      fetchJson(PROJECTIONS_BASE + "/" + season + "/" + lastWeek + seasonTypeParam).catch(function () { return []; })
+      fetchProj(PROJECTIONS_BASE + "/" + season + "/" + lastWeek + seasonTypeParam).catch(function () { return []; })
     ]).then(function (results) {
       var matchups = results[0] || [];
       var statsMap = arrayToPlayerMap(results[1]);
@@ -4219,7 +4231,7 @@
           fetchJson(API_V1 + "/league/" + leagueId),
           fetchJson(API_V1 + "/league/" + leagueId + "/matchups/" + targetWeek),
           fetchJson(STATS_BASE + "/" + season + "/" + targetWeek + seasonTypeParam).catch(function () { return []; }),
-          fetchJson(PROJECTIONS_BASE + "/" + season + "/" + targetWeek + seasonTypeParam).catch(function () { return []; }),
+          fetchProj(PROJECTIONS_BASE + "/" + season + "/" + targetWeek + seasonTypeParam).catch(function () { return []; }),
           // Best-effort -- see SCORES_BASE's comment. Never allowed to
           // block the rest of live scoring if it 404s/errors; the
           // tooltip just falls back to "unknown" game status for
@@ -4242,6 +4254,8 @@
         ]).then(function (results) {
           var league = results[0];
           var matchups = results[1] || [];
+          // Fingerprint of everything that moves the live view, so a poll that found nothing new can skip the re-render.
+          try { state.liveSigNew = JSON.stringify([matchups, results[2], results[4], results[6], league && league.settings]); } catch (e) { state.liveSigNew = null; }
           var statsMap = arrayToPlayerMap(results[2]);
           var projMap = arrayToPlayerMap(results[3]);
           var games = results[4] || [];
@@ -4808,7 +4822,7 @@
     return Promise.all(need.map(function (w) {
       return Promise.all([
         fetchJson(API_V1 + "/league/" + meta.leagueId + "/matchups/" + w),
-        fetchJson(PROJECTIONS_BASE + "/" + meta.season + "/" + w + q).catch(function () { return []; }),
+        fetchProj(PROJECTIONS_BASE + "/" + meta.season + "/" + w + q).catch(function () { return []; }),
         fetchJson(SCORES_BASE + "/" + meta.seasonType + "/" + meta.season + "/" + w).catch(function () { return []; })
       ]).then(function (r) {
         var sched = buildTeamGameSchedule(r[2] || []), hasSched = Object.keys(sched).length > 0;
@@ -7868,7 +7882,7 @@
     for (w = from; w <= to; w++) ws.push(w);
     var q = "?season_type=" + encodeURIComponent(meta.seasonType) + "&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF";
     Promise.all(ws.map(function (wk) {
-      return Promise.all([fetchJson(API_V1 + "/league/" + lid + "/matchups/" + wk), fetchJson(PROJECTIONS_BASE + "/" + meta.season + "/" + wk + q)]).then(function (r) {
+      return Promise.all([fetchJson(API_V1 + "/league/" + lid + "/matchups/" + wk), fetchProj(PROJECTIONS_BASE + "/" + meta.season + "/" + wk + q)]).then(function (r) {
         var ms = r[0] || [], proj = {}, rostered = {}, pts;
         (r[1] || []).forEach(function (e) {
           var pos = e && e.player && e.player.position; if (!e || !e.player_id || !PO_SLOT[pos]) return;
@@ -9170,7 +9184,7 @@
       (Array.isArray(r[0]) ? r[0] : []).forEach(function (u) { byUser[u.user_id] = u; });
       (Array.isArray(r[1]) ? r[1] : []).forEach(function (ro) {
         var u = byUser[ro.owner_id];
-        var a = u && ((u.metadata && u.metadata.avatar) || (u.avatar ? "https://sleepercdn.com/avatars/thumbs/" + u.avatar : null));
+        var a = u && ((u.avatar ? "https://sleepercdn.com/avatars/thumbs/" + u.avatar : null) || (u.metadata && u.metadata.avatar));
         if (a) m[ro.roster_id] = a;
       });
       scAv = m; scAvBusy = false;
@@ -12247,7 +12261,14 @@
       function pollNow() {
         if (state.refreshing) return;
         state.lastPollAt = Date.now();
-        loadLive().then(function () { return state.epaOn ? epaLoad() : null; }).then(function () { render({ flash: true }); });
+        state.liveSigNew = null;
+        loadLive().then(function () { return state.epaOn ? epaLoad() : null; }).then(function () {
+          // Nothing changed since the last paint (common between games): leave the page alone. Repaint anyway every 5 min.
+          var sig = state.liveSigNew;
+          if (sig && sig === state.liveSig && Date.now() - (state.liveSigAt || 0) < 300000) return;
+          state.liveSig = sig; state.liveSigAt = Date.now();
+          render({ flash: true });
+        });
       }
       // Don't poll Sleeper while the tab is hidden; catch up as soon as it is shown again.
       state.pollTimer = setInterval(function () {
