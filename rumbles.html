@@ -2095,7 +2095,7 @@
 (function () {
   var q = ""; try { q = location.search; } catch (e) {}
   if (!/[?&]tab=matchups\b/.test(q)) return;
-  var el = document.getElementById("rc-splash"), fe = document.getElementById("rcs-f"), t0 = Date.now(), done = false, KEY = "rumbles.facts.v1";
+  var el = document.getElementById("rc-splash"), fe = document.getElementById("rcs-f"), t0 = Date.now(), done = false, KEY = "rumbles.facts.v2";
   if (!el || !fe) return;
   var GENERIC = [
     "A Rumble is earned for every team you outscore in a week, on top of your head-to-head result.",
@@ -2104,24 +2104,19 @@
     "Matchups here use the league's own scoring settings, so every stat line shows only what scores."
   ];
   var facts = GENERIC.slice();
-  try { var c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.f && c.f.length) facts = c.f.concat(GENERIC); } catch (e) {}
+  try { var c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.f && c.f.length) facts = c.f.concat(GENERIC.slice(0, 2)); } catch (e) {}
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
-  function make(h) {
-    var out = [], nm = {}, st = h.standings || [];
+  function by(st, k, dir) { return st.slice().sort(function (a, b) { return dir * (b[k] - a[k]); })[0]; }
+  // facts about one season's history file: what happened, who won it
+  function seasonFacts(h, tag) {
+    var out = [], st = h.standings || [], nm = {};
     st.forEach(function (x) { nm[x.roster_id] = x.manager; });
-    function by(k, dir) { return st.slice().sort(function (a, b) { return dir * (b[k] - a[k]); })[0]; }
-    var r = by("rumbles", 1), pf = by("pf", 1), pa = by("pa", -1), w = by("h2h_w", 1), f = by("vs_field_w", 1);
-    if (r) out.push(r.manager + " leads the league with " + r.rumbles + " Rumbles.");
-    if (pf) out.push(pf.manager + " has scored the most points this season: " + pf.pf.toFixed(1) + ".");
-    if (pa) out.push(pa.manager + " has had the fewest points scored against them: " + pa.pa.toFixed(1) + ".");
-    if (w) out.push(w.manager + " has the most head-to-head wins: " + w.h2h_w + "-" + w.h2h_l + ".");
-    if (f) out.push(f.manager + " is " + f.vs_field_w + "-" + f.vs_field_l + " against the field.");
-    var best = null, blow = null, close = null, hiRum = null, wk = h.weekly || {};
+    var r = by(st, "rumbles", 1), best = null, blow = null, close = null, wk = h.weekly || {};
     Object.keys(wk).forEach(function (wn) {
       var rows = wk[wn];
       Object.keys(rows).forEach(function (rid) {
-        var e = rows[rid]; if (!best || e.points > best.p) best = { p: e.points, n: nm[rid], w: wn };
-        if (!hiRum || e.rumbles > hiRum.r) hiRum = { r: e.rumbles, n: nm[rid], w: wn };
+        var e = rows[rid]; if (!nm[rid]) return;
+        if (!best || e.points > best.p) best = { p: e.points, n: nm[rid], w: wn };
         if (e.h2h_win && e.opponent_points != null) {
           var m = e.points - e.opponent_points;
           if (!blow || m > blow.m) blow = { m: m, n: nm[rid], o: nm[e.opponent_roster_id], w: wn };
@@ -2129,23 +2124,57 @@
         }
       });
     });
-    if (best && best.n) out.push("The highest score of the season: " + best.n + " put up " + best.p.toFixed(2) + " in Week " + best.w + ".");
-    if (hiRum && hiRum.n) out.push(hiRum.n + " earned " + hiRum.r + " Rumbles in a single week (Week " + hiRum.w + ").");
-    if (blow && blow.n && blow.o) out.push("Biggest blowout so far: " + blow.n + " beat " + blow.o + " by " + blow.m.toFixed(2) + " in Week " + blow.w + ".");
-    if (close && close.n && close.o) out.push("Closest win so far: " + close.n + " edged " + close.o + " by just " + close.m.toFixed(2) + " in Week " + close.w + ".");
+    return { season: tag, rumbles: r, pf: by(st, "pf", 1), best: best, blow: blow, close: close };
+  }
+  function make(cur, seasons, champs) {
+    var out = [], all = seasons.slice();
+    // each past season in a line
+    all.forEach(function (x) {
+      if (x.rumbles) out.push("In " + x.season + ", " + x.rumbles.manager + " led the league with " + x.rumbles.rumbles + " Rumbles.");
+      if (x.best) out.push("The top score of the " + x.season + " season: " + x.best.n + " with " + x.best.p.toFixed(2) + " in Week " + x.best.w + ".");
+      if (x.blow && x.blow.o) out.push("Biggest blowout of " + x.season + ": " + x.blow.n + " beat " + x.blow.o + " by " + x.blow.m.toFixed(2) + " in Week " + x.blow.w + ".");
+      if (x.close && x.close.o) out.push("Closest finish of " + x.season + ": " + x.close.n + " edged " + x.close.o + " by " + x.close.m.toFixed(2) + " in Week " + x.close.w + ".");
+      if (x.pf) out.push(x.pf.manager + " scored the most points of the " + x.season + " season: " + x.pf.pf.toFixed(1) + ".");
+    });
+    // league records across every past season
+    function rec(fn, txt) { var b = null; all.forEach(function (x) { var v = fn(x); if (v && (!b || v.v > b.v)) b = { v: v.v, n: v.n, s: x.season }; }); if (b) out.push(txt(b)); }
+    rec(function (x) { return x.rumbles && { v: x.rumbles.rumbles, n: x.rumbles.manager }; }, function (b) { return "The most Rumbles in a single season: " + b.v + " by " + b.n + " in " + b.s + "."; });
+    rec(function (x) { return x.best && { v: x.best.p, n: x.best.n }; }, function (b) { return "The highest score in league history so far: " + b.v.toFixed(2) + " by " + b.n + " in " + b.s + "."; });
+    rec(function (x) { return x.blow && { v: x.blow.m, n: x.blow.n }; }, function (b) { return "The biggest blowout on record: " + b.n + " won by " + b.v.toFixed(2) + " in " + b.s + "."; });
+    rec(function (x) { return x.pf && { v: x.pf.pf, n: x.pf.manager }; }, function (b) { return "The most points in one season: " + b.v.toFixed(1) + " by " + b.n + " in " + b.s + "."; });
+    // champions and sackos
+    var ch = (champs && champs.seasons) || [], titles = {}, sackos = {};
+    ch.forEach(function (c) {
+      if (c.champion && c.champion.m) { titles[c.champion.m] = (titles[c.champion.m] || 0) + 1; out.push(c.champion.m + " won the " + c.season + " championship" + (c.champion.team ? " as " + c.champion.team : "") + "."); }
+      if (c.sacko && c.sacko.m) { sackos[c.sacko.m] = (sackos[c.sacko.m] || 0) + 1; out.push(c.sacko.m + " took the Sacko in " + c.season + ".");}
+    });
+    Object.keys(titles).forEach(function (m) { if (titles[m] > 1) out.push(m + " has won " + titles[m] + " championships."); });
+    Object.keys(sackos).forEach(function (m) { if (sackos[m] > 1) out.push(m + " has finished with the Sacko " + sackos[m] + " times."); });
+    // a few from this season, so it still feels live
+    if (cur) { var c = seasonFacts(cur, "this season"); if (c.rumbles) out.push(c.rumbles.manager + " leads this season with " + c.rumbles.rumbles + " Rumbles."); if (c.best && c.best.n) out.push("This season's top score so far: " + c.best.n + " with " + c.best.p.toFixed(2) + " in Week " + c.best.w + "."); }
+    return out.filter(function (x) { return !/Roster \d+|Team \d+/.test(x); });   // skip anything that names a team we have no manager for
+  }
+  // Ben's facts are shown less: one in every four at most
+  function mix(a) {
+    var ben = shuffle(a.filter(function (x) { return /\bBen\b/.test(x); })), rest = shuffle(a.filter(function (x) { return !/\bBen\b/.test(x); })), out = [];
+    while (rest.length || ben.length) { for (var k = 0; k < 3 && rest.length; k++) out.push(rest.shift()); if (ben.length) out.push(ben.shift()); else if (!rest.length) break; }
     return out;
   }
-  fetch("rumbles_history.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
-    if (!h) return; var f = make(h); if (!f.length) return;
-    try { localStorage.setItem(KEY, JSON.stringify({ f: f })); } catch (e) {}
-    if (!done) { facts = shuffle(f.concat(GENERIC)); i = 0; }
+  function getj(u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  Promise.all([getj("rumbles_history.json"), getj("seasons/index.json"), getj("/champions/data.json")]).then(function (a) {
+    var idx = a[1], list = ((idx && idx.seasons) || []).filter(function (x) { return String(x.season) !== String(idx.current); });
+    return Promise.all(list.map(function (x) { return getj("seasons/" + x.season + "/rumbles_history.json").then(function (h) { return h ? seasonFacts(h, x.season) : null; }); })).then(function (ss) {
+      var f = make(a[0], ss.filter(Boolean), a[2]); if (!f.length) return;
+      try { localStorage.setItem(KEY, JSON.stringify({ f: f })); } catch (e) {}
+      if (!done) { facts = mix(f.concat(GENERIC.slice(0, 2))); i = 0; }
+    });
   }).catch(function () {});
   var i = 0, started = false, timer = 0;
   function show() {
     started = true; fe.classList.add("rcs-sw");
     setTimeout(function () { fe.textContent = facts[i++ % facts.length]; fe.classList.remove("rcs-sw"); }, i === 0 ? 0 : 280);
   }
-  shuffle(facts); el.hidden = false; fe.textContent = facts[i++ % facts.length]; started = true;
+  facts = mix(facts); el.hidden = false; fe.textContent = facts[i++ % facts.length]; started = true;
   timer = setInterval(show, 3200);
   function finish() {
     if (done) return; done = true; clearInterval(timer);
