@@ -1431,6 +1431,7 @@
   .mu-pnw { min-width: 0; display: flex; align-items: baseline; gap: 5px; } .mu-p.r .mu-pnw { flex-direction: row-reverse; }
   .mu-bp { flex: none; font-style: normal; font-size: 0.5rem; font-weight: 800; padding: 1px 4px; border-radius: 3px; background: #6b7280; color: #fff; }
   .mu-pn { min-width: 0; font-weight: 700; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sc-n[data-news], .rb-n[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-pn[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
   .mu-pm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
@@ -8951,7 +8952,7 @@
       else meta = formatGameStartLabel(p.game_start_ms);
       var a = num(p.actual), pre = st === "pre_game";
       var badge = p.replacement ? '<span class="pos-badge pos-QB rb-plus" title="QB injury backup">' + RB_MED_CROSS + "</span>" : posBadgeHtml(p.position);
-      return '<div class="sc-p">' + badge + '<span class="sc-nw"><span class="sc-n" title="' + escapeHtml(p.name) + '">' + nameSpans(p.short_name || p.name, p.name) + "</span>" + rbInjTagS(p, st) + (st === "in_progress" ? fieldIcon(p.field) : "") + "</span>" +
+      return '<div class="sc-p">' + badge + '<span class="sc-nw"><span class="sc-n" title="' + escapeHtml(p.name) + '"' + newsAttrs(p) + '>' + nameSpans(p.short_name || p.name, p.name) + "</span>" + rbInjTagS(p, st) + (st === "in_progress" ? fieldIcon(p.field) : "") + "</span>" +
         '<span class="sc-g">' + escapeHtml(meta || "") + '</span><span class="sc-a ' + (pre ? "" : a > 0 ? "gain" : a < 0 ? "loss" : "") + '">' + (pre ? "–" : a.toFixed(2)) + "</span></div>";
     }).join("");
     return '<div class="sc-side" style="--c:' + col + '"><div class="sc-sh"><b>' + escapeHtml(t.name) + "</b><span>" + list.length + " left</span></div>" +
@@ -10674,7 +10675,7 @@
     var shown = koHtml || num(p.actual).toFixed(2);
     var rbEpa = state.epaOn && EPA_POS[p.position] && state.live ? epaTot(p.player_id, state.live.week) : null;
     var flapKey = "rb:" + rbFlapCtx + ":p:" + p.player_id + (p.replacement ? ":r" : "") + (bench ? ":b" : "");
-    return '<tr class="' + cls + '"' + (live && meta ? ' title="' + escapeHtml(meta) + '"' : "") + '><td class="rb-nm"><div class="rb-nmwrap">' + badge + '<span class="rb-n" title="' + escapeHtml(p.name) + '">' + nameSpans(p.short_name || p.name, p.name) + "</span>" + (injKind ? '<span class="rb-tag rb-tag-n rb-tag-n' + injKind + '">' + (injKind === "q" ? "QUES" : "OUT") + "</span>" : "") + (live ? fieldIcon(p.field) : "") +
+    return '<tr class="' + cls + '"' + (live && meta ? ' title="' + escapeHtml(meta) + '"' : "") + '><td class="rb-nm"><div class="rb-nmwrap">' + badge + '<span class="rb-n" title="' + escapeHtml(p.name) + '"' + newsAttrs(p) + '>' + nameSpans(p.short_name || p.name, p.name) + "</span>" + (injKind ? '<span class="rb-tag rb-tag-n rb-tag-n' + injKind + '">' + (injKind === "q" ? "QUES" : "OUT") + "</span>" : "") + (live ? fieldIcon(p.field) : "") +
       "</div></td>" +
       '<td class="rb-act">' + (meta ? '<span class="rb-meta"' + (slotColor ? ' style="color:' + slotColor + '"' : "") + '><span class="rb-ml">' + (metaHtml || escapeHtml(meta)) + '</span><span class="rb-ms">' + (status === "in_progress" ? metaShort : escapeHtml(metaShort)) + "</span></span>" : "") + (koHtml || fl(flapKey, shown, bench ? null : { pop: "act" })) + '</td><td class="rb-proj">' + (injTag || num(p.proj).toFixed(2)) + '</td><td class="rb-epa' + epaCls(rbEpa) + '">' + epaText(rbEpa) + "</td></tr>";
   }
@@ -11148,6 +11149,8 @@
       }
     });
   }
+  // a player's name opens that player's game log, ranks and news (Hub shell/player-news.js)
+  function newsAttrs(p) { return p && p.player_id && /^[A-Za-z0-9]+$/.test(String(p.player_id)) ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name || "") + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : ""; }
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
@@ -12379,11 +12382,11 @@
 <script>window.DTF_VIEWS = {"hide": ".toggle-group[aria-label=\"Scoring source\"]", "items": [{"label": "Actual", "sel": "#mode-actual"}, {"label": "Projected", "sel": "#mode-custom"}, {"label": "Matchups", "sel": "#mode-matchups"}, {"label": "Rumblin'", "sel": "#mode-rumblin"}, {"label": "Scenarios", "sel": "#mode-scen"}, {"label": "Playoff Hunt", "sel": "#mode-po"}]};</script>
 <script>window.DTF_TIPS = ["#pts-tooltip", "#qb-adj-tooltip", "#qb-adj-captured-tooltip", "#pfpa-tooltip", "#howto-tooltip", "#trend-tip", "#wp-tipx", "#wp-tipm"];</script>
 <script>
-/* tap a player's name in a matchup card -> that player's news (Sleeper's own feed) in a sheet */
+/* tap a player's name (matchup cards, rosters, scoreboard) -> game log + ranks in the league's scoring, and Sleeper's news, in a sheet */
 document.addEventListener("click", function (e) {
   var t = e.target && e.target.closest ? e.target.closest("[data-news]") : null; if (!t) return;
   e.preventDefault(); e.stopPropagation();
-  var go = function () { window.DTFNews.open({ id: t.getAttribute("data-news"), name: t.getAttribute("data-n"), pos: t.getAttribute("data-pos"), team: t.getAttribute("data-team") }); };
+  var go = function () { var lid = null; try { lid = (state.history && state.history.league_id) || (state.futureMeta && state.futureMeta.leagueId) || null; } catch (x) {} window.DTFNews.open({ id: t.getAttribute("data-news"), name: t.getAttribute("data-n"), pos: t.getAttribute("data-pos"), team: t.getAttribute("data-team"), lid: lid }); };
   if (window.DTFNews) return go();
   var sc = document.createElement("script"); sc.src = "/shell/player-news.js"; sc.onload = go; document.head.appendChild(sc);
 }, true);
