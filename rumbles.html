@@ -2094,7 +2094,16 @@
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
 (function () {
   var q = ""; try { q = location.search; } catch (e) {}
-  if (!/[?&]tab=matchups\b/.test(q)) return;
+  // which entry is this, what to say while it loads, and what on the page means "it's ready"
+  function qp(k) { var m = new RegExp("[?&]" + k + "=([^&]*)").exec(q); return m ? decodeURIComponent(m[1]) : null; }
+  var tab = qp("tab"), mode = null;
+  if (qp("wp")) return;   // the win-probability replay has its own loader
+  if (tab === "matchups") mode = ["Loading your matchup\u2026", ".mu-card"];
+  else if (tab === "rumblin" || qp("me") || qp("card")) mode = ["Loading the Rumblin\u2019 view\u2026", ".rb-card"];
+  else if (!tab) mode = ["Loading the standings\u2026", "#standings-body tr"];
+  if (!mode) return;
+  var READY = mode[1];
+  try { var se = document.querySelector("#rc-splash .rcs-s"); if (se) se.innerHTML = mode[0]; } catch (e) {}
   var el = document.getElementById("rc-splash"), fe = document.getElementById("rcs-f"), t0 = Date.now(), done = false, KEY = "rumbles.facts.v3";
   if (!el || !fe) return;
   var GENERIC = [
@@ -2138,9 +2147,9 @@
     var wait = Math.max(0, 900 - (Date.now() - t0));   // never a flash: it stays at least a moment
     setTimeout(function () { el.classList.add("rcs-out"); setTimeout(function () { el.hidden = true; }, 320); }, wait);
   }
-  // done when the first matchup card is on screen (or after 30s whatever happens)
-  var mo = new MutationObserver(function () { if (document.querySelector(".mu-card")) { mo.disconnect(); finish(); } });
-  function watch() { if (document.querySelector(".mu-card")) return finish(); mo.observe(document.documentElement, { childList: true, subtree: true }); }
+  // done when the view's first content is on screen (or after 30s whatever happens)
+  var mo = new MutationObserver(function () { if (document.querySelector(READY)) { mo.disconnect(); finish(); } });
+  function watch() { if (document.querySelector(READY)) return finish(); mo.observe(document.documentElement, { childList: true, subtree: true }); }
   if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
   setTimeout(function () { mo.disconnect(); finish(); }, 30000);
 })();
