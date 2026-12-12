@@ -1431,6 +1431,7 @@
   .mu-pnw { min-width: 0; display: flex; align-items: baseline; gap: 5px; } .mu-p.r .mu-pnw { flex-direction: row-reverse; }
   .mu-bp { flex: none; font-style: normal; font-size: 0.5rem; font-weight: 800; padding: 1px 4px; border-radius: 3px; background: #6b7280; color: #fff; }
   .mu-pn { min-width: 0; font-weight: 700; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mu-pn[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
   .mu-pm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .mu-st { display: flex; flex-wrap: nowrap; gap: 0 8px; margin-top: 2px; font-size: 0.58rem; line-height: 1.25; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow: hidden; } .mu-p.r .mu-st { justify-content: flex-end; }
@@ -11161,7 +11162,7 @@
     var tc = lab ? (kind === "fut" ? (state.future.weeks[week] && state.future.weeks[week].slot || {})[lab] : state.timeSlotColorByLabel && state.timeSlotColorByLabel[lab]) : null;
     var stat = kind === "fut" ? "" : muStatHtml(p, stats && stats[p.player_id]);
     var cls = (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
-    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span></span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
+    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span></span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
       (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm">' + (bench ? "" : escapeHtml(sub)) + (when && !bench ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + "</div>";
   }
@@ -12378,6 +12379,16 @@
 </script>
 <script>window.DTF_VIEWS = {"hide": ".toggle-group[aria-label=\"Scoring source\"]", "items": [{"label": "Actual", "sel": "#mode-actual"}, {"label": "Projected", "sel": "#mode-custom"}, {"label": "Matchups", "sel": "#mode-matchups"}, {"label": "Rumblin'", "sel": "#mode-rumblin"}, {"label": "Scenarios", "sel": "#mode-scen"}, {"label": "Playoff Hunt", "sel": "#mode-po"}]};</script>
 <script>window.DTF_TIPS = ["#pts-tooltip", "#qb-adj-tooltip", "#qb-adj-captured-tooltip", "#pfpa-tooltip", "#howto-tooltip", "#trend-tip", "#wp-tipx", "#wp-tipm"];</script>
+<script>
+/* tap a player's name in a matchup card -> that player's news (Sleeper's own feed) in a sheet */
+document.addEventListener("click", function (e) {
+  var t = e.target && e.target.closest ? e.target.closest("[data-news]") : null; if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  var go = function () { window.DTFNews.open({ id: t.getAttribute("data-news"), name: t.getAttribute("data-n"), pos: t.getAttribute("data-pos"), team: t.getAttribute("data-team") }); };
+  if (window.DTFNews) return go();
+  var sc = document.createElement("script"); sc.src = "/shell/player-news.js"; sc.onload = go; document.head.appendChild(sc);
+}, true);
+</script>
 <script src="/shell/nav.js" defer></script>
 </body>
 </html>
