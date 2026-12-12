@@ -1424,6 +1424,7 @@
   .mu-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 0 4px; align-items: start; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent); }
   .mu-row:first-child { border-top: 0; }
   .mu-slot { margin: 6px 0 0; min-width: 0; width: 30px; font-size: 0.5rem; padding: 3px 0; }
+  .mu-slot.mu-split { display: flex; padding: 0; overflow: hidden; background: none; } .mu-slot.mu-split > span { flex: 1 1 0; min-width: 0; padding: 3px 0; font-size: 0.46rem; line-height: 1.3; }
   .mu-sec { margin: 6px -10px 0; padding: 3px 10px; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; color: var(--text-dim); background: color-mix(in srgb, var(--text) 5%, transparent); }
   .mu-p { min-width: 0; } .mu-p.r { text-align: right; }
   .mu-pt, .mu-pb { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; } .mu-p.r .mu-pt, .mu-p.r .mu-pb { flex-direction: row-reverse; }
@@ -11079,6 +11080,11 @@
     var raw = slot || (pa && pa.position) || (pb && pb.position) || "", lab = MU_SLOT[raw] || raw;
     var rep = raw === "+"; if (rep) { raw = "QB"; lab = "+QB+"; }
     var known = { QB: 1, RB: 1, WR: 1, TE: 1, K: 1, DEF: 1 };
+    // two different positions in the same row (RB vs TE): the pill is split, each half in its own colour
+    if (!slot && pa && pb && pa.position && pb.position && pa.position !== pb.position) {
+      var half = function (x) { return '<span class="' + (known[x] ? "pos-" + x : "") + '">' + escapeHtml(MU_SLOT[x] || x) + "</span>"; };
+      return '<span class="pos-badge mu-slot mu-split">' + half(pa.position) + half(pb.position) + "</span>";
+    }
     return '<span class="pos-badge mu-slot' + (known[raw] ? " pos-" + raw : "") + (rep ? " mu-repl" : "") + '">' + escapeHtml(lab) + "</span>";
   }
   function muRowsHtml(L, R, kind, week) {
