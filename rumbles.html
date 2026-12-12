@@ -2099,6 +2099,7 @@
   var tab = qp("tab"), mode = null;
   if (qp("wp")) return;   // the win-probability replay has its own loader
   if (tab === "matchups") mode = ["Loading your matchup\u2026", ".mu-card"];
+  else if (tab === "playoffs") mode = ["Loading the playoff hunt\u2026", "#po-league:not([hidden]) > *"];
   else if (tab === "rumblin" || qp("me") || qp("card")) mode = ["Loading the Rumblin\u2019 view\u2026", ".rb-card"];
   else if (!tab) mode = ["Loading the standings\u2026", "#standings-body tr"];
   if (!mode) return;
@@ -2151,6 +2152,7 @@
   var mo = new MutationObserver(function () { if (document.querySelector(READY)) { mo.disconnect(); finish(); } });
   function watch() { if (document.querySelector(READY)) return finish(); mo.observe(document.documentElement, { childList: true, subtree: true }); }
   if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
+  if (tab === "playoffs") { var fb = setInterval(function () { if (document.querySelector("#standings-body tr")) { clearInterval(fb); setTimeout(function () { mo.disconnect(); finish(); }, 2500); } }, 300); }
   setTimeout(function () { mo.disconnect(); finish(); }, 30000);
 })();
 </script>
@@ -7471,6 +7473,8 @@
       var i = teams.indexOf(t), d = sc.D[i];
       for (var e = 0; e < 4; e++) {
         if (e === 1 && B < 2) continue;
+        var st0 = poStatuses(teams, W, P, B)[t.rid];   // already settled: nothing left to clinch (or to be eliminated from)
+        if (st0 && (e === 0 ? (st0.x || st0.dead) : e === 1 ? (st0.bye || st0.dead) : e === 2 ? (st0.one || st0.dead) : (st0.dead || st0.x))) continue;
         var tot = d.h[e].reduce(function (a, b) { return a + b; }, 0); if (!tot) continue;
         var p = tot / sc.trials, need = null, g, nm = escapeHtml(t.name), longShot = false;
         for (g = 0; g <= mx; g++) { var pw = poWin(d, e, g, mx, e === 3); if (pw != null && pw >= 0.15) { need = g; break; } }
