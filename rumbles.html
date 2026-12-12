@@ -2069,6 +2069,95 @@
 </style>
 </head>
 <body>
+<div id="rc-splash" role="status" aria-live="polite" hidden>
+  <div class="rcs-in">
+    <div class="rcs-ring" aria-hidden="true"></div>
+    <div class="rcs-t">Rumble Central</div>
+    <div class="rcs-s">Loading your matchup&hellip;</div>
+    <div class="rcs-card"><div class="rcs-k">Did you know</div><div class="rcs-f" id="rcs-f"></div></div>
+  </div>
+</div>
+<style>
+  #rc-splash { position: fixed; inset: 0; z-index: 2147483200; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 14%, var(--bg)), var(--bg) 60%); color: var(--text); opacity: 1; transition: opacity .28s ease; }
+  #rc-splash[hidden] { display: none; } #rc-splash.rcs-out { opacity: 0; pointer-events: none; }
+  .rcs-in { width: min(420px, 100%); text-align: center; }
+  .rcs-ring { width: 46px; height: 46px; margin: 0 auto 16px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--accent) 22%, transparent); border-top-color: var(--accent); animation: rcs-spin .9s linear infinite; }
+  .rcs-t { font-size: 1.5rem; font-weight: 800; letter-spacing: .01em; } .rcs-s { margin-top: 4px; color: var(--text-dim); font-size: .95rem; }
+  .rcs-card { margin-top: 26px; min-height: 104px; padding: 14px 16px; border: 1px solid var(--panel-border); border-radius: 14px; background: var(--panel); text-align: left; }
+  .rcs-k { font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  .rcs-f { font-size: 1rem; line-height: 1.4; transition: opacity .3s ease, transform .3s ease; } .rcs-f.rcs-sw { opacity: 0; transform: translateY(6px); }
+  @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
+</style>
+<script>
+/* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
+   Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
+(function () {
+  var q = ""; try { q = location.search; } catch (e) {}
+  if (!/[?&]tab=matchups\b/.test(q)) return;
+  var el = document.getElementById("rc-splash"), fe = document.getElementById("rcs-f"), t0 = Date.now(), done = false, KEY = "rumbles.facts.v1";
+  if (!el || !fe) return;
+  var GENERIC = [
+    "A Rumble is earned for every team you outscore in a week, on top of your head-to-head result.",
+    "10 Rumbles for a H2H win, plus 1 for each additional team outscored that week (up to 20 a week).",
+    "Your Rumbles count everyone in the league, not just your opponent: a loss can still earn Rumbles.",
+    "Matchups here use the league's own scoring settings, so every stat line shows only what scores."
+  ];
+  var facts = GENERIC.slice();
+  try { var c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.f && c.f.length) facts = c.f.concat(GENERIC); } catch (e) {}
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function make(h) {
+    var out = [], nm = {}, st = h.standings || [];
+    st.forEach(function (x) { nm[x.roster_id] = x.manager; });
+    function by(k, dir) { return st.slice().sort(function (a, b) { return dir * (b[k] - a[k]); })[0]; }
+    var r = by("rumbles", 1), pf = by("pf", 1), pa = by("pa", -1), w = by("h2h_w", 1), f = by("vs_field_w", 1);
+    if (r) out.push(r.manager + " leads the league with " + r.rumbles + " Rumbles.");
+    if (pf) out.push(pf.manager + " has scored the most points this season: " + pf.pf.toFixed(1) + ".");
+    if (pa) out.push(pa.manager + " has had the fewest points scored against them: " + pa.pa.toFixed(1) + ".");
+    if (w) out.push(w.manager + " has the most head-to-head wins: " + w.h2h_w + "-" + w.h2h_l + ".");
+    if (f) out.push(f.manager + " is " + f.vs_field_w + "-" + f.vs_field_l + " against the field.");
+    var best = null, blow = null, close = null, hiRum = null, wk = h.weekly || {};
+    Object.keys(wk).forEach(function (wn) {
+      var rows = wk[wn];
+      Object.keys(rows).forEach(function (rid) {
+        var e = rows[rid]; if (!best || e.points > best.p) best = { p: e.points, n: nm[rid], w: wn };
+        if (!hiRum || e.rumbles > hiRum.r) hiRum = { r: e.rumbles, n: nm[rid], w: wn };
+        if (e.h2h_win && e.opponent_points != null) {
+          var m = e.points - e.opponent_points;
+          if (!blow || m > blow.m) blow = { m: m, n: nm[rid], o: nm[e.opponent_roster_id], w: wn };
+          if (m > 0 && (!close || m < close.m)) close = { m: m, n: nm[rid], o: nm[e.opponent_roster_id], w: wn };
+        }
+      });
+    });
+    if (best && best.n) out.push("The highest score of the season: " + best.n + " put up " + best.p.toFixed(2) + " in Week " + best.w + ".");
+    if (hiRum && hiRum.n) out.push(hiRum.n + " earned " + hiRum.r + " Rumbles in a single week (Week " + hiRum.w + ").");
+    if (blow && blow.n && blow.o) out.push("Biggest blowout so far: " + blow.n + " beat " + blow.o + " by " + blow.m.toFixed(2) + " in Week " + blow.w + ".");
+    if (close && close.n && close.o) out.push("Closest win so far: " + close.n + " edged " + close.o + " by just " + close.m.toFixed(2) + " in Week " + close.w + ".");
+    return out;
+  }
+  fetch("rumbles_history.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
+    if (!h) return; var f = make(h); if (!f.length) return;
+    try { localStorage.setItem(KEY, JSON.stringify({ f: f })); } catch (e) {}
+    if (!done) { facts = shuffle(f.concat(GENERIC)); i = 0; }
+  }).catch(function () {});
+  var i = 0, started = false, timer = 0;
+  function show() {
+    started = true; fe.classList.add("rcs-sw");
+    setTimeout(function () { fe.textContent = facts[i++ % facts.length]; fe.classList.remove("rcs-sw"); }, i === 0 ? 0 : 280);
+  }
+  shuffle(facts); el.hidden = false; fe.textContent = facts[i++ % facts.length]; started = true;
+  timer = setInterval(show, 3200);
+  function finish() {
+    if (done) return; done = true; clearInterval(timer);
+    var wait = Math.max(0, 900 - (Date.now() - t0));   // never a flash: it stays at least a moment
+    setTimeout(function () { el.classList.add("rcs-out"); setTimeout(function () { el.hidden = true; }, 320); }, wait);
+  }
+  // done when the first matchup card is on screen (or after 30s whatever happens)
+  var mo = new MutationObserver(function () { if (document.querySelector(".mu-card")) { mo.disconnect(); finish(); } });
+  function watch() { if (document.querySelector(".mu-card")) return finish(); mo.observe(document.documentElement, { childList: true, subtree: true }); }
+  if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
+  setTimeout(function () { mo.disconnect(); finish(); }, 30000);
+})();
+</script>
 <div class="wrap">
   <header>
     <div>
