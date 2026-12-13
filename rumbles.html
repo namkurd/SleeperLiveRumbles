@@ -3823,9 +3823,16 @@
     } catch (e) { /* storage blocked: fine */ }
     return null;
   }
-  function fetchPlayersMeta() {
+  // The Hub rebuilds a slim copy of the player list every hour (about 120 KB instead of 2.5 MB);
+  // the full Sleeper list is only used when that is missing or a live injury re-check needs it to the minute.
+  var PLAYERS_SLIM_URL = "/data/players_slim.json";
+  function fetchPlayersMeta(fresh) {
     if (state.playersPending) return state.playersPending;
-    var p = fetchJson(PLAYERS_URL).then(function (data) {
+    var src = fresh ? fetchJson(PLAYERS_URL) : fetchJson(PLAYERS_SLIM_URL).then(function (d) {
+      if (!d || Object.keys(d).length < 500) throw new Error("slim players empty");
+      return d;
+    }).catch(function () { return fetchJson(PLAYERS_URL); });
+    var p = src.then(function (data) {
       var slim = slimPlayers(data);
       // A rate-limit / error reply has no players in it: never let it replace (or be saved over) good data.
       if (!Object.keys(slim).length) throw new Error("players response had no players");
@@ -4255,7 +4262,7 @@
 
   function loadLive() {
     state.liveError = null;
-    var lastWeekPromise = Promise.resolve();
+    var lastWeekStart = function () { return Promise.resolve(); };
     return fetchJson(API_V1 + "/state/nfl")
       .then(function (nflState) {
         var season = nflState.season;
@@ -4272,7 +4279,7 @@
         // that first. Joined back in at the very end of this function (see
         // the final .then() below) so callers awaiting loadLive() also see
         // state.lastWeek populated by the time render() runs.
-        lastWeekPromise = loadLastWeekBreakdown(season, seasonType, leagueIdForLastWeek, maxCompleted);
+        lastWeekStart = function () { return loadLastWeekBreakdown(season, seasonType, leagueIdForLastWeek, maxCompleted); };
 
         // Sleeper's own "current week" pointer (state.week) is NOT a
         // reliable signal for which week this page should be live-
@@ -4457,7 +4464,7 @@
             var stale = !state.playersMetaFetchedAt || (Date.now() - state.playersMetaFetchedAt) > PLAYERS_REFRESH_COOLDOWN_MS;
             var needsFreshCheck = prelim.some(function (e) { return e.confidence !== "confirmed"; });
             var qbAdjustmentsPromise = (needsFreshCheck && stale)
-              ? fetchPlayersMeta()
+              ? fetchPlayersMeta(true)
                 .then(function (freshMeta) {
                   return detectQbAdjustmentsForWeek(
                     targetWeek, matchups, freshMeta, state.teamQbIndex, statsMap, scoringSettings, managerByRosterId, true, teamGameSchedule, liveCaptures
@@ -4530,7 +4537,18 @@
         // .then(render) caller) doesn't resolve until state.lastWeek is
         // populated too. loadLastWeekBreakdown never rejects, so this
         // never turns a successful main fetch into a failure.
-        return lastWeekPromise.then(function () { return result; });
+        // DEFERRED: the cards no longer wait for last week's stats + projections (about 850 KB). They only feed
+        // the "Pts Last Week" tooltip, so paint first and repaint once when they arrive.
+        if (!state.lastWeekHandled) {
+          state.lastWeekHandled = true;
+          var go = function () {
+            lastWeekStart().then(function () { if (state.lastWeek) render(); });
+          };
+          if (state.firstRendered) go(); else state.lastWeekGo = go;
+          return result;
+        }
+        // later polls: cached (instant) unless a new week just finished
+        return lastWeekStart().then(function () { return result; });
       })
       .catch(function (err) {
         console.warn("[rumbles] live fetch failed:", err);
@@ -9291,12 +9309,15 @@
     var lid = state.history && state.history.league_id;
     if (scAv || scAvBusy || !lid) return scAv;
     scAvBusy = true;
-    Promise.all([fetchJson(API_V1 + "/league/" + lid + "/users").catch(function () { return []; }), fetchJson(API_V1 + "/league/" + lid + "/rosters").catch(function () { return []; })]).then(function (r) {
+    Promise.all([fetchJson(API_V1 + "/league/" + lid + "/users").catch(function () { return []; }), fetchJson(API_V1 + "/league/" + lid + "/rosters").catch(function () { return []; }), fetchJson("/data/avatars/index.json").catch(function () { return []; })]).then(function (r) {
       var byUser = {}, m = {};
       (Array.isArray(r[0]) ? r[0] : []).forEach(function (u) { byUser[u.user_id] = u; });
       (Array.isArray(r[1]) ? r[1] : []).forEach(function (ro) {
         var u = byUser[ro.owner_id];
         var a = u && ((u.avatar ? "https://sleepercdn.com/avatars/thumbs/" + u.avatar : null) || (u.metadata && u.metadata.avatar));
+        // an uploaded logo can be half a megabyte: use the Hub's small copy of it when there is one
+        var hm = a && /sleepercdn\.com\/uploads\/([0-9a-f]+)$/.exec(a);
+        if (hm && Array.isArray(r[2]) && r[2].indexOf(hm[1]) >= 0) a = "/data/avatars/" + hm[1] + ".webp";
         if (a) m[ro.roster_id] = a;
       });
       scAv = m; scAvBusy = false;
@@ -11187,7 +11208,7 @@
     var stat = kind === "fut" ? "" : muStatHtml(p, stats && stats[p.player_id]);
     var cls = (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span></span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
-      (st === "complete" && !(wxDome && !bench) ? "" : '<div class="mu-pb"><span class="mu-pm">' + (bench ? "" : escapeHtml(sub)) + (when && !bench ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (wxs && !bench ? " " + wxs : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
+      (st === "complete" && !wxDome ? "" : '<div class="mu-pb"><span class="mu-pm">' + escapeHtml(sub) + (when ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (wxs ? " " + wxs : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + "</div>";
   }
   function muSlotBadge(slot, pa, pb) {
@@ -12371,6 +12392,7 @@
     .then(function () { return ARCHIVE ? null : loadLive(); })
     .then(function () { rbInit(); return state.epaOn ? epaLoad(true) : null; })
     .then(render)
+    .then(function () { state.firstRendered = true; if (state.lastWeekGo) { var g = state.lastWeekGo; state.lastWeekGo = null; setTimeout(g, 0); } })
     .then(function () { /* (nothing more to load) */ })
     .catch(function (err) {
       console.error("[rumbles] boot failed:", err);
