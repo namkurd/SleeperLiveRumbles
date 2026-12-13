@@ -1437,6 +1437,7 @@
   .mu-pm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .mu-st { display: flex; flex-wrap: nowrap; gap: 0 8px; margin-top: 2px; font-size: 0.58rem; line-height: 1.25; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow: hidden; } .mu-p.r .mu-st { justify-content: flex-end; }
   .mu-sg { display: inline-flex; flex-direction: column; align-items: center; white-space: nowrap; flex: none; } .mu-sgp { font-size: 0.92em; font-weight: 700; } .mu-sgp.pos { color: var(--good); } .mu-sgp.neg { color: var(--bad); } .mu-sgp.zero { opacity: 0.6; }
+  .mu-inj { font-style: normal; font-weight: 800; font-size: 0.85em; padding: 0 3px; border-radius: 3px; margin-left: 2px; } .mu-inj.q { color: #f4c542; background: rgba(244,197,66,.15); } .mu-inj.d { color: #ff9a3c; background: rgba(255,154,60,.15); } .mu-inj.o { color: var(--bad); background: rgba(255,90,90,.15); }
   .mu-p.live .mu-ps { color: var(--good); } .mu-p.pre .mu-ps { opacity: 0.4; } .mu-p.out .mu-pn { text-decoration: line-through; opacity: 0.55; } .mu-out { color: var(--bad); font-style: normal; font-weight: 800; }
   .mu-p.repl .mu-pn, .mu-p.repl .mu-ps { color: var(--replacement); } .mu-slot.mu-repl { color: var(--replacement); } .mu-ts.repl { color: var(--replacement); } .mu-tsw { position: relative; display: inline-block; } .mu-qa { position: absolute; top: 100%; right: 0; margin-top: 1px; font-size: 0.62rem; font-weight: 700; line-height: normal; font-variant-numeric: tabular-nums; color: var(--replacement); white-space: nowrap; } .mu-p.empty { min-height: 1px; }
   .mu-vs-old { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
@@ -11193,6 +11194,12 @@
   }
   // a player's name opens that player's game log, ranks and news (Hub shell/player-news.js)
   function newsAttrs(p) { return p && p.player_id && /^[A-Za-z0-9]+$/.test(String(p.player_id)) ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name || "") + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : ""; }
+  // a player's current injury designation (Q / D / OUT / IR / PUP / SUS) on his matchup row, until his game is over
+  var MU_INJ = { questionable: ["Q", "q"], doubtful: ["D", "d"], out: ["OUT", "o"], ir: ["IR", "o"], pup: ["PUP", "o"], sus: ["SUS", "o"] };
+  function muInjTag(p) {
+    var t = !p.replacement && p.game_status !== "complete" && MU_INJ[String(p.injury_status || "").toLowerCase()];
+    return t ? ' <i class="mu-inj ' + t[1] + '" title="' + escapeHtml(p.injury_status) + '">' + t[0] + "</i>" : "";
+  }
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
@@ -11208,7 +11215,7 @@
     var stat = kind === "fut" ? "" : muStatHtml(p, stats && stats[p.player_id]);
     var cls = (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span></span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
-      (st === "complete" && !wxDome ? "" : '<div class="mu-pb"><span class="mu-pm">' + escapeHtml(sub) + (when ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (wxs ? " " + wxs : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
+      (st === "complete" && !wxDome ? "" : '<div class="mu-pb"><span class="mu-pm">' + escapeHtml(sub) + (when ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (wxs ? " " + wxs : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + "</div>";
   }
   function muSlotBadge(slot, pa, pb) {
