@@ -3061,6 +3061,7 @@
         ? (meta.position === "DEF" ? (game.poss !== team ? "def" : null) : (game.poss === team ? "off" : null)) : null,
       game_status: (game && game.status) || "unknown",
       game_start_ms: (game && game.startTimeMs) || null,
+      game_opp: (game && game.opp) || null, game_home: game ? !!game.home : null, game_wx: (game && game.wx) || null,
       // Live games only: minutes left and "team-opponent" score.
       game_minutes_left: game && game.status === "in_progress" && game.minutesLeft != null ? game.minutesLeft : null,
       game_score: (game && game.status === "in_progress" && game.score) || null
@@ -3245,6 +3246,25 @@
   // blend in), and the live clock-derived estimate (see remainingFraction()
   // above) while a game is in progress -- see playerPoints' comment for how
   // this gets used to blend actual-so-far with pregame projection.
+  // Forecast flags for one game from Sleeper's scoreboard metadata: dome (roofed: weather doesn't apply), wind 15 mph or more,
+  // rain or snow of moderate or heavier strength (outdoor games only).
+  function gameWeather(meta) {
+    meta = meta || {};
+    var t = String((meta.stadium_details && meta.stadium_details.type) || "").toLowerCase(), dome = t !== "" && t !== "outdoor";
+    var desc = String(meta.forecast_description || "").toLowerCase(), mph = Number(meta.forecast_wind_speed);
+    return {
+      dome: dome,
+      wind: !dome && mph >= 15,
+      rain: !dome && (/thunderstorm/.test(desc) || (/rain/.test(desc) && !/light/.test(desc))),
+      snow: !dome && /snow/.test(desc) && !/light/.test(desc)
+    };
+  }
+  function weatherEmoji(wx, doneOnlyDome) {
+    if (!wx) return "";
+    if (wx.dome) return "\uD83C\uDFDF\uFE0F";
+    if (doneOnlyDome) return "";
+    return (wx.wind ? "\uD83D\uDCA8" : "") + (wx.rain ? "\uD83C\uDF27\uFE0F" : "") + (wx.snow ? "\u2744\uFE0F" : "");
+  }
   function buildTeamGameSchedule(games) {
     var map = {};
     (games || []).forEach(function (g) {
@@ -3264,7 +3284,7 @@
       var live = status === "in_progress";
       var homeScore = parseInt(meta.home_score, 10);
       var awayScore = parseInt(meta.away_score, 10);
-      var base = { status: status, startTimeMs: startTimeMs, remainingFraction: remFrac,
+      var base = { status: status, startTimeMs: startTimeMs, remainingFraction: remFrac, wx: gameWeather(meta),
         minutesLeft: live ? gameMinutesLeft(meta) : null,
         // Team (abbreviation) that has the ball right now; "" between plays or when Sleeper doesn't say.
         poss: live ? String(meta.possession || g.possession || "").toUpperCase() : "" };
@@ -3273,8 +3293,8 @@
       var scoreFor = function (mine, theirs) {
         return live && !isNaN(mine) && !isNaN(theirs) ? mine + "-" + theirs : null;
       };
-      if (away) map[away] = Object.assign({}, base, { score: scoreFor(awayScore, homeScore), opp: home || null });
-      if (home) map[home] = Object.assign({}, base, { score: scoreFor(homeScore, awayScore), opp: away || null });
+      if (away) map[away] = Object.assign({}, base, { score: scoreFor(awayScore, homeScore), opp: home || null, home: false });
+      if (home) map[home] = Object.assign({}, base, { score: scoreFor(homeScore, awayScore), opp: away || null, home: true });
     });
     return map;
   }
@@ -11154,7 +11174,8 @@
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
-    var sub = p.team || "", when = "";
+    var sub = p.game_opp ? (p.game_home ? "vs " : "@") + p.game_opp : (p.team || ""), when = "";
+    var wxDome = !!(p.game_wx && p.game_wx.dome), wxs = weatherEmoji(p.game_wx, st === "complete");
     if (true) {
       if (st === "in_progress") when = p.game_minutes_left != null ? p.game_minutes_left + "m left" : "live";
       else if (st === "pre_game") when = rbShortStart(p.game_start_ms);
@@ -11165,7 +11186,7 @@
     var stat = kind === "fut" ? "" : muStatHtml(p, stats && stats[p.player_id]);
     var cls = (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "))) + '</span></span><span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
-      (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm">' + (bench ? "" : escapeHtml(sub)) + (when && !bench ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
+      (st === "complete" && !(wxDome && !bench) ? "" : '<div class="mu-pb"><span class="mu-pm">' + (bench ? "" : escapeHtml(sub)) + (when && !bench ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (wxs && !bench ? " " + wxs : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + "</div>";
   }
   function muSlotBadge(slot, pa, pb) {
