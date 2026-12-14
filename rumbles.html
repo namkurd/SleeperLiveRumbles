@@ -7363,7 +7363,9 @@
     if (poMemo && poMemo.k === mk) return poMemo.v;
     var N = teams.length, out = {};
     teams.forEach(function (t, i) {
-      var s = { x: false, bye: false, one: false, dead: false };
+      var s = { x: false, bye: false, one: false, dead: false, sk: false };
+      // outright Sacko clinched: last place, and even if it won the most Rumbles possible over the weeks left, every other team would still end 31+ above it
+      s.sk = N > 2 && teams.every(function (o, j) { return j === i || o.R >= t.R + poMaxWeek(N) * Math.max(0, W) + 31; });
       if (W <= 0) { s.x = t.rank <= P; s.bye = B > 0 && t.rank <= B; s.one = t.rank === 1; s.dead = t.rank > P; }
       else {
         s.x = !poAhead(teams, i, P, W, 0);
@@ -7385,7 +7387,7 @@
     while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (poAhead(teams, i, k, W, mid)) lo = mid; else hi = mid; }
     return hi;
   }
-  var PO_MK = { one: ["$", "Clinched the 1 seed"], bye: ["z", "Clinched a first-round bye"], x: ["x", "Clinched a playoff spot"], dead: ["💀", "Eliminated from playoff contention"] };
+  var PO_MK = { one: ["$", "Clinched the 1 seed"], bye: ["z", "Clinched a first-round bye"], x: ["x", "Clinched a playoff spot"], dead: ["💀", "Eliminated from playoff contention"], sk: ["\uD83D\uDCA9", "Clinched the Sacko"] };
   // ---- League view: this week's clinching scenarios (cap rule: a team's best case for each rival is a max week every remaining week) + league odds
   function poWord(n) { return ["No more than ZERO", "No more than ONE", "No more than TWO", "No more than THREE", "No more than FOUR", "No more than FIVE"][n] || "No more than " + n; }
   function poLeagueScen(teams, W) {
@@ -7752,7 +7754,7 @@
     try {
       var st = poStatuses(teams, W, PLAYOFF_SPOTS, B);
       teams.forEach(function (t) {
-        var s = st[t.rid], m = s.one ? PO_MK.one : (s.bye && B > 1) ? PO_MK.bye : s.x ? PO_MK.x : s.dead ? PO_MK.dead : null;
+        var s = st[t.rid], m = s.sk ? PO_MK.sk : s.one ? PO_MK.one : (s.bye && B > 1) ? PO_MK.bye : s.x ? PO_MK.x : s.dead ? PO_MK.dead : null;
         if (m) out[t.rid] = { c: m[0], t: m[1] + (fold && state.mode !== "actual" ? " (on this week\u2019s projected results)" : "") };
       });
     } finally { poFoldN = 0; }
@@ -7764,7 +7766,7 @@
     var mk = function (c) { return '<span class="po-mk ' + poMkClass(c) + '">' + c + "</span>"; };
     var bits = [mk("x") + " clinched playoffs"];
     if (poByes() > 1) bits.push(mk("z") + " clinched bye");
-    bits.push(mk("$") + " clinched 1 seed", mk("\uD83D\uDC80") + " eliminated");
+    bits.push(mk("$") + " clinched 1 seed", mk("\uD83D\uDC80") + " eliminated", mk("\uD83D\uDCA9") + " clinched Sacko");
     return "<span>" + bits.join(" \u00b7 ") + "</span>";
   }
 
