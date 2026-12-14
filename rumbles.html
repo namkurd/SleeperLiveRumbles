@@ -11345,7 +11345,14 @@
     el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" + (kind === "live" && !done ? muLiveHtml(L, R) : "") +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
-    var toggle = function () { var o = state.rb.open; o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin(); };
+    var toggle = function () {
+      var o = state.rb.open, key = L.rid, y0 = el.getBoundingClientRect().top;   // keep the tapped matchup where it is on screen while the page re-lays out
+      o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin();
+      var again = [].slice.call(document.querySelectorAll(".mu-card")).filter(function (c) { return c._rid === key; })[0];
+      if (again) { var d = again.getBoundingClientRect().top - y0; if (Math.abs(d) > 1) window.scrollBy(0, d); }
+      if (window.DTF && window.DTF.heal) setTimeout(window.DTF.heal, 200);
+    };
+    el._rid = L.rid;
     requestAnimationFrame(function () { muFitStats(el); });
     var fs = el.querySelector(".mu-fscroll");
     if (fs) {   // the feed keeps its scroll position through refreshes
