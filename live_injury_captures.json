@@ -143,6 +143,24 @@
       "captured_at": "2026-12-07T03:47:16.974828+00:00",
       "second_half_started": true,
       "quarter_at_capture": "4"
+    },
+    {
+      "season": "2026",
+      "week": 14,
+      "roster_id": 9,
+      "manager": "Christian",
+      "player": {
+        "player_id": "9484",
+        "name": "Tucker Kraft",
+        "position": "TE",
+        "points": 10.2
+      },
+      "team": "GB",
+      "injury_status_at_capture": "Out",
+      "game_status_at_capture": "in_progress",
+      "captured_at": "2026-12-14T03:36:56.098248+00:00",
+      "second_half_started": true,
+      "quarter_at_capture": "3"
     }
   ]
 }
