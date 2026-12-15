@@ -1741,6 +1741,7 @@
   /* Compact Scenarios: your players once, one row per Rumble on a shared score axis. */
   #scen-blocks.sc2-on { display: block; position: relative; }
   .sc2-you { display: grid; grid-template-columns: minmax(120px, 190px) 1fr auto; gap: 8px 16px; align-items: center; background: var(--panel); border: 1px solid var(--panel-border); border-top: 3px solid var(--c); border-radius: 12px; padding: 8px 14px; margin-bottom: 10px; }
+  .sc2-yl { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } .sc2-yn .sc2-pr { display: block; } .sc2-yn .sc2-pr b { display: inline; font-size: 0.78rem; color: var(--text); }
   .sc2-yn b { display: block; font-size: 1.15rem; color: var(--c); } .sc2-yn small { color: var(--text-dim); font-size: 0.7rem; }
   .sc2-yp { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 14px; min-width: 0; }
   .sc2-yt { display: flex; gap: 18px; text-align: right; } .sc2-yt small { display: block; font-size: 0.6rem; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 700; }
@@ -9083,7 +9084,7 @@
     var ticks = "";
     for (k = lo; k <= hi + 0.001; k += step) ticks += '<span style="left:' + ((k - lo) / span * 100).toFixed(2) + '%">' + k + "</span>";
     var mc = rbColor(me.rid), nL = mine.length, nR = rows.length;
-    var head = '<div class="sc2-you" style="--c:' + mc + '"><div class="sc2-yn"><b>' + escapeHtml(me.name) + "</b><small>" + (nL ? nL + (nL === 1 ? " player" : " players") + " left, counted in " : "Nobody left in ") + nR + (nR === 1 ? " Rumble" : " Rumbles") + "</small></div>" +
+    var head = '<div class="sc2-you" style="--c:' + mc + '"><div class="sc2-yn"><div class="sc2-yl"><b>' + escapeHtml(me.name) + "</b><small>" + (nL ? nL + (nL === 1 ? " player" : " players") + " left" : "Nobody left to play") + "</small></div>" + rbScenPr(me) + "</div>" +
       '<div class="sc2-yp">' + (nL ? rbScenPlayerRows(mine, true, "me") : '<span class="sc2-none">Nobody left to play</span>') + "</div>" +
       '<div class="sc2-yt"><div><small>ACT</small><b>' + fl("sc2:me:act", me.act.toFixed(2), { pop: "act", cr: me.rid }) + '</b></div><div><small>PROJ</small><b class="pj">' + fl("sc2:me:proj", me.proj.toFixed(2), { pop: "crq", cr: me.rid }) + "</b></div></div></div>";
     var hd = '<div class="sc2-hd"><span>Rumble</span><span>Points so far <i class="sc2-k a"></i> + projected <i class="sc2-k p"></i></span><span>Still to play</span><span class="r">You win</span></div>';
