@@ -11342,6 +11342,17 @@
     return res;
   }
   function n0(v) { return typeof v === "number" ? v : 0; }
+  // A fumble recovery implies a forced fumble: show them as one "FFR" (worth both), and "FF" alone only for forced fumbles with no recovery.
+  function muMergeFr(out) {
+    var fi = -1, ffi = -1;
+    out.forEach(function (x, i) { if (/ FR$/.test(x.t)) fi = i; else if (/ FF$/.test(x.t)) ffi = i; });
+    if (fi < 0) return out;
+    var fr = parseInt(out[fi].t, 10) || 0, ff = ffi >= 0 ? parseInt(out[ffi].t, 10) || 0 : 0, hp = out[fi].p != null && (ffi < 0 || out[ffi].p != null);
+    var unit = hp && ff ? out[ffi].p / ff : 0, pairs = Math.min(fr, ff);
+    out[fi] = { t: fr + ' FFR', p: hp ? out[fi].p + pairs * unit : null };
+    if (ffi >= 0) { var left = ff - pairs; if (left > 0) out[ffi] = { t: left + ' FF', p: hp ? left * unit : null }; else out.splice(ffi, 1); }
+    return out;
+  }
   function muStatTokens(p, s) {
     if (!s) return [];
     var sc = muScoring(), G = muGroups(p.position, s), pts = G.map(function () { return 0; }), other = {}, awarded = G.map(function () { return false; });
@@ -11371,6 +11382,7 @@
       }
       var miss = n0(s.fgmiss); if (miss) out.push({ t: miss + " miss", p: sc ? miss * W("fgmiss") : null });
     }
+    if (p.position === "DEF") out = muMergeFr(out);
     if (p.position === "DEF" && sc) out = out.filter(function (x) { return x.p == null || Math.abs(x.p) >= 0.005; });
     if (sc) for (var ok in other) if (Math.abs(other[ok].p) >= 0.005) out.push({ t: muOtherLabel(ok, other[ok].v), p: other[ok].p });
     return out;
