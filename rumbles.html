@@ -5440,7 +5440,32 @@
   function epaLoad(force) {
     if (!force && state.epaAt && Date.now() - state.epaAt < 600000) return Promise.resolve();
     state.epaAt = Date.now();
+    if (OTHER) return otherLineups().then(function (d) { state.epa = d; }, function () { /* optional */ });
     return fetchJson(DATA_BASE + "epa_weekly.json").then(function (d) { state.epa = d && d.weeks ? d : null; }, function () { /* optional */ });
+  }
+  // Another Sleeper league has no epa_weekly.json: build what the past-week views read from it (each team's starters and their points, the
+  // lineup slots, player names) straight from Sleeper. EPA itself is not available there, so "weeks" is empty.
+  var otherLn = null;
+  function otherLineups() {
+    if (otherLn) return otherLn;
+    var lid = ARCHIVE ? ARCHIVE.lid : state.history && state.history.league_id;
+    if (!lid) return Promise.reject();
+    var h = state.history || {}, wks = (h.weeks_completed || []).slice();
+    Object.keys(h.extra_weekly || {}).forEach(function (w) { if (wks.indexOf(Number(w)) < 0) wks.push(Number(w)); });
+    return (otherLn = Promise.all([fetchJson(API_V1 + "/league/" + lid), fetch("/data/players_slim.json").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })]
+      .concat(wks.map(function (w) { return fetchJson(API_V1 + "/league/" + lid + "/matchups/" + w).catch(function () { return []; }); }))).then(function (r) {
+      var lg = r[0] || {}, db = r[1] || {}, lineups = {}, names = {};
+      wks.forEach(function (w, i) {
+        var by = {};
+        (r[2 + i] || []).forEach(function (m) {
+          var list = [];
+          (m.starters || []).forEach(function (pid, k) { if (!pid || pid === "0") { list.push(["0", 0]); return; } list.push([pid, (m.starters_points || [])[k] || 0]); var p = db[pid]; names[pid] = names[pid] || [p ? (p.position === "DEF" ? ((p.first_name || "") + " " + (p.last_name || "")).trim() : (p.full_name || pid)) : pid, p ? p.position : ""]; });
+          by[m.roster_id] = list;
+        });
+        lineups[String(w)] = by;
+      });
+      return { season: lg.season, weeks: {}, lineups: lineups, names: names, slots: (lg.roster_positions || []).filter(function (x) { return x !== "BN" && x !== "IR" && x !== "TAXI"; }), synth: true };
+    }));
   }
   function epaEntry(pid, week) {
     var w = state.epa && state.epa.weeks && state.epa.weeks[String(week)];
@@ -9570,9 +9595,16 @@
     }
     else if (wpOpenKey === pm.key) wpSheetRender();   // a live week keeps moving while the chart is open
   }
+  var onceP = {};
+  function loadOnce(src) { return onceP[src] || (onceP[src] = new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })); }
   function wpLoadIdx() {
     if (wpIdx || wpIdxBusy) return;
     wpIdxBusy = true;
+    if (OTHER) {   // another Sleeper league: the replay is built in the browser from the league-independent play-by-play (the Hub's shell/league-replay.js)
+      loadOnce("/shell/league-replay.js?v=1").then(function () { return DTFLeagueReplay.weeks(wpSeasonOf()); }).then(function (w) { wpIdx = { weeks: w }; }, function () { wpIdx = { weeks: [] }; })
+        .then(function () { wpIdxBusy = false; wpDirty(); });
+      return;
+    }
     fetchJson(DATA_BASE + "wp_timeline/index.json").then(function (d) { wpIdx = d && d.weeks ? d : { weeks: [] }; }, function () { wpIdx = { weeks: [] }; })
       .then(function () { wpIdxBusy = false; wpDirty(); });
   }
@@ -9588,12 +9620,12 @@
     if (!wpIdx) { wpLoadIdx(); return e.doc; }
     var now = Date.now(), has = wpIdx.weeks.indexOf(Number(week)) >= 0;
     // A past season has no live recording to fall back on: it is either in the timeline folder or nowhere.
-    if (ARCHIVE && !has) { e.missing = true; e.at = now; return null; }
+    if ((ARCHIVE || OTHER) && !has) { e.missing = true; e.at = now; return null; }
     var due = has ? !e.final : (!e.at || now - e.at > (e.missing ? 300000 : live ? 60000 : 600000));
     if (due && !e.busy) {
       e.busy = true;
       var url = has ? DATA_BASE + "wp_timeline/week_" + week + ".json" : WP_LIVE_RAW + week + ".json?t=" + Math.floor(now / 60000);
-      fetchJson(url).then(function (d) {
+      (OTHER ? DTFLeagueReplay.doc(ARCHIVE ? ARCHIVE.lid : state.history.league_id, wpSeasonOf(), week) : fetchJson(url)).then(function (d) {
         e.busy = false; e.at = Date.now();
         if (!wpValidDoc(d)) { e.missing = true; return; }
         var changed = wpDocChanged(e.doc, d);
