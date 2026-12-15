@@ -345,7 +345,7 @@ def fetch_chapters(q: "Quota", cache: dict, ids: list[str]) -> None:
         for vid in chunk:
             v = info.get(vid) or {}
             st = v.get("status") or {}
-            cache["vid"][vid] = [duration_seconds((v.get("contentDetails") or {}).get("duration", "")), int(bool(st.get("embeddable")) and st.get("privacyStatus") == "public")]
+            cache["vid"][vid] = [duration_seconds((v.get("contentDetails") or {}).get("duration", "")), int(bool(st.get("embeddable")) and st.get("privacyStatus") == "public" and not st.get("containsSyntheticMedia"))]
             cache["chap"][vid] = chapters_from((v.get("snippet") or {}).get("description", ""))
 
 
@@ -954,7 +954,7 @@ def verify(q: Quota, cache: dict, ids: list[str], pub: bool = False) -> None:
         for vid in chunk:
             v = info.get(vid) or {}
             st = v.get("status") or {}
-            cache["vid"][vid] = [duration_seconds((v.get("contentDetails") or {}).get("duration", "")), int(bool(st.get("embeddable")) and st.get("privacyStatus") == "public")]
+            cache["vid"][vid] = [duration_seconds((v.get("contentDetails") or {}).get("duration", "")), int(bool(st.get("embeddable")) and st.get("privacyStatus") == "public" and not st.get("containsSyntheticMedia"))]   # a video its uploader labelled AI-made is not footage of the play
             at = (v.get("snippet") or {}).get("publishedAt")
             if pub and at:
                 pubs[vid] = datetime.fromisoformat(at.replace("Z", "+00:00")).timestamp() * 1000

@@ -5,6 +5,8 @@ Used by build_wp_clips.py when it matches uploads to plays, and by audit_wp_clip
 """
 from __future__ import annotations
 
+import json
+import os
 import re
 import unicodedata
 
@@ -28,13 +30,37 @@ INTERVIEW = re.compile(
 TALK_CHANNEL = re.compile(r"gazette|kmbc|digest|mile high huddle|drift theory|dan patrick", re.I)
 
 
+# AI songs, tributes and fan-made "anthems": a generated track over art or stills, not footage of the play. Titles that give it away ("(Bears Anthem)",
+# "AI song", "lyrics", "official music video", "remix", "parody"), and channels that are AI music/video shops. Channels can also be blocked by name in
+# clip_channels.json ("block": ["Anthem Foundry"]); that is the sure fix for one found by eye. YouTube's own "altered or synthetic content" label
+# (status.containsSyntheticMedia) is read too, in build_wp_clips.py and audit_wp_clips.py, when the uploader has set it.
+SYNTH_TITLE = re.compile(
+    r"\b(ai[- ]?(generated|song|music|cover|voice|rap|anthem|remix|video|tribute|art|version)|generated (by )?ai|made (with|by) ai|suno|udio|deepfake|deep fake|"
+    r"official (music )?(lyric )?video|lyric video|lyrics|music video|theme song|tribute song|hype song|rap song|diss track|parody|ai remix|mashup|"
+    r"[a-z ]+ anthem|the song|ballad)\b|\((?:[^)]*\b)?(anthem|song|ai|lyrics)\b[^)]*\)|\bAI\b", re.I)
+SYNTH_CHANNEL = re.compile(r"\bAI\b|\bfoundry\b|\banthems?\b|\bsuno\b|\budio\b|\blyrics?\b|(music|songs?|beats) (lab|factory|studio)", re.I)
+
+
+def _blocked_names() -> list[str]:
+    try:
+        d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clip_channels.json")))
+    except Exception:  # noqa: BLE001
+        return []
+    return [_flat(x) for x in d.get("block", []) if x]
+
+
+def is_synthetic_title(title: str) -> bool:
+    return bool(SYNTH_TITLE.search(title or ""))
+
+
 def is_interview(title: str) -> bool:
     t = _flat(title)
-    return bool(INTERVIEW.search(t) or INTERVIEW.search((title or "").lower()))
+    return bool(INTERVIEW.search(t) or INTERVIEW.search((title or "").lower()) or is_synthetic_title(title))
 
 
 def is_talk_channel(channel: str | None) -> bool:
-    return bool(TALK_CHANNEL.search(channel or ""))
+    c = channel or ""
+    return bool(TALK_CHANNEL.search(c) or SYNTH_CHANNEL.search(c) or _flat(c) in _blocked_names())
 
 
 def not_a_clip(title: str, channel: str | None = None) -> bool:
