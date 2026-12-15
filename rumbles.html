@@ -8763,6 +8763,9 @@
   function rbScenSentence(startGap, n, m, nTxt, mTxt) {
     var g = Math.abs(startGap).toFixed(2);
     function verb(k) { return k === 1 ? "needs" : "need"; }
+    // nobody to catch up with on one side, but a defense there can still give points back
+    if (startGap > 0.004 && !m && n) return "Your lead holds unless your " + nTxt + " gives points back";
+    if (startGap < -0.004 && !n && m) return "Their " + mTxt + " can still give points back";
     if (startGap < -0.004) {
       if (!m) return "Your " + nTxt + " " + verb(n) + " " + g + " to catch up";
       return "Your " + nTxt + " " + verb(n) + " to outscore their " + mTxt + " by " + g;
@@ -9215,7 +9218,9 @@
         var mineN = mine.length, theirN = theirs.length;
         // Decided: nobody left on one side to change it (or on either side), or the Rumble is out of play.
         var over = !mineN && !theirN;
-        var lockedUp = gap > 0.004 && !theirN, lockedOut = gap < -0.004 && !mineN;
+        // A defense still to play can lose points (turnovers and points allowed move it off its base), so a lead with one still in a lineup is never called clinched.
+        var hasDef = function (l) { return l.some(function (p) { return p.position === "DEF"; }); };
+        var lockedUp = gap > 0.004 && !theirN && !hasDef(mine), lockedOut = gap < -0.004 && !mineN && !hasDef(theirs);
         var settled = over || lockedUp || lockedOut;
         var decided = settled || rbLocked(me, t);
         // Left to the default (in play) view, a Rumble that is settled just drops out; one you chose to follow stays as a Decided block.
