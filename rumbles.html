@@ -9073,7 +9073,7 @@
         : '<span class="sc2-tl c a" style="left:' + pct(t.act) + '"><small>ACT \u00b7 NONE LEFT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + "</span>";
       return '<div class="sc2-row' + (r.settled ? " sc-done" : "") + (r.h2h ? " h2h" : "") + '" data-rid="' + t.rid + '" style="--c:' + c + '">' +
         '<div class="sc2-nm"><b style="color:' + c + '">' + escapeHtml(t.name) + "</b>" + (mv ? '<span class="sc2-mv ' + (mv > 0 ? "up" : "dn") + '">' + (mv > 0 ? "\u25B2" : "\u25BC") + Math.abs(mv) + "</span>" : "") +
-        '<span class="sc-chip' + (r.h2h ? " h2h" : "") + '">' + (r.h2h ? "H2H \u00b7 10 Rumbles" : "Field \u00b7 1 Rumble") + "</span></div>" +
+        '<span class="sc-chip' + (r.h2h ? " h2h" : "") + '">' + (r.h2h ? "H2H" : "Vs. Field") + "</span></div>" +
         '<div class="sc2-tr"><div class="sc2-plot"><i class="sc2-band" style="left:' + pct(me.act) + ";width:calc(" + pct(me.proj) + " - " + pct(me.act) + ')"></i>' + myLbl +
         '<i class="sc2-b a" style="width:' + pct(t.act) + '"></i><i class="sc2-b p" style="left:' + pct(t.act) + ";width:calc(" + pct(Math.max(t.act, t.proj)) + " - " + pct(t.act) + ')"></i>' + theirLbl + "</div>" +
         '<div class="sc2-need" title="' + escapeHtml(r.text) + '">' + escapeHtml(r.text) + "</div></div>" +
