@@ -9068,13 +9068,13 @@
       var t = r.t, c = r.col, mv = rbScenMoves[r.key] && Date.now() - rbScenMoves[r.key].at < 120000 ? rbScenMoves[r.key].d : 0;
       var lead = r.gap > 0.004, trail = r.gap < -0.004;
       var lbl = r.over ? (lead ? "WON" : trail ? "LOST" : "TIED") : lead ? "LEAD" : trail ? "TRAIL" : "TIED";
-      var left = r.settled ? '<span class="sc2-none">' + (r.over ? "Final" : r.lockedUp ? "Clinched" : "Out of reach") + "</span>" : r.theirs.length ? rbScenPlayerRows(r.theirs, true, t.rid, true) : '<span class="sc2-none">Nobody left</span>';
+      var left = r.settled ? '<span class="sc2-none">' + (r.over ? "Final" : r.lockedUp ? "Clinched" : "Out of reach") + "</span>" : r.theirs.length ? rbScenPlayerRows(r.theirs, true, t.rid) : '<span class="sc2-none">Nobody left</span>';
       var hatch = t.proj > t.act + 0.004, mwide = me.proj > me.act + 0.004;
       // Your range above the bar, at the gold marks (spread outward from the band); theirs below it, at the start and end of the hatch.
       var myLbl = mwide ? '<span class="sc2-ml e" style="left:' + pct(me.act) + '">' + fl("sc2:" + t.rid + ":ma", me.act.toFixed(2)) + '</span><span class="sc2-ml s" style="left:' + pct(me.proj) + '">' + fl("sc2:" + t.rid + ":mp", me.proj.toFixed(2)) + "</span>" : '<span class="sc2-ml c" style="left:' + pct((me.act + me.proj) / 2) + '">' + fl("sc2:" + t.rid + ":ma", me.act.toFixed(2)) + "</span>";
-      var theirLbl = hatch ? '<span class="sc2-tl e a" style="left:' + pct(t.act) + '"><small>ACT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2)) + "</span>" +
-        '<span class="sc2-tl s p" style="left:' + pct(t.proj) + '"><small>PROJ</small>' + fl("sc2:" + t.rid + ":proj", t.proj.toFixed(2)) + "</span>"
-        : '<span class="sc2-tl c a" style="left:' + pct(t.act) + '"><small>ACT \u00b7 NONE LEFT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2)) + "</span>";
+      var theirLbl = hatch ? '<span class="sc2-tl e a" style="left:' + pct(t.act) + '"><small>ACT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + "</span>" +
+        '<span class="sc2-tl s p" style="left:' + pct(t.proj) + '"><small>PROJ</small>' + fl("sc2:" + t.rid + ":proj", t.proj.toFixed(2), { pop: "crq", cr: t.rid }) + "</span>"
+        : '<span class="sc2-tl c a" style="left:' + pct(t.act) + '"><small>ACT \u00b7 NONE LEFT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + "</span>";
       return '<div class="sc2-row' + (r.settled ? " sc-done" : "") + (r.h2h ? " h2h" : "") + '" data-rid="' + t.rid + '" style="--c:' + c + '">' +
         '<div class="sc2-nm"><b style="color:' + c + '">' + escapeHtml(t.name) + "</b>" + (mv ? '<span class="sc2-mv ' + (mv > 0 ? "up" : "dn") + '">' + (mv > 0 ? "\u25B2" : "\u25BC") + Math.abs(mv) + "</span>" : "") +
         '<span class="sc-chip' + (r.h2h ? " h2h" : "") + '">' + (r.h2h ? "H2H" : "Vs. Field") + "</span></div>" +
