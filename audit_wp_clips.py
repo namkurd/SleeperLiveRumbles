@@ -54,7 +54,7 @@ def check_api(ids: list[str], key: str) -> dict[str, bool | None]:
             continue
         for vid in chunk:
             st = got.get(vid)
-            out[vid] = bool(st) and st.get("privacyStatus") in ("public", "unlisted") and st.get("uploadStatus") not in BAD_UPLOAD
+            out[vid] = bool(st) and st.get("privacyStatus") in ("public", "unlisted") and st.get("uploadStatus") not in BAD_UPLOAD and not st.get("containsSyntheticMedia")   # labelled AI-made: dropped like a taken-down video
     return out
 
 
