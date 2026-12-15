@@ -6546,7 +6546,12 @@
   function ptsTooltipData(key) {
     return key.indexOf("epa:") === 0 ? state.epaTooltipData[key.slice(4)] : state.thisWeekTooltipData[key];
   }
+  // On a phone a tap can fire a stray scroll or a height-only resize (the browser's address bar sliding) right after a tooltip opens; neither should close it.
+  var tipStamp = 0;
+  function tipFresh() { return Date.now() - tipStamp < 900; }
+  function onWidthResize(fn) { var w = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth === w) return; w = window.innerWidth; if (!tipFresh()) fn(); }); }
   function showPtsTooltip(cell) {
+    tipStamp = Date.now();
     var key = ptsKey(cell);
     var tooltip = ptsTooltipData(key);
     if (!tooltip) return;
@@ -6657,8 +6662,8 @@
       }
     });
   }
-  window.addEventListener("scroll", function (e) { var t = document.getElementById("qb-adj-tooltip"); if (e.target && e.target.nodeType === 1 && t && t.contains(e.target)) return; hideQbAdjTooltip(); }, true);   // scrolling the tooltip itself must not close it
-  window.addEventListener("resize", hideQbAdjTooltip);
+  window.addEventListener("scroll", function (e) { if (tipFresh()) return; var t = document.getElementById("qb-adj-tooltip"); if (e.target && e.target.nodeType === 1 && t && t.contains(e.target)) return; hideQbAdjTooltip(); }, true);   // scrolling the tooltip itself must not close it
+  onWidthResize(hideQbAdjTooltip);
 
   // A position: fixed tooltip is anchored to viewport coordinates captured
   // at show-time -- if the page (or the table's own horizontal scroller)
@@ -6667,8 +6672,8 @@
   // it's actually about. Simplest correct fix: just dismiss it on scroll.
   // `capture: true` here is what catches a scroll inside .table-scroll --
   // scroll events don't bubble, but they do propagate in the capture phase.
-  window.addEventListener("scroll", function (e) { var t = document.getElementById("pts-tooltip"); if (e.target && e.target.nodeType === 1 && t && t.contains(e.target)) return; hidePtsTooltip(); }, true);   // scrolling the tooltip itself must not close it
-  window.addEventListener("resize", hidePtsTooltip);
+  window.addEventListener("scroll", function (e) { if (tipFresh()) return; var t = document.getElementById("pts-tooltip"); if (e.target && e.target.nodeType === 1 && t && t.contains(e.target)) return; hidePtsTooltip(); }, true);   // scrolling the tooltip itself must not close it
+  onWidthResize(hidePtsTooltip);
 
   // ---- manager-name "*" hover/tap tooltip (live QB-injury adjustment) ----
   // Same reusable-element, hover(desktop)/tap(mobile) pattern as the Pts
@@ -6785,6 +6790,7 @@
   }
 
   function showQbAdjTooltip(el) {
+    tipStamp = Date.now();
     var rid = el.getAttribute("data-roster-id");
     var html = state.qbAdjTooltipData[rid];
     if (!html) return;
@@ -6893,6 +6899,7 @@
   }
 
   function showQbAdjCapturedTooltip(el) {
+    tipStamp = Date.now();
     var key = el.getAttribute("data-qb-adj-key");
     var html = state.qbAdjCapturedTooltipData[key];
     if (!html) return;
@@ -6962,8 +6969,8 @@
       });
     }
   }
-  window.addEventListener("scroll", function (e) { var t = document.getElementById("qb-adj-captured-tooltip"); if (e.target && e.target.nodeType === 1 && t && t.contains(e.target)) return; hideQbAdjCapturedTooltip(); }, true);   // scrolling the tooltip itself must not close it
-  window.addEventListener("resize", hideQbAdjCapturedTooltip);
+  window.addEventListener("scroll", function (e) { if (tipFresh()) return; var t = document.getElementById("qb-adj-captured-tooltip"); if (e.target && e.target.nodeType === 1 && t && t.contains(e.target)) return; hideQbAdjCapturedTooltip(); }, true);   // scrolling the tooltip itself must not close it
+  onWidthResize(hideQbAdjCapturedTooltip);
 
   // ---- "How to Use" hover/click tooltip ----------------------------------
   // Static explainer content (not per-row data, unlike the Pts tooltip
@@ -6999,6 +7006,7 @@
   }
 
   function showPfPaTooltip(cell) {
+    tipStamp = Date.now();
     var key = cell.getAttribute("data-pfpa-key");
     var html = state.pfpaTooltipData && state.pfpaTooltipData[key];
     if (!html) return;
@@ -7051,8 +7059,8 @@
       if (state.activePfPaKey != null && (!e.target.closest || !e.target.closest("td.pfpa-cell"))) hidePfPaTooltip();
     });
   }
-  window.addEventListener("scroll", function (e) { var t = document.getElementById("pfpa-tooltip"); if (e.target && e.target.nodeType === 1 && t && t.contains(e.target)) return; hidePfPaTooltip(); }, true);   // scrolling the tooltip itself must not close it
-  window.addEventListener("resize", hidePfPaTooltip);
+  window.addEventListener("scroll", function (e) { if (tipFresh()) return; var t = document.getElementById("pfpa-tooltip"); if (e.target && e.target.nodeType === 1 && t && t.contains(e.target)) return; hidePfPaTooltip(); }, true);   // scrolling the tooltip itself must not close it
+  onWidthResize(hidePfPaTooltip);
 
   var howtoPinned = false;
 
@@ -7081,6 +7089,7 @@
 
   var HOWTO_MAIN = els.howtoTooltip.innerHTML, HOWTO_PO = "<p class=\"howto-heading\">Playoff Hunt</p><ul><li>Shows up on its own a few weeks before the end of the season, once any team can clinch or be eliminated. <b>View</b> picks the <b>League</b> or one team's own path.</li></ul><p class=\"howto-heading\">How the odds are made</p><ul><li>Every week left is played thousands of times. Each team's score is drawn around its season average, pulled toward the league average (as if it had 3 more average weeks) with the league's usual week-to-week swing. The real schedule decides each head-to-head; Rumbles come from the week's score order plus 9 for the head-to-head win. Seeds go by Rumbles, then points for.</li><li>This week uses the live scores plus projections for players still to play. A team's <b>Playoffs</b> % is how often it ends in the top {P}, <b>Bye</b> the top {B}. Estimates, not promises.</li></ul>";
   function showHowTo() {
+    tipStamp = Date.now();
     els.howtoTooltip.innerHTML = state.view === "playoffs" ? HOWTO_PO.replace("{P}", PLAYOFF_SPOTS).replace("{B}", Math.max(1, poByes())) : HOWTO_MAIN.replace(/(<span class="ht-n">)\d+/, "$1" + (((state.history && state.history.standings) || []).length || 12));   // Playoff Hunt has its own page of help
     els.howtoTooltip.classList.add("visible");
     els.howtoTooltip.setAttribute("aria-hidden", "false");
@@ -7129,8 +7138,8 @@
     }
   });
   // (scrolling the tooltip itself, when it is taller than the screen, must not close it)
-  window.addEventListener("scroll", function (e) { if (e.target && e.target.nodeType === 1 && els.howtoTooltip.contains(e.target)) return; hideHowTo(); }, true);
-  window.addEventListener("resize", hideHowTo);
+  window.addEventListener("scroll", function (e) { if (tipFresh()) return; if (e.target && e.target.nodeType === 1 && els.howtoTooltip.contains(e.target)) return; hideHowTo(); }, true);
+  onWidthResize(hideHowTo);
 
   var CONFIDENCE_LABELS = { confirmed: "Confirmed", likely: "Likely", possible: "Possible" };
   // Display order for the QB Injury Backup Adjustments table: Likely above
