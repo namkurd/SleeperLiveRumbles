@@ -11190,7 +11190,7 @@
     muLoadStats(week);
     if (!(state.muBench && state.muBench[week]) && state.muBenchBusy !== week) { var er0 = (state.muBenchErr || {})[week]; if (!er0 || Date.now() - er0 > 8000) muLoadBench(week); }
     // EPA goes last: only once the lineups, bench and stats are in does its file load (it adds credited backup QBs)
-    if (!state.epa && !state.muEpaBusy && state.muStart && state.muStart[week] && state.muStats && state.muStats[week]) { state.muEpaBusy = true; epaLoad().then(function () { state.muEpaBusy = false; renderRumblin(); }, function () { state.muEpaBusy = false; }); }
+    if (!state.epa && !state.muEpaBusy && !state.muEpaTried && state.muStart && state.muStart[week] && state.muStats && state.muStats[week]) { state.muEpaBusy = true; epaLoad().then(function () { state.muEpaBusy = false; state.muEpaTried = true; renderRumblin(); }, function () { state.muEpaBusy = false; }); }
     var teams = rbPastTeams(week);
     var hw = (state.history && state.history.weekly) || {}, done = ((state.history && state.history.weeks_completed) || []).map(Number);
     teams.forEach(function (t) {
