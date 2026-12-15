@@ -6189,8 +6189,9 @@
         poNote.hidden = poCutRid == null;
         poNote.innerHTML = "<i></i> Gold line: the top " + PLAYOFF_SPOTS + " make the playoffs";
       }
-      var poMk = histWeek == null && poActive() ? poMarkers(displayRows) : {}, poLeg = document.getElementById("po-legend");
-      if (poLeg) { poLeg.hidden = histWeek != null || !poActive(); poLeg.innerHTML = poLegendHtml(); }
+      var poFin = histWeek == null && !ARCHIVE && poWeeksLeft() === 0 && displayRows.length > PLAYOFF_SPOTS;   // regular season over: the standings are final
+      var poMk = histWeek == null && poActive() ? poMarkers(displayRows) : poFin ? poFinalMarkers(displayRows) : {}, poLeg = document.getElementById("po-legend");
+      if (poLeg) { poLeg.hidden = histWeek != null || !(poActive() || poFin); poLeg.innerHTML = poLegendHtml(); }
       els.body.innerHTML = displayRows.map(function (r) {
         var nameHtml;
         if (r.matchup_color) {
@@ -7829,6 +7830,15 @@
         if (m) out[t.rid] = { c: m[0], t: m[1] + (fold && state.mode !== "actual" ? " (on this week\u2019s projected results)" : "") };
       });
     } finally { poFoldN = 0; }
+    return out;
+  }
+  // the regular season is over: every spot is settled, so each team gets its final mark from where it finished
+  function poFinalMarkers(rows) {
+    var out = {}, B = poByes(), N = rows.length, last = Math.max.apply(null, rows.map(function (r) { return r.rank; }));
+    rows.forEach(function (r) {
+      var m = r.rank === 1 ? PO_MK.one : (B > 1 && r.rank <= B) ? PO_MK.bye : r.rank <= PLAYOFF_SPOTS ? PO_MK.x : r.rank === last && rows.filter(function (q) { return q.rank === last; }).length === 1 ? PO_MK.sk : PO_MK.dead;
+      out[r.roster_id] = { c: m[0], t: m[1] };
+    });
     return out;
   }
   function poMkClass(c) { return c === "$" ? "k-one" : c === "z" ? "k-bye" : c === "x" ? "k-in" : "k-out"; }
