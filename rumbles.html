@@ -5642,7 +5642,7 @@
       sel.value = su.value;
       return;
     }
-    if (state.view === "rumblin" && state.rb && state.rb.mu && !ARCHIVE) {   // Matchups: this week, or any finished one
+    if (state.view === "rumblin" && state.rb && state.rb.mu && (!ARCHIVE || muSel())) {   // Matchups: this week, or any finished one
       var mw = muPastWeeks(), mf = muFutureWeeks(), lv = !!(state.live && state.live.isLive), msig = "m:" + mw.join(",") + "|" + mf.join(",") + (lv ? "L" : "");
       sel.disabled = mw.length + mf.length + (lv ? 1 : 0) < 2;
       els.weekSelectWrap.classList.toggle("is-disabled", sel.disabled);
@@ -5651,7 +5651,7 @@
         sel.innerHTML = (lv ? '<option value="c">Current</option>' : "") + mf.map(function (w) { return '<option value="f' + w + '">' + wpWeekName(w) + "</option>"; }).join("") + mw.map(function (w) { return '<option value="' + w + '">' + wpWeekName(w) + "</option>"; }).join("");
         sel.setAttribute("data-weeks", msig);
       }
-      var ms0 = muSel();
+      var ms0 = muSel() || { kind: "past", week: null };
       sel.value = state.rb.muWeek != null ? String(state.rb.muWeek) : ms0.kind === "live" ? "c" : ms0.kind === "fut" ? "f" + ms0.week : String(ms0.week);
       return;
     }
@@ -8544,7 +8544,7 @@
   });
   els.weekSelect.addEventListener("change", function () {
     var v = els.weekSelect.value;
-    if (state.view === "rumblin" && state.rb.mu && !ARCHIVE) {
+    if (state.view === "rumblin" && state.rb.mu) {
       state.rb.muWeek = v === "" ? null : (v.charAt(0) === "f" || v === "c") ? v : parseInt(v, 10);
       state.rb.lastTotals = {}; state.rb.lastRank = {}; state.rb.lastRumbles = {};
       state.rb.muOpen = {}; state.rb.open = state.rb.muOpen; state.rb.muMe = null;   // each week starts with your own matchup open
@@ -11158,6 +11158,11 @@
   // What the picker currently means: {kind: "live"|"past"|"fut", week}
   function muSel() {
     var rb = state.rb, live = state.live, v = rb.muWeek;
+    if (ARCHIVE) {   // a finished season: any of its weeks, the last one first
+      var aw = muPastWeeks(); if (!aw.length) return null;
+      var dw = aw.filter(function (w) { return wpWeekName(w) !== "Exhibition"; })[0];   // opens on the title game, not the exhibition week after it
+      return { kind: "past", week: v != null && aw.indexOf(Number(v)) >= 0 ? Number(v) : (dw != null ? dw : aw[0]) };
+    }
     if (typeof v === "string" && v.charAt(0) === "f") return { kind: "fut", week: parseInt(v.slice(1), 10) };
     if (v === "c") return { kind: "live", week: live ? Number(live.week) : null };
     if (v != null) return { kind: "past", week: Number(v) };
@@ -11256,7 +11261,7 @@
     return teams;
   }
   function muLoadBench(week) {
-    var lid = state.history && state.history.league_id; if (!lid) return;
+    var lid = (ARCHIVE && ARCHIVE.lid) || (state.history && state.history.league_id); if (!lid) return;
     state.muBenchBusy = week;
     Promise.all([fetchJson(API_V1 + "/league/" + lid + "/matchups/" + week), ensurePlayersMeta(), fetchJson(API_V1 + "/league/" + lid).catch(function () { return null; })]).then(function (res) {
       var meta = res[1] || {}, by = {}, slots = (res[2] && res[2].roster_positions) || [], sd = {};
@@ -11662,10 +11667,10 @@
     if (ctlBox) ctlBox.style.display = "";
     rbScenModeUi(false);
     rbColorOverride = null;
-    var muS = rb.mu && !ARCHIVE ? muSel() : null;
+    var muS = rb.mu ? muSel() : null;
     var muPast = !!muS && muS.kind !== "live";   // a finished or upcoming week: static cards, no live feed
-    var teams = ARCHIVE ? rbArchiveTeams() : !muS ? rbTeams() : muS.kind === "fut" ? muFutureTeams(muS.week) : muS.kind === "past" ? muPastTeams(muS.week) : rbTeams();
-    if (ARCHIVE) {
+    var teams = ARCHIVE && !muS ? rbArchiveTeams() : !muS ? rbTeams() : muS.kind === "fut" ? muFutureTeams(muS.week) : muS.kind === "past" ? muPastTeams(muS.week) : rbTeams();
+    if (ARCHIVE && !rb.mu) {
       // Scenarios is all a past season has: you as a manager of that season, any week, with the charts.
       rb.mode = rb.me != null ? "me" : "all";
       if (rb.me != null) rb.sub = "scenarios";
@@ -11676,7 +11681,7 @@
     var empty = document.getElementById("rb-empty");
     if (muS) muApplyBracket(teams, muS.week);
     rb.lastTeams = teams;
-    document.getElementById("rumblin-view").classList.toggle("mu", !!rb.mu && !ARCHIVE);
+    document.getElementById("rumblin-view").classList.toggle("mu", !!rb.mu && !!muS);
     if (!teams.length) {
       grid.innerHTML = ""; strip.innerHTML = ""; rb.cardEls = {}; rb.chipEls = {};
       document.getElementById("rb-feed").hidden = true;
@@ -12543,7 +12548,6 @@ document.getElementById("rb-scen").addEventListener("click", function () { state
     if (d) rbSetDensity(d);
   });
   els.modeMatchups.addEventListener("click", function () {
-    if (ARCHIVE) return;   // live matchups are for the current season
     setView("matchups");
   });
   els.modeRumblin.addEventListener("click", function () {
