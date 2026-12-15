@@ -1755,10 +1755,13 @@
   .sc2-row.sc-done { opacity: 0.6; } .sc2-row.h2h { box-shadow: -3px 0 0 var(--accent); padding-left: 8px; margin-left: -8px; }
   .sc2-nm { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; } .sc2-nm b { font-size: 1.05rem; }
   .sc2-mv { font-size: 0.62rem; font-weight: 800; } .sc2-mv.up { color: var(--good); } .sc2-mv.dn { color: var(--bad); }
-  .sc2-tr { min-width: 0; } .sc2-plot { position: relative; height: 34px; }
+  .sc2-tr { min-width: 0; } .sc2-plot { position: relative; height: 66px; margin-bottom: 2px; }
   .sc2-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--gold) 15%, transparent); border-left: 2px solid var(--gold); border-right: 2px dashed var(--gold); }
-  .sc2-b { position: absolute; top: 15px; height: 12px; border-radius: 3px; background: var(--c); left: 0; } .sc2-b.p { opacity: 0.75; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 3px, transparent 3px 6px); background-color: var(--c); }
-  .sc2-v { position: absolute; top: 0; transform: translateX(-100%); white-space: nowrap; font-size: 0.7rem; font-weight: 700; font-variant-numeric: tabular-nums; } .sc2-v em { font-style: normal; color: var(--text-dim); }
+  .sc2-b { position: absolute; top: 24px; height: 12px; border-radius: 3px; background: var(--c); left: 0; } .sc2-b.p { opacity: 0.75; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 3px, transparent 3px 6px); background-color: var(--c); }
+  .sc2-ml, .sc2-tl { position: absolute; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1; }
+  .sc2-ml { top: 4px; font-size: 0.72rem; font-weight: 800; color: var(--gold); }
+  .sc2-tl { top: 40px; font-size: 0.8rem; font-weight: 800; } .sc2-tl small { display: block; font-size: 0.5rem; letter-spacing: 0.08em; font-weight: 700; color: var(--text-dim); margin-bottom: 2px; }
+  .sc2-tl.p { color: var(--text-dim); } .sc2-ml.e, .sc2-tl.e { transform: translateX(-100%); padding-right: 5px; text-align: right; } .sc2-ml.s, .sc2-tl.s { padding-left: 5px; } .sc2-ml.c, .sc2-tl.c { transform: translateX(-50%); text-align: center; }
   .sc2-need { font-size: 0.72rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .sc2-lf .sc-p { border-top: 0; padding: 2px 0; }
   .sc2-res > span { display: block; font-size: 0.72rem; font-weight: 800; } .sc2-res b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
@@ -9048,7 +9051,7 @@
     var lo = me.act, hi = me.proj, k;
     rows.forEach(function (r) { lo = Math.min(lo, r.t.act); hi = Math.max(hi, r.t.proj, r.t.act); });
     var step = hi - lo > 45 ? 10 : 5;
-    lo = Math.floor((lo - 2) / step) * step; hi = Math.ceil((hi + 2) / step) * step;
+    lo = Math.floor((lo - 3) / step) * step; hi = Math.ceil((hi + 3) / step) * step;
     var span = hi - lo || 1, pct = function (v) { return (Math.max(0, Math.min(1, (v - lo) / span)) * 100).toFixed(2) + "%"; };
     var ticks = "";
     for (k = lo; k <= hi + 0.001; k += step) ticks += '<span style="left:' + ((k - lo) / span * 100).toFixed(2) + '%">' + k + "</span>";
@@ -9062,13 +9065,17 @@
       var lead = r.gap > 0.004, trail = r.gap < -0.004;
       var lbl = r.over ? (lead ? "WON" : trail ? "LOST" : "TIED") : lead ? "LEAD" : trail ? "TRAIL" : "TIED";
       var left = r.settled ? '<span class="sc2-none">' + (r.over ? "Final" : r.lockedUp ? "Clinched" : "Out of reach") + "</span>" : r.theirs.length ? rbScenPlayerRows(r.theirs) : '<span class="sc2-none">Nobody left</span>';
-      var more = Math.max(t.act, t.proj);
+      var hatch = t.proj > t.act + 0.004, mwide = me.proj > me.act + 0.004;
+      // Your range above the bar, at the gold marks (spread outward from the band); theirs below it, at the start and end of the hatch.
+      var myLbl = mwide ? '<span class="sc2-ml e" style="left:' + pct(me.act) + '">' + me.act.toFixed(2) + '</span><span class="sc2-ml s" style="left:' + pct(me.proj) + '">' + me.proj.toFixed(2) + "</span>" : '<span class="sc2-ml c" style="left:' + pct((me.act + me.proj) / 2) + '">' + me.act.toFixed(2) + (me.proj > me.act + 0.004 ? " \u2192 " + me.proj.toFixed(2) : "") + "</span>";
+      var theirLbl = hatch ? '<span class="sc2-tl e a" style="left:' + pct(t.act) + '"><small>ACT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + "</span>" +
+        '<span class="sc2-tl s p" style="left:' + pct(t.proj) + '"><small>PROJ</small>' + fl("sc2:" + t.rid + ":proj", t.proj.toFixed(2), { pop: "crq", cr: t.rid }) + "</span>"
+        : '<span class="sc2-tl c a" style="left:' + pct(t.act) + '"><small>ACT \u00b7 NONE LEFT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + "</span>";
       return '<div class="sc2-row' + (r.settled ? " sc-done" : "") + (r.h2h ? " h2h" : "") + '" data-rid="' + t.rid + '" style="--c:' + c + '">' +
         '<div class="sc2-nm"><b style="color:' + c + '">' + escapeHtml(t.name) + "</b>" + (mv ? '<span class="sc2-mv ' + (mv > 0 ? "up" : "dn") + '">' + (mv > 0 ? "\u25B2" : "\u25BC") + Math.abs(mv) + "</span>" : "") +
         '<span class="sc-chip' + (r.h2h ? " h2h" : "") + '">' + (r.h2h ? "H2H \u00b7 10 Rumbles" : "Field \u00b7 1 Rumble") + "</span></div>" +
-        '<div class="sc2-tr"><div class="sc2-plot"><i class="sc2-band" style="left:' + pct(me.act) + ";width:calc(" + pct(me.proj) + " - " + pct(me.act) + ')"></i>' +
-        '<i class="sc2-b a" style="width:' + pct(t.act) + '"></i><i class="sc2-b p" style="left:' + pct(t.act) + ";width:calc(" + pct(Math.max(t.act, t.proj)) + " - " + pct(t.act) + ')"></i>' +
-        '<span class="sc2-v" style="left:' + pct(more) + '">' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + (t.proj > t.act + 0.004 ? " <em>\u2192 " + fl("sc2:" + t.rid + ":proj", t.proj.toFixed(2), { pop: "crq", cr: t.rid }) + "</em>" : "") + "</span></div>" +
+        '<div class="sc2-tr"><div class="sc2-plot"><i class="sc2-band" style="left:' + pct(me.act) + ";width:calc(" + pct(me.proj) + " - " + pct(me.act) + ')"></i>' + myLbl +
+        '<i class="sc2-b a" style="width:' + pct(t.act) + '"></i><i class="sc2-b p" style="left:' + pct(t.act) + ";width:calc(" + pct(Math.max(t.act, t.proj)) + " - " + pct(t.act) + ')"></i>' + theirLbl + "</div>" +
         '<div class="sc2-need" title="' + escapeHtml(r.text) + '">' + escapeHtml(r.text) + "</div></div>" +
         '<div class="sc2-lf">' + left + "</div>" +
         '<div class="sc2-res"><span class="' + (lead ? "ok" : trail ? "bad" : "even") + '">' + lbl + (r.over ? "" : " " + fl("sc2:" + t.rid + ":gap", Math.abs(r.gap).toFixed(2))) + "</span>" +
