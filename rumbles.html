@@ -11125,6 +11125,40 @@
     if (dow === 2 && pw.length) return { kind: "past", week: pw[0] };
     return fw.length ? { kind: "fut", week: fw[0] } : { kind: "live", week: live ? Number(live.week) : null };
   }
+  // Playoff weeks: Sleeper's week feed keeps regular-season-style placeholder pairings, so Matchups pairs teams by the playoff brackets instead.
+  // A team in no game that round (a first-round bye, or out) gets a card of its own.
+  function muBracketLoad() {
+    var b = state.muBr = state.muBr || {};
+    if (b.busy || b.done || ARCHIVE) return;
+    var lid = state.history && state.history.league_id; if (!lid) return;
+    b.busy = true;
+    Promise.all(["winners_bracket", "losers_bracket"].map(function (k) { return fetchJson(API_V1 + "/league/" + lid + "/" + k).catch(function () { return []; }); })).then(function (r) {
+      b.data = [].concat(Array.isArray(r[0]) ? r[0] : [], Array.isArray(r[1]) ? r[1] : []); b.w = Array.isArray(r[0]) ? r[0] : []; b.l = Array.isArray(r[1]) ? r[1] : [];
+      b.done = true; b.busy = false; if (state.rb.mu) renderRumblin();
+    });
+  }
+  function muApplyBracket(teams, week) {
+    if (!teams.length || week == null || ARCHIVE) return;
+    var meta = state.futureMeta; if (!meta) { muEnsureMeta(); return; }
+    var round = Number(week) - meta.lastRegWeek;   // lastRegWeek + 1 is round 1
+    if (round < 1) return;
+    muBracketLoad();
+    var b = state.muBr; if (!b || !b.done) return;
+    var opp = {}, any = false;
+    [b.w, b.l].forEach(function (br) {
+      var byM = {}; br.forEach(function (m) { byM[m.m] = m; });
+      var res = function (x) { if (x == null) return null; if (typeof x === "number") return x; if (x.w != null) return byM[x.w] ? res(byM[x.w].w) : null; if (x.l != null) return byM[x.l] ? res(byM[x.l].l) : null; return null; };
+      br.forEach(function (m) {
+        if (Number(m.r) !== round) return;
+        any = true;
+        var a = res(m.t1 != null ? m.t1 : m.t1_from), c = res(m.t2 != null ? m.t2 : m.t2_from);
+        if (a != null && c != null) { opp[a] = c; opp[c] = a; }
+      });
+    });
+    if (!any) return;
+    var inBr = {}; b.w.concat(b.l).forEach(function (m) { [m.t1, m.t2, m.t1_from, m.t2_from].forEach(function (x) { if (typeof x === "number") inBr[x] = true; }); });
+    teams.forEach(function (t) { t.opp = opp[t.rid] != null ? Number(opp[t.rid]) : null; t.poNoGame = t.opp == null ? (inBr[t.rid] ? "BYE" : "OUT") : null; });
+  }
   function muFutureTeams(week) {
     var f = state.future, c = f.weeks[week], from = muFutureWeeks()[0];
     if (!c || Date.now() - c.at > FUTURE_TTL_MS) {
@@ -11505,7 +11539,7 @@
     el.style.setProperty("--c", col);
     scAvatars();
     var bar = wp == null ? "" : '<div class="mu-wpw">' + muBarEnd(scBarHtml(L, R, wp, col, col), done, wp) + "</div>";
-    el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" + (kind === "live" && !done ? muLiveHtml(L, R, open) : "") +
+    el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">' + (R ? "VS" : L.poNoGame || "VS") + '</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" + (kind === "live" && !done ? muLiveHtml(L, R, open) : "") +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
     var toggle = function () {
@@ -11580,6 +11614,7 @@
     var grid = document.getElementById("rb-grid");
     var strip = document.getElementById("rb-strip");
     var empty = document.getElementById("rb-empty");
+    if (muS) muApplyBracket(teams, muS.week);
     rb.lastTeams = teams;
     document.getElementById("rumblin-view").classList.toggle("mu", !!rb.mu && !ARCHIVE);
     if (!teams.length) {
