@@ -11467,7 +11467,7 @@
     return html.replace(/left:[\d.]+%/, "left:" + pos + "%").replace(/data-to="[\d.]+"/, 'data-to="' + pos + '"').replace('class="sc-av"', 'class="sc-av mu-champ"');
   }
   // Live games: this matchup's started players and its latest scoring plays, like Rumblin''s Live Players and Score Feed.
-  function muLiveHtml(L, R) {
+  function muLiveHtml(L, R, open) {   // open: the card is expanded, which is when the score feed shows
     var sides = [L, R].filter(Boolean), cols = "", any = false;
     [L, R].forEach(function (t, i) {
       if (!t) { cols += "<div></div>"; return; }
@@ -11480,13 +11480,13 @@
     });
     var ids = {}; sides.forEach(function (t) { ids[t.rid] = t; });
     var items = (state.feed || []).filter(function (f) { return ids[f.rid]; }), now = Date.now();
-    if (!any && !items.length) return "";
+    if (!any && !(open && items.length)) return "";
     var feed = items.map(function (f) {
       var tm = new Date(f.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s*[AP]M$/i, "");
       return '<div class="mu-fr' + (now - f.ts < 4000 ? " new" : "") + '"><span class="mu-ft">' + escapeHtml(tm) + '</span><span class="mu-fp"><b>' + escapeHtml(f.n || "") + "</b> " + rbPlayHtml(f.p) + '</span><span class="mu-fm">' + escapeHtml(ids[f.rid].name) + '</span><span class="mu-fd ' + (f.d > 0 ? "gain" : "loss") + '">' + (f.d > 0 ? "+" : "−") + Math.abs(f.d).toFixed(2) + "</span></div>";
     }).join("");
-    return '<div class="mu-live"><div class="mu-lh">Live players</div><div class="mu-lgrid">' + cols + "</div>" +
-      '<div class="mu-lh">Score feed' + (items.length > 5 ? "<small>latest 5 of " + items.length + " \u00b7 scroll for more</small>" : "") + "</div>" + (feed ? '<div class="mu-fscroll" data-k="' + L.rid + '">' + feed + "</div>" : '<div class="mu-lnone">No scoring yet. New points show up within 30 seconds of a play.</div>') + "</div>";
+    return '<div class="mu-live"><div class="mu-lh">Live players</div><div class="mu-lgrid">' + cols + "</div>" + (!open ? "" :
+      '<div class="mu-lh">Score feed' + (items.length > 5 ? "<small>latest 5 of " + items.length + " \u00b7 scroll for more</small>" : "") + "</div>" + (feed ? '<div class="mu-fscroll" data-k="' + L.rid + '">' + feed + "</div>" : '<div class="mu-lnone">No scoring yet. New points show up within 30 seconds of a play.</div>')) + "</div>";
   }
   function muCardEl(L, R, kind, week, open) {
     var el = document.createElement("div"), col = rbColor(L.rid), wp = muWinPct(L, R, kind), done = kind === "past" || (kind === "live" && state.live && state.live.weekFinal);
@@ -11495,7 +11495,7 @@
     el.style.setProperty("--c", col);
     scAvatars();
     var bar = wp == null ? "" : '<div class="mu-wpw">' + muBarEnd(scBarHtml(L, R, wp, col, col), done, wp) + "</div>";
-    el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" + (kind === "live" && !done ? muLiveHtml(L, R) : "") +
+    el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">VS</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" + (kind === "live" && !done ? muLiveHtml(L, R, open) : "") +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
     var toggle = function () {
