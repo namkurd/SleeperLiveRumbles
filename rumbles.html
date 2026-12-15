@@ -2192,7 +2192,7 @@
   if (XLID) {
     facts = [GENERIC[0], GENERIC[2], GENERIC[3]];
     try { var xc = JSON.parse(localStorage.getItem("dtfl.facts." + XLID) || "null"); if (xc && xc.length) facts = mix(xc.map(function (x) { return { k: "x", t: x.n + " " + x.t }; })).concat(GENERIC.slice(0, 1)); } catch (e) {}
-    loadScr("/shell/league-players.js?v=3").then(function () { return loadScr("/shell/league-loading.js?v=1"); }).then(function () {
+    loadScr("/shell/league-players.js?v=3").then(function () { return loadScr("/shell/league-loading.js?v=2"); }).then(function () {
       if (window.DTFLoading) return DTFLoading.facts().then(function (l) { if (l.length && !done) apply(l.map(function (t) { return { k: "x", t: t }; })); });
     });
   } else
