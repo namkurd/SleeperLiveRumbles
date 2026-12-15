@@ -7724,7 +7724,7 @@
       var cols = rbPairCols(r.a, r.b), pm = r.pm, last = pm.model.at(pm.model.end), cA = wpResolve(cols.mine), cB = wpResolve(cols.theirs);
       var verdict = pm.done ? (last.my > last.th + 0.004 ? r.a.name + " won" : last.th > last.my + 0.004 ? r.b.name + " won" : "Tied") : "Live";
       var why = odds[r.a.rid] != null ? escapeHtml(r.a.name) + " " + poFmtPct(odds[r.a.rid]) + " \u00b7 " + escapeHtml(r.b.name) + " " + poFmtPct(odds[r.b.rid]) + " to make the playoffs" : "";
-      return '<section class="sc-blk best h2h po-sb"><div class="sc-bh"><div><b style="color:' + cA + '">' + escapeHtml(r.a.name) + '</b> <span class="sc-vs">vs.</span> <b style="color:' + cB + '">' + escapeHtml(r.b.name) + '</b> <span class="sc-chip h2h">H2H \u00b7 10 Rumbles</span>' +
+      return '<section class="sc-blk best h2h po-sb"><div class="sc-bh"><div><b style="color:' + cA + '">' + escapeHtml(r.a.name) + '</b> <span class="sc-vs">vs.</span> <b style="color:' + cB + '">' + escapeHtml(r.b.name) + '</b> <span class="sc-chip h2h">H2H</span>' +
         '<div class="sc-hl">' + last.my.toFixed(2) + " \u2013 " + last.th.toFixed(2) + '</div><div class="sc-why">' + why + "</div></div>" +
         '<div class="sc-gap even"><span>Margin</span><b>' + r.it.margin.toFixed(2) + '</b><em class="sc-wp even">' + escapeHtml(verdict) + "</em></div></div>" + rbBestNeedHtml(r, live && !pm.done, cols, pm) + "</section>";
     }).join("") + "</div>";
@@ -9073,7 +9073,7 @@
         : '<span class="sc2-tl c a" style="left:' + pct(t.act) + '"><small>ACT \u00b7 NONE LEFT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + "</span>";
       return '<div class="sc2-row' + (r.settled ? " sc-done" : "") + (r.h2h ? " h2h" : "") + '" data-rid="' + t.rid + '" style="--c:' + c + '">' +
         '<div class="sc2-nm"><b style="color:' + c + '">' + escapeHtml(t.name) + "</b>" + (mv ? '<span class="sc2-mv ' + (mv > 0 ? "up" : "dn") + '">' + (mv > 0 ? "\u25B2" : "\u25BC") + Math.abs(mv) + "</span>" : "") +
-        '<span class="sc-chip' + (r.h2h ? " h2h" : "") + '">' + (r.h2h ? "H2H \u00b7 10 Rumbles" : "Field \u00b7 1 Rumble") + "</span></div>" +
+        '<span class="sc-chip' + (r.h2h ? " h2h" : "") + '">' + (r.h2h ? "H2H" : "Vs. Field") + "</span></div>" +
         '<div class="sc2-tr"><div class="sc2-plot"><i class="sc2-band" style="left:' + pct(me.act) + ";width:calc(" + pct(me.proj) + " - " + pct(me.act) + ')"></i>' + myLbl +
         '<i class="sc2-b a" style="width:' + pct(t.act) + '"></i><i class="sc2-b p" style="left:' + pct(t.act) + ";width:calc(" + pct(Math.max(t.act, t.proj)) + " - " + pct(t.act) + ')"></i>' + theirLbl + "</div>" +
         '<div class="sc2-need" title="' + escapeHtml(r.text) + '">' + escapeHtml(r.text) + "</div></div>" +
@@ -9222,7 +9222,7 @@
         wp = Math.max(1, Math.min(99, wp));
         var wpTxt = over ? (gap > 0.004 ? "Won" : gap < -0.004 ? "Lost" : "Tied") : lockedUp ? "Clinched" : lockedOut ? "Out of reach" : wp + "% to win";
         if (over) wp = gap > 0.004 ? 100 : gap < -0.004 ? 0 : 50;
-        blocks.push('<section class="sc-blk' + (settled ? " sc-done" : "") + (h2h ? " h2h" : "") + '"' + (decided ? ' data-decided="1"' : "") + '><div class="sc-bh"><div><span class="sc-vs">vs.</span> <b style="color:' + col + '">' + escapeHtml(t.name) + '</b> <span class="sc-chip' + (h2h ? " h2h" : "") + '">' + (h2h ? "H2H · 10 Rumbles" : "Field · 1 Rumble") + '</span>' +
+        blocks.push('<section class="sc-blk' + (settled ? " sc-done" : "") + (h2h ? " h2h" : "") + '"' + (decided ? ' data-decided="1"' : "") + '><div class="sc-bh"><div><span class="sc-vs">vs.</span> <b style="color:' + col + '">' + escapeHtml(t.name) + '</b> <span class="sc-chip' + (h2h ? " h2h" : "") + '">' + (h2h ? "H2H" : "Vs. Field") + '</span>' +
           '<div class="sc-hl" title="' + escapeHtml(text) + '">' + escapeHtml(text) + "</div></div>" +
           '<div class="sc-gap ' + cls + '"><span>' + label + "</span><b>" + fl("sc:" + me.rid + ":" + t.rid + ":gap", gap === 0 ? "0.00" : Math.abs(gap).toFixed(2)) + '</b><em class="sc-wp ' + (wp >= 55 ? "ok" : wp <= 45 ? "bad" : "even") + '" title="Rough chance you win this Rumble, from the gap and what the remaining players are projected to add">' + wpTxt + "</em></div></div>" +
           mini.html +
@@ -9399,7 +9399,7 @@
       var cols = rbPairCols(r.a, r.b), mini = wpMiniHtml(win, r.a, r.b, cols), pm = r.pm, last = pm.model.at(pm.model.end);
       var cA = wpResolve(cols.mine), cB = wpResolve(cols.theirs);
       var verdict = pm.done ? (last.my > last.th + 0.004 ? r.a.name + " won" : last.th > last.my + 0.004 ? r.b.name + " won" : "Tied") : "Live";
-      return '<section class="sc-blk best' + (r.h2h ? " h2h" : "") + '" data-best="' + win.week + "." + r.a.rid + "." + r.b.rid + '" data-it="' + r.it.score.toFixed(4) + '" data-flips="' + r.it.flips + '" data-margin="' + r.it.margin.toFixed(2) + '" data-h2h="' + (r.h2h ? 1 : 0) + '"><div class="sc-bh"><div><span class="sc-rk">#' + (i + 1) + '</span><b style="color:' + cA + '">' + escapeHtml(r.a.name) + '</b> <span class="sc-vs">vs.</span> <b style="color:' + cB + '">' + escapeHtml(r.b.name) + '</b> <span class="sc-chip' + (r.h2h ? " h2h" : "") + '">' + (r.h2h ? "H2H · 10 Rumbles" : "Field · 1 Rumble") + "</span>" +
+      return '<section class="sc-blk best' + (r.h2h ? " h2h" : "") + '" data-best="' + win.week + "." + r.a.rid + "." + r.b.rid + '" data-it="' + r.it.score.toFixed(4) + '" data-flips="' + r.it.flips + '" data-margin="' + r.it.margin.toFixed(2) + '" data-h2h="' + (r.h2h ? 1 : 0) + '"><div class="sc-bh"><div><span class="sc-rk">#' + (i + 1) + '</span><b style="color:' + cA + '">' + escapeHtml(r.a.name) + '</b> <span class="sc-vs">vs.</span> <b style="color:' + cB + '">' + escapeHtml(r.b.name) + '</b> <span class="sc-chip' + (r.h2h ? " h2h" : "") + '">' + (r.h2h ? "H2H" : "Vs. Field") + "</span>" +
         '<div class="sc-hl">' + last.my.toFixed(2) + " \u2013 " + last.th.toFixed(2) + '</div><div class="sc-why">' + escapeHtml(r.it.why.join(" \u00b7 ")) + "</div></div>" +
         '<div class="sc-gap even"><span>Margin</span><b>' + r.it.margin.toFixed(2) + '</b><em class="sc-wp even">' + escapeHtml(verdict) + "</em></div></div>" + mini.html + rbBestNeedHtml(r, live && !pm.done, cols, pm) + "</section>";
     }).join("");
