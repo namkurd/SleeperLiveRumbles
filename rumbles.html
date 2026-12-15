@@ -2121,12 +2121,15 @@
 <style>
   #rc-splash { position: fixed; inset: 0; z-index: 2147483200; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 14%, var(--bg)), var(--bg) 60%); color: var(--text); opacity: 1; transition: opacity .28s ease; }
   #rc-splash[hidden] { display: none; } #rc-splash.rcs-out { opacity: 0; pointer-events: none; }
-  .rcs-in { width: min(420px, 100%); text-align: center; }
+  .rcs-in { width: min(680px, 100%); text-align: center; }
   .rcs-ring { width: 46px; height: 46px; margin: 0 auto 16px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--accent) 22%, transparent); border-top-color: var(--accent); animation: rcs-spin .9s linear infinite; }
   .rcs-t { font-size: 1.5rem; font-weight: 800; letter-spacing: .01em; } .rcs-s { margin-top: 4px; color: var(--text-dim); font-size: .95rem; }
-  .rcs-card { margin-top: 26px; min-height: 104px; padding: 14px 16px; border: 1px solid var(--panel-border); border-radius: 14px; background: var(--panel); text-align: left; }
-  .rcs-k { font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
-  .rcs-f { font-size: 1rem; line-height: 1.4; transition: opacity .3s ease, transform .3s ease; } .rcs-f.rcs-sw { opacity: 0; transform: translateY(6px); }
+  .rcs-card { margin-top: 28px; min-height: 120px; padding: 18px 24px 20px; border: 1px solid var(--panel-border); border-radius: 16px; background: var(--panel); text-align: left; }
+  .rcs-k { font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .rcs-f { font-size: 1.15rem; line-height: 1.55; text-wrap: pretty; overflow-wrap: break-word; transition: opacity .3s ease, transform .3s ease; } .rcs-f.rcs-sw { opacity: 0; transform: translateY(6px); }
+  .rcs-n { font-size: 1.5rem; font-weight: 800; color: var(--accent); } .rcs-d { color: var(--text-dim); font-size: .95em; white-space: nowrap; }
+  .rcs-h { display: block; font-size: .78rem; font-weight: 700; letter-spacing: .04em; color: var(--text-dim); margin-bottom: 4px; }
+  @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
 <script>
@@ -2154,6 +2157,8 @@
     "Your Rumbles count everyone in the league, not just your opponent: a loss can still earn Rumbles.",
     "Matchups here use the league's own scoring settings, so every stat line shows only what scores."
   ];
+  // the losing-streak facts come up in about one load in four (they used to lead every rotation)
+  var RARE = /losing streak|straight losses/i, keepRare = Math.random() < 0.25;
   var facts = GENERIC.slice();
   try { var c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && c.f && c.f.length) facts = mix(strings(c.f)).concat(GENERIC.slice(0, 1)); } catch (e) {}
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
@@ -2170,7 +2175,7 @@
     }
     return out.concat(ben);
   }
-  function strings(a) { return a.map(function (x) { return typeof x === "string" ? { k: "x", t: x } : x; }); }
+  function strings(a) { a = a.filter(function (x) { return keepRare || !RARE.test(typeof x === "string" ? x : x.t); }); return a.map(function (x) { return typeof x === "string" ? { k: "x", t: x } : x; }); }
   function apply(list) { var m = mix(strings(list)); if (m.length) { facts = m.concat(GENERIC.slice(0, 1)); i = 0; } }
   fetch("/data/facts.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d || !d.facts || !d.facts.length) return;
@@ -2178,11 +2183,16 @@
     if (!done) apply(d.facts);
   }).catch(function () {});
   var i = 0, started = false, timer = 0;
+  // "Record book: Losing Streak \u2014 13, held by Ryan (...)" reads better as a small heading over the sentence
+  function paint(t) {
+    var m = /^Record book: (.+?) \u2014 (.+)$/.exec(t), e = function (x) { return String(x).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); };
+    if (m) fe.innerHTML = '<span class="rcs-h">Record book \u00B7 ' + e(m[1]) + '</span>' + (function (r) { var h = /^(.+?), held by (.+?) \((.+?)\)\.?$/.exec(r); return h ? '<b class="rcs-n">' + e(h[1]) + '</b> \u2014 held by ' + e(h[2]) + ' <span class="rcs-d">' + e(h[3]) + '</span>' : e(r); })(m[2]); else fe.textContent = t;
+  }
   function show() {
     started = true; fe.classList.add("rcs-sw");
-    setTimeout(function () { fe.textContent = facts[i++ % facts.length]; fe.classList.remove("rcs-sw"); }, i === 0 ? 0 : 280);
+    setTimeout(function () { paint(facts[i++ % facts.length]); fe.classList.remove("rcs-sw"); }, i === 0 ? 0 : 280);
   }
-  el.hidden = false; fe.textContent = facts[i++ % facts.length]; started = true;
+  el.hidden = false; paint(facts[i++ % facts.length]); started = true;
   timer = setInterval(show, 3200);
   function finish() {
     if (done) return; done = true; clearInterval(timer);
