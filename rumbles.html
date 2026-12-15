@@ -1763,7 +1763,8 @@
   .sc2-tl { top: 40px; font-size: 0.8rem; font-weight: 800; } .sc2-tl small { display: block; font-size: 0.5rem; letter-spacing: 0.08em; font-weight: 700; color: var(--text-dim); margin-bottom: 2px; }
   .sc2-tl.p { color: var(--text-dim); } .sc2-ml.e, .sc2-tl.e { transform: translateX(-100%); padding-right: 5px; text-align: right; } .sc2-ml.s, .sc2-tl.s { padding-left: 5px; } .sc2-ml.c, .sc2-tl.c { transform: translateX(-50%); text-align: center; }
   .sc2-need { font-size: 0.72rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-  .sc2-lf .sc-p { border-top: 0; padding: 2px 0; }
+  .sc2-lf .sc-p, .sc2-yp .sc-p { border-top: 0; padding: 2px 0; }
+  .sc-ap { grid-area: a; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; } .sc-ap .sc-a { grid-area: auto; } .sc-pj { font-size: 0.58rem; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .sc2-res > span { display: block; font-size: 0.72rem; font-weight: 800; } .sc2-res b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
   .sc2-res .ok, .sc2-res b.ok { color: var(--good); } .sc2-res .bad, .sc2-res b.bad { color: var(--bad); }
   .sc2-axis { display: grid; grid-template-columns: 150px minmax(0, 1fr) 200px 96px; gap: 14px; } .sc2-ticks { grid-column: 2; position: relative; height: 1em; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; } .sc2-ticks span { position: absolute; transform: translateX(-50%); }
@@ -9027,7 +9028,8 @@
     if (st === "in_progress" && rbQues(p)) return '<span class="rb-tag rb-tag-s rb-tag-nq" title="Questionable: listed during his game. Clears when he scores.">QUES</span>';
     return "";
   }
-  function rbScenPlayerRows(list) {
+  // withProj (Compact): his projection sits under his points, and his points flap and pop when they change.
+  function rbScenPlayerRows(list, withProj, kp, noPop) {
     return list.map(function (p) {
       var st = p.game_status, meta;
       if (st === "in_progress") meta = (p.game_minutes_left != null ? p.game_minutes_left + "m" : "") + (p.game_score ? (p.game_minutes_left != null ? " · " : "") + p.game_score : "");
@@ -9036,7 +9038,9 @@
       var a = num(p.actual), pre = st === "pre_game";
       var badge = p.replacement ? '<span class="pos-badge pos-QB rb-plus" title="QB injury backup">' + RB_MED_CROSS + "</span>" : posBadgeHtml(p.position);
       return '<div class="sc-p">' + badge + '<span class="sc-nw"><span class="sc-n" title="' + escapeHtml(p.name) + '"' + newsAttrs(p) + '>' + nameSpans(p.short_name || p.name, p.name) + "</span>" + rbInjTagS(p, st) + (st === "in_progress" ? fieldIcon(p.field) : "") + "</span>" +
-        '<span class="sc-g">' + escapeHtml(meta || "") + '</span><span class="sc-a ' + (pre ? "" : a > 0 ? "gain" : a < 0 ? "loss" : "") + '">' + (pre ? "–" : a.toFixed(2)) + "</span></div>";
+        '<span class="sc-g">' + escapeHtml(meta || "") + "</span>" + (withProj ?
+          '<span class="sc-ap"><span class="sc-a ' + (pre ? "" : a > 0 ? "gain" : a < 0 ? "loss" : "") + '">' + (pre ? "\u2013" : fl("sc2p:" + kp + ":" + (p.player_id || p.name), a.toFixed(2), noPop ? null : { pop: "act" })) + '</span><small class="sc-pj">proj ' + num(p.proj).toFixed(2) + "</small></span>" :
+          '<span class="sc-a ' + (pre ? "" : a > 0 ? "gain" : a < 0 ? "loss" : "") + '">' + (pre ? "\u2013" : a.toFixed(2)) + "</span>") + "</div>";
     }).join("");
   }
   function rbScenSideHtml(t, list, win) {
@@ -9057,17 +9061,17 @@
     for (k = lo; k <= hi + 0.001; k += step) ticks += '<span style="left:' + ((k - lo) / span * 100).toFixed(2) + '%">' + k + "</span>";
     var mc = rbColor(me.rid), nL = mine.length, nR = rows.length;
     var head = '<div class="sc2-you" style="--c:' + mc + '"><div class="sc2-yn"><b>' + escapeHtml(me.name) + "</b><small>" + (nL ? nL + (nL === 1 ? " player" : " players") + " left, counted in " : "Nobody left in ") + nR + (nR === 1 ? " Rumble" : " Rumbles") + "</small></div>" +
-      '<div class="sc2-yp">' + (nL ? rbScenPlayerRows(mine) : '<span class="sc2-none">Nobody left to play</span>') + "</div>" +
+      '<div class="sc2-yp">' + (nL ? rbScenPlayerRows(mine, true, "me") : '<span class="sc2-none">Nobody left to play</span>') + "</div>" +
       '<div class="sc2-yt"><div><small>ACT</small><b>' + fl("sc2:me:act", me.act.toFixed(2), { pop: "act", cr: me.rid }) + '</b></div><div><small>PROJ</small><b class="pj">' + fl("sc2:me:proj", me.proj.toFixed(2), { pop: "crq", cr: me.rid }) + "</b></div></div></div>";
     var hd = '<div class="sc2-hd"><span>Rumble</span><span>Points so far <i class="sc2-k a"></i> + projected <i class="sc2-k p"></i><em>Your range: ' + me.act.toFixed(2) + " \u2192 " + me.proj.toFixed(2) + '</em></span><span>Still to play</span><span class="r">You win</span></div>';
     var body = rows.map(function (r) {
       var t = r.t, c = r.col, mv = rbScenMoves[r.key] && Date.now() - rbScenMoves[r.key].at < 120000 ? rbScenMoves[r.key].d : 0;
       var lead = r.gap > 0.004, trail = r.gap < -0.004;
       var lbl = r.over ? (lead ? "WON" : trail ? "LOST" : "TIED") : lead ? "LEAD" : trail ? "TRAIL" : "TIED";
-      var left = r.settled ? '<span class="sc2-none">' + (r.over ? "Final" : r.lockedUp ? "Clinched" : "Out of reach") + "</span>" : r.theirs.length ? rbScenPlayerRows(r.theirs) : '<span class="sc2-none">Nobody left</span>';
+      var left = r.settled ? '<span class="sc2-none">' + (r.over ? "Final" : r.lockedUp ? "Clinched" : "Out of reach") + "</span>" : r.theirs.length ? rbScenPlayerRows(r.theirs, true, t.rid) : '<span class="sc2-none">Nobody left</span>';
       var hatch = t.proj > t.act + 0.004, mwide = me.proj > me.act + 0.004;
       // Your range above the bar, at the gold marks (spread outward from the band); theirs below it, at the start and end of the hatch.
-      var myLbl = mwide ? '<span class="sc2-ml e" style="left:' + pct(me.act) + '">' + me.act.toFixed(2) + '</span><span class="sc2-ml s" style="left:' + pct(me.proj) + '">' + me.proj.toFixed(2) + "</span>" : '<span class="sc2-ml c" style="left:' + pct((me.act + me.proj) / 2) + '">' + me.act.toFixed(2) + (me.proj > me.act + 0.004 ? " \u2192 " + me.proj.toFixed(2) : "") + "</span>";
+      var myLbl = mwide ? '<span class="sc2-ml e" style="left:' + pct(me.act) + '">' + fl("sc2:" + t.rid + ":ma", me.act.toFixed(2)) + '</span><span class="sc2-ml s" style="left:' + pct(me.proj) + '">' + fl("sc2:" + t.rid + ":mp", me.proj.toFixed(2)) + "</span>" : '<span class="sc2-ml c" style="left:' + pct((me.act + me.proj) / 2) + '">' + fl("sc2:" + t.rid + ":ma", me.act.toFixed(2)) + "</span>";
       var theirLbl = hatch ? '<span class="sc2-tl e a" style="left:' + pct(t.act) + '"><small>ACT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + "</span>" +
         '<span class="sc2-tl s p" style="left:' + pct(t.proj) + '"><small>PROJ</small>' + fl("sc2:" + t.rid + ":proj", t.proj.toFixed(2), { pop: "crq", cr: t.rid }) + "</span>"
         : '<span class="sc2-tl c a" style="left:' + pct(t.act) + '"><small>ACT \u00b7 NONE LEFT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + "</span>";
