@@ -11592,7 +11592,10 @@
     var meT = rb.me != null ? by[rb.me] : null;
     pairs.sort(function (a, b) {
       var am = meT && (a[0] === meT || a[1] === meT) ? 0 : 1, bm = meT && (b[0] === meT || b[1] === meT) ? 0 : 1;
-      return am - bm;
+      if (am !== bm) return am - bm;
+      // yours first, then the rest by the two teams' combined wins (the best-record matchups on top)
+      var cw = function (p) { return p.reduce(function (n, t) { return n + (Number(t.seasonW) || 0); }, 0); }, cr = function (p) { return p.reduce(function (n, t) { return n + (Number(t.seasonRumbles) || 0); }, 0); };
+      return cw(b) - cw(a) || cr(b) - cr(a);
     });
     var ms = muSel();
     pairs.forEach(function (pr) {
