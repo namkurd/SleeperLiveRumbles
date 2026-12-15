@@ -2095,7 +2095,7 @@
   .week-select:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
   /* A head-to-head Rumble (worth 9) glows in the accent; a Field one stays plain. No extra room: it is the block's own edge. */
   .scen-mode-row { display: flex; justify-content: flex-end; gap: 8px; margin: -2px 0 10px; } .toggle-group.scen-size[hidden] { display: none; }
-  .scen-mode-row[hidden] { display: none; }
+  .scen-mode-row[hidden] { display: none; } #rb-density[hidden] { display: none; }
   /* Phones with the hub nav (it carries the Actual / Projected / Rumblin' / Scenarios tabs): no row is left mostly empty.
      The week picker shares the title row; in Scenarios it moves into the Mine / Best row instead (see placeWeekPicker). */
   @media (max-width: 640px) {
@@ -9094,7 +9094,7 @@
         '<span class="sc2-tl s p" style="left:' + pct(t.proj) + '"><small>PROJ</small>' + fl("sc2:" + t.rid + ":proj", t.proj.toFixed(2), { pop: "crq", cr: t.rid }) + "</span>"
         : '<span class="sc2-tl c a" style="left:' + pct(t.act) + '"><small>ACT \u00b7 NONE LEFT</small>' + fl("sc2:" + t.rid + ":act", t.act.toFixed(2), { pop: "act", cr: t.rid }) + "</span>";
       return '<div class="sc2-row' + (r.settled ? " sc-done" : "") + (r.h2h ? " h2h" : "") + '" data-rid="' + t.rid + '" style="--c:' + c + '">' +
-        '<div class="sc2-nm"><b' + (r.h2h ? ' class="h2hn"' : "") + ' style="color:' + c + '">' + escapeHtml(t.name) + "</b>" + (mv ? '<span class="sc2-mv ' + (mv > 0 ? "up" : "dn") + '">' + (mv > 0 ? "\u25B2" : "\u25BC") + Math.abs(mv) + "</span>" : "") +
+        '<div class="sc2-nm"><b' + (r.h2h ? ' class="h2hn"' : "") + ' style="color:' + c + '">' + escapeHtml(t.name) + "</b>" + 
         rbScenPr(t) + "</div>" +
         '<div class="sc2-tr"><i class="sc2-band" style="left:' + pct(me.act) + ";width:calc(" + pct(me.proj) + " - " + pct(me.act) + ')"></i><div class="sc2-plot">' +
         '<i class="sc2-b a" style="width:' + pct(t.act) + '"></i><i class="sc2-b p" style="left:' + pct(t.act) + ";width:calc(" + pct(Math.max(t.act, t.proj)) + " - " + pct(t.act) + ')"></i>' + theirLbl + "</div>" +
@@ -9379,6 +9379,8 @@
     document.getElementById("sm-po").classList.toggle("active", po);
     // Full / Compact is for your own Scenarios (Mine); Best and Playoff keep their own layout.
     document.getElementById("scen-size").hidden = !!best;
+    // the card-size buttons (Full / Compact / Totals) do nothing in Scenarios, which has its own Full / Compact above
+    document.getElementById("rb-density").hidden = state.rb.sub === "scenarios";
     document.getElementById("ss-full").classList.toggle("active", !state.rb.scenCompact);
     document.getElementById("ss-compact").classList.toggle("active", !!state.rb.scenCompact);
   }
