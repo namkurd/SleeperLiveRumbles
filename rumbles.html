@@ -1764,7 +1764,7 @@
   .sc2-tl.p { color: var(--text-dim); } .sc2-ml.e, .sc2-tl.e { transform: translateX(-100%); padding-right: 5px; text-align: right; } .sc2-ml.s, .sc2-tl.s { padding-left: 5px; } .sc2-ml.c, .sc2-tl.c { transform: translateX(-50%); text-align: center; }
   .sc2-need { font-size: 0.72rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .sc2-lf .sc-p, .sc2-yp .sc-p { border-top: 0; padding: 2px 0; }
-  .sc-ap { grid-area: a; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; } .sc-ap .sc-a { grid-area: auto; } .sc-pj { font-size: 0.58rem; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sc-ap { grid-area: a; display: flex; justify-content: flex-end; gap: 14px; line-height: 1.1; } .sc-apc { display: flex; flex-direction: column; align-items: flex-end; min-width: 38px; } .sc-apc small { font-size: 0.5rem; letter-spacing: 0.08em; font-weight: 700; color: var(--text-dim); margin-bottom: 2px; } .sc-ap .sc-a { grid-area: auto; font-size: 0.85rem; font-weight: 800; } .sc-ap .sc-pj { font-size: 0.85rem; font-weight: 800; color: var(--text-dim); margin: 0; font-variant-numeric: tabular-nums; } .sc-ap .sc-a { grid-area: auto; } .sc-pj { font-size: 0.58rem; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .sc2-res > span { display: block; font-size: 0.72rem; font-weight: 800; } .sc2-res b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
   .sc2-res .ok, .sc2-res b.ok { color: var(--good); } .sc2-res .bad, .sc2-res b.bad { color: var(--bad); }
   .sc2-axis { display: grid; grid-template-columns: 150px minmax(0, 1fr) 200px 96px; gap: 14px; } .sc2-ticks { grid-column: 2; position: relative; height: 1em; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; } .sc2-ticks span { position: absolute; transform: translateX(-50%); }
@@ -9039,7 +9039,7 @@
       var badge = p.replacement ? '<span class="pos-badge pos-QB rb-plus" title="QB injury backup">' + RB_MED_CROSS + "</span>" : posBadgeHtml(p.position);
       return '<div class="sc-p">' + badge + '<span class="sc-nw"><span class="sc-n" title="' + escapeHtml(p.name) + '"' + newsAttrs(p) + '>' + nameSpans(p.short_name || p.name, p.name) + "</span>" + rbInjTagS(p, st) + (st === "in_progress" ? fieldIcon(p.field) : "") + "</span>" +
         '<span class="sc-g">' + escapeHtml(meta || "") + "</span>" + (withProj ?
-          '<span class="sc-ap"><span class="sc-a ' + (pre ? "" : a > 0 ? "gain" : a < 0 ? "loss" : "") + '">' + (pre ? "\u2013" : fl("sc2p:" + kp + ":" + (p.player_id || p.name), a.toFixed(2), noPop ? null : { pop: "act" })) + '</span><small class="sc-pj">proj ' + num(p.proj).toFixed(2) + "</small></span>" :
+          '<span class="sc-ap"><span class="sc-apc"><small>ACT</small><span class="sc-a ' + (pre ? "" : a > 0 ? "gain" : a < 0 ? "loss" : "") + '">' + (pre ? "\u2013" : fl("sc2p:" + kp + ":" + (p.player_id || p.name), a.toFixed(2), noPop ? null : { pop: "act" })) + '</span></span><span class="sc-apc p"><small>PROJ</small><span class="sc-pj">' + num(p.proj).toFixed(2) + "</span></span></span>" :
           '<span class="sc-a ' + (pre ? "" : a > 0 ? "gain" : a < 0 ? "loss" : "") + '">' + (pre ? "\u2013" : a.toFixed(2)) + "</span>") + "</div>";
     }).join("");
   }
