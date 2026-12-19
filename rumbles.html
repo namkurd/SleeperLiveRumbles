@@ -9521,7 +9521,7 @@
       (Array.isArray(r[0]) ? r[0] : []).forEach(function (u) { byUser[u.user_id] = u; });
       (Array.isArray(r[1]) ? r[1] : []).forEach(function (ro) {
         var u = byUser[ro.owner_id];
-        var a = u && ((u.avatar ? "https://sleepercdn.com/avatars/thumbs/" + u.avatar : null) || (u.metadata && u.metadata.avatar));
+        var a = u && ((u.metadata && u.metadata.avatar) || (u.avatar ? "https://sleepercdn.com/avatars/thumbs/" + u.avatar : null));
         // an uploaded logo can be half a megabyte: use the Hub's small copy of it when there is one
         var hm = a && /sleepercdn\.com\/uploads\/([0-9a-f]+)$/.exec(a);
         if (hm && Array.isArray(r[2]) && r[2].indexOf(hm[1]) >= 0) a = "/data/avatars/" + hm[1] + ".webp";
