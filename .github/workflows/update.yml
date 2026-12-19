@@ -70,7 +70,7 @@ jobs:
         continue-on-error: true
 
       - name: Run build_wp_clips.py (short official highlights for each week's biggest plays, from the NFL's YouTube channel)
-        run: python build_wp_clips.py ${{ inputs.force_clips && '--force' || '' }}
+        run: python -u build_wp_clips.py ${{ inputs.force_clips && '--force' || '' }}   # -u: the log streams, so a run cut off by the timeout still shows how far it got
         timeout-minutes: 75
         continue-on-error: true
         env:

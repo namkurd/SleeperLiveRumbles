@@ -1020,6 +1020,22 @@ def season_jobs(root: str = HERE) -> list[dict]:
     return jobs
 
 
+BACKLOG_PER_RUN = 4   # weeks of the backlog searched per run, beside the recent ones: ~100 weeks in one run outlast the job's 75 minutes
+
+
+def pick_weeks(cands: list[dict], force: bool = False, per_run: int = BACKLOG_PER_RUN) -> list:
+    """The weeks a run works on: the current season's recent weeks always; every week with --force; otherwise at most `per_run` of the
+    weeks not done yet (the current season's first, then the newest archived seasons), so that a change that makes every week due again
+    (new matching rules, new channels, a wider search) is caught up over several runs instead of timing out in one."""
+    if force:
+        return [c["item"] for c in cands]
+    work = [c["item"] for c in cands if c["fresh"]]
+    backlog = [c["item"] for c in cands if not c["fresh"] and not c["done"]]
+    if len(backlog) > per_run:
+        print(f"[info] backlog: {len(backlog)} week(s) not searched yet; {per_run} this run, the rest on later runs")
+    return work + backlog[:per_run]
+
+
 def run(root: str = HERE, force: bool = False) -> None:
     key = os.environ.get("YOUTUBE_API_KEY")
     if not key:
@@ -1028,7 +1044,7 @@ def run(root: str = HERE, force: bool = False) -> None:
     now_ms = datetime.now(timezone.utc).timestamp() * 1000
     chans = resolve_channels(key, os.path.join(root, "wp_clips", "channels.json"), os.path.join(root, "clip_channels.json"))
     sig = hashlib.md5(",".join(sorted(c["playlist"] for c in chans)).encode()).hexdigest()[:8]
-    work = []   # (dir, week, doc, names)
+    cands = []   # every week with a timeline, the current season first, then each archived season newest first
     for job in season_jobs(root):
         d = job["dir"]
         tl_dir, out_dir = os.path.join(d, "wp_timeline"), os.path.join(d, "wp_clips")
@@ -1038,7 +1054,7 @@ def run(root: str = HERE, force: bool = False) -> None:
             names = json.load(open(os.path.join(d, "epa_weekly.json"))).get("names") or {}
         except Exception:  # noqa: BLE001
             names = {}
-        for f in sorted(os.listdir(tl_dir)):
+        for f in sorted(os.listdir(tl_dir), key=lambda f: -int(f[5:-5]) if re.fullmatch(r"week_\d+\.json", f) else 0):   # newest week first (the backlog takes them in this order)
             if not (f.startswith("week_") and f.endswith(".json")):
                 continue
             w = int(f[5:-5])
@@ -1050,10 +1066,10 @@ def run(root: str = HERE, force: bool = False) -> None:
                 done_before = old.get("chs") == sig and old.get("mv") == MATCHER and old.get("sv") == STACKED_VER and old.get("sv2") == SCRAPE_VER and old.get("sdone") and old.get("sp") == SP and old.get("rc") and old.get("sq") == SQ_VER
             except Exception:  # noqa: BLE001
                 done_before = False
-            # the current season: weeks of the last three weeks, every night. An archived season: once.
-            # (a week of the current season is also redone once whenever the matching rules or the channels change)
-            if (job["recent"] and (now_ms - doc["t0"] < 21 * 86400 * 1000 or not done_before)) or (not job["recent"] and (force or not done_before)) or (job["recent"] and force):
-                work.append((d, w, doc, names))
+            # the current season's last three weeks, every night; any other week that is not done yet (an archived one, or one whose
+            # search changed) waits in the backlog, which pick_weeks spreads over the runs
+            cands.append({"item": (d, w, doc, names), "fresh": job["recent"] and now_ms - doc["t0"] < 21 * 86400 * 1000, "done": done_before})
+    work = pick_weeks(cands, force)
     if not work:
         print("[info] no week needs clips")
         return

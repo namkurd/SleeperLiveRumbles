@@ -479,6 +479,14 @@ def test_each_matchup_gets_its_own_biggest_plays_searched():
     assert C.matchup_ranks(d, 9, [{"key": "a:1", "pts": 3, "def": False}]) == 0, "a week with no pairings marks nothing"
 
 
+def test_a_week_backlog_is_spread_over_runs():
+    c = lambda n, fresh=False, done=False: {"item": n, "fresh": fresh, "done": done}
+    cands = [c("cur14", fresh=True), c("cur13", fresh=True), c("cur5"), c("cur4", done=True), c("2025w17"), c("2025w16"), c("2024w1")]
+    assert C.pick_weeks(cands, per_run=2) == ["cur14", "cur13", "cur5", "2025w17"], "recent weeks always, then the backlog, current season first"
+    assert C.pick_weeks(cands, force=True) == [x["item"] for x in cands]
+    assert C.pick_weeks([c("a", done=True)]) == []
+
+
 if __name__ == "__main__":
     for _name in [n for n in list(globals()) if n.startswith("test_")]:
         globals()[_name]()
