@@ -1509,6 +1509,9 @@
   .rb-tag-s { flex: none; align-self: center; margin-left: 6px; font-size: 0.62rem; }
   .rb-table tr.rb-out .rb-tag, .rb-table tr .rb-proj .rb-tag { opacity: 1; text-decoration: none; }
   .rb-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rb-gm { flex: none; margin-left: 5px; font-size: 0.58rem; font-weight: 700; color: var(--text-dim); white-space: nowrap; align-self: center; font-variant-numeric: tabular-nums; } .rb-gm b { font-weight: 800; margin-right: 2px; } .rb-gm b.w { color: var(--good); } .rb-gm b.l { color: var(--bad); } .rb-gm svg { vertical-align: -1px; }
+  /* names come first: when they still do not fit, the weather icon and a result's opponent go, then the whole tag */
+  .rb-gc .rb-gm .gm-w, .rb-gc .rb-gm.fin .gm-o { display: none; } .rb-gx .rb-gm { display: none; }
   /* Kickoff time (or Bye) for a player who hasn't started sits in the Act column. */
   .rb-table td.rb-act .rb-ko { font-size: 0.62rem; font-weight: 600; opacity: 0.9; }
   .rb-table tr.rb-off td.rb-act { opacity: 1; }
@@ -10894,6 +10897,17 @@
       copy();
     }).then(function () { btn.disabled = false; });
   }
+  // the compact card's game tag, decided like the expanded cards: opponent colored by how soft that defense is for his position, the weather/dome icon,
+  // and once his game is over the result and score instead
+  function rbGm(p, status) {
+    if (status === "bye" || !p.game_opp) return "";
+    var sub = (p.game_home ? "vs " : "@") + p.game_opp, wx = weatherEmoji(p.game_wx, status === "complete"), col = muOppColor(p);
+    if (status === "complete" && p.game_final && !p.replacement) {
+      var f = String(p.game_final);
+      return '<span class="rb-gm fin"><b class="' + f.charAt(0).toLowerCase() + '">' + escapeHtml(f.charAt(0)) + "</b>" + escapeHtml(f.slice(2)) + ' <span class="gm-o">' + escapeHtml(sub.replace(/^vs /, "")) + "</span></span>";
+    }
+    return '<span class="rb-gm"><span class="gm-o"' + (col ? ' style="color:' + col + '"' : "") + ">" + escapeHtml(sub) + "</span>" + (wx ? ' <span class="gm-w">' + wx + "</span>" : "") + "</span>";
+  }
   function rbPlayerRow(p, bench, struck) {
     var status = p.game_status;
     var live = status === "in_progress";
@@ -10934,7 +10948,7 @@
     var shown = koHtml || num(p.actual).toFixed(2);
     var rbEpa = state.epaOn && EPA_POS[p.position] && state.live ? epaTot(p.player_id, state.live.week) : null;
     var flapKey = "rb:" + rbFlapCtx + ":p:" + p.player_id + (p.replacement ? ":r" : "") + (bench ? ":b" : "");
-    return '<tr class="' + cls + '"' + (live && meta ? ' title="' + escapeHtml(meta) + '"' : "") + '><td class="rb-nm"><div class="rb-nmwrap">' + badge + '<span class="rb-n" title="' + escapeHtml(p.name) + '"' + newsAttrs(p) + '>' + nameSpans(p.short_name || p.name, p.name) + "</span>" + (injKind ? '<span class="rb-tag rb-tag-n rb-tag-n' + injKind + '">' + (injKind === "q" ? "QUES" : "OUT") + "</span>" : "") + (live ? fieldIcon(p.field) : "") +
+    return '<tr class="' + cls + '"' + (live && meta ? ' title="' + escapeHtml(meta) + '"' : "") + '><td class="rb-nm"><div class="rb-nmwrap">' + badge + '<span class="rb-n" title="' + escapeHtml(p.name) + '"' + newsAttrs(p) + '>' + nameSpans(p.short_name || p.name, p.name) + "</span>" + rbGm(p, status) + (injKind ? '<span class="rb-tag rb-tag-n rb-tag-n' + injKind + '">' + (injKind === "q" ? "QUES" : "OUT") + "</span>" : "") + (live ? fieldIcon(p.field) : "") +
       "</div></td>" +
       '<td class="rb-act">' + (meta ? '<span class="rb-meta"' + (slotColor ? ' style="color:' + slotColor + '"' : "") + '><span class="rb-ml">' + (metaHtml || escapeHtml(meta)) + '</span><span class="rb-ms">' + (status === "in_progress" ? metaShort : escapeHtml(metaShort)) + "</span></span>" : "") + (koHtml || fl(flapKey, shown, bench ? null : { pop: "act" })) + '</td><td class="rb-proj">' + (injTag || num(p.proj).toFixed(2)) + '</td><td class="rb-epa' + epaCls(rbEpa) + '">' + epaText(rbEpa) + "</td></tr>";
   }
@@ -11944,7 +11958,12 @@
   function rbFitCards() {
     document.querySelectorAll("#rb-grid table.rb-table").forEach(function (tb) {
       var names = [].slice.call(tb.querySelectorAll(".rb-n"));
-      var cut = function (n) { return n.scrollWidth > n.clientWidth + 1; };
+      var rbRg = document.createRange();
+      var cut = function (n) {
+        if (n.scrollWidth > n.clientWidth + 1) return true;
+        if (!n.parentNode.querySelector(".rb-gm")) return false;
+        rbRg.selectNodeContents(n); return rbRg.getBoundingClientRect().width > n.getBoundingClientRect().width + 0.05;   // a row with a game tag is held to the exact test: a name squeezed by a fraction of a pixel still shows an ellipsis
+      };
       // A name that would be cut off first gets a slightly smaller font; only if that is not enough does it swap to its nickname / last name,
       // and that one may shrink further, so a name is never cut off unless even the smallest size does not fit.
       var shrink = function (n, min) { var f = 100; while (cut(n) && f > min) { f -= 4; n.style.fontSize = f + "%"; } };
@@ -11961,8 +11980,9 @@
         return names.some(cut);
       };
       var card = tb.closest(".rb-card") || tb;
-      card.classList.remove("rb-ks");
+      card.classList.remove("rb-ks", "rb-gc", "rb-gx");
       if (pass() && tb.querySelector(".ko-s")) { card.classList.add("rb-ks"); pass(); }
+      if (names.some(cut) && tb.querySelector(".rb-gm")) { card.classList.add("rb-gc"); if (pass()) { card.classList.add("rb-gx"); pass(); } }
     });
   }
   window.addEventListener("resize", rbFitCards);
