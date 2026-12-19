@@ -133,7 +133,7 @@ def test_other_channels_are_preferred_over_the_nfl_and_kept_as_alternates():
 
 
 def test_run_end_to_end_with_a_fake_youtube():
-    import tempfile, gzip
+    import tempfile
     from datetime import datetime, timezone, timedelta
     root = tempfile.mkdtemp()
     t0 = datetime.now(timezone.utc) - timedelta(days=3)
