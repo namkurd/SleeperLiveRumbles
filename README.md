@@ -1940,6 +1940,7 @@ the next candidate is tried, then a "Watch on YouTube" link. A play with no clip
 2. **Chapters.** Longer highlight videos (a team's game highlights) often list timestamps in the description; a chapter that
    names the player and play starts the embed at that moment.
 3. **YouTube search** (100 API units each, up to 40 a run) for the biggest swings still without a clip. The query ends in "shorts", since a YouTube Short of the play is very often among the first results; a Short that names the player by surname alone is accepted when its title gives this play's distance.
+Which plays are searched on the site (steps 2–3's free site search and the game-recap chapters): the week's 45 biggest plays, its 10 biggest defensive plays, **and each head-to-head's own 20 biggest plays** (pairings from `rumbles_history.json`, lineups from `epa_weekly.json`), worked through in turns: every matchup's biggest play, then every matchup's second... That way each matchup in the Hub's matchup recap (`/recap/matchup/`) gets video, not only the matchups holding the league's biggest plays. STACKED film never plays embedded, so a play with only a STACKED clip still counts as missing and is searched.
 4. **Your own picks.** `clips_manual.json`, a list like
    `{"season": 2026, "week": 5, "player": "Travis Kelce", "label": "40 yd", "video": "https://youtu.be/ID", "start": 12}`,
    overrides anything found.

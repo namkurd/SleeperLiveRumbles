@@ -291,10 +291,44 @@ def clip_of(u: dict) -> dict:
 
 
 def scrape_pool(plays: list[dict]) -> list[dict]:
-    """The plays searched on the site: a week's biggest, and its biggest defensive plays (which score fewer points)."""
+    """The plays searched on the site: a week's biggest, its biggest defensive plays (which score fewer points), and each
+    head-to-head's own biggest plays (PER_MATCHUP of them, ranked by matchup_ranks), so that every matchup's recap has video
+    and not only the matchups that happen to hold the league's biggest plays."""
     top = plays[:SCRAPE_PLAYS]
     ids = {id(p) for p in top}
-    return top + [p for p in plays if p["def"] and id(p) not in ids][:SCRAPE_DEF]
+    out = top + [p for p in plays if p["def"] and id(p) not in ids][:SCRAPE_DEF]
+    ids = {id(p) for p in out}
+    return out + [p for p in plays if p.get("mr", PER_MATCHUP) < PER_MATCHUP and id(p) not in ids]
+
+
+def matchup_ranks(d: str, w: int, plays: list[dict]) -> int:
+    """Marks each play with "mr": its rank among the plays of its own head-to-head that week (0 = the matchup's biggest).
+    The pairings come from rumbles_history.json ("weekly": roster -> opponent) and the lineups from epa_weekly.json, both
+    already in the season's folder. A week without them (a playoff week not in the history yet) gets no marks.
+    Returns the number of matchups found."""
+    try:
+        weekly = (json.load(open(os.path.join(d, "rumbles_history.json"))).get("weekly") or {}).get(str(w)) or {}
+        lineups = (json.load(open(os.path.join(d, "epa_weekly.json"))).get("lineups") or {}).get(str(w)) or {}
+    except Exception:  # noqa: BLE001
+        return 0
+    group, pairs = {}, set()
+    for rid, row in weekly.items():
+        opp = str(row.get("opponent_roster_id") or "")
+        if not opp:
+            continue
+        mid = "-".join(sorted((rid, opp), key=lambda x: int(x) if x.isdigit() else 0))
+        pairs.add(mid)
+        for pid, _pts in lineups.get(rid) or []:
+            group[str(pid)] = mid
+    n = len(pairs)
+    seen: dict[str, int] = {}
+    for p in plays:   # plays come biggest first
+        g = group.get(p["key"].split(":")[0])
+        if g is None:
+            continue
+        p["mr"] = seen.get(g, 0)
+        seen[g] = p["mr"] + 1
+    return n
 
 
 def match_plays(plays: list[dict], uploads: list[dict], t0_ms: int, loose: bool = False) -> dict:
@@ -691,6 +725,8 @@ SCRAPE_MAX = 600                             # plays searched on the site per ru
 SCRAPE_SECONDS = 25 * 60                    # the site search stops after this long (the work is saved, the next run carries on)
 SCRAPE_DEF = 10                              # ...and this many of its defensive plays
 SCRAPE_PLAYS = 45                            # a week's biggest plays searched on the site
+PER_MATCHUP = 20                             # ...and each head-to-head's own biggest plays (the Hub's matchup recap plays them in order)
+SP = SCRAPE_PLAYS + SCRAPE_DEF + 1000 * PER_MATCHUP   # stored as "sp": a change to what is searched searches each week again, once
 SQ_VER = 2                                  # bump to search defensive and return plays again (newer search wording)
 DISCOVERED_MAX = 40                          # channels found by the site search that are crawled in full
 EMBED_SECONDS = 20 * 60                      # time the embedded-player check may take per run (videos not reached are tested on a later run)
@@ -1011,7 +1047,7 @@ def run(root: str = HERE, force: bool = False) -> None:
                 continue
             try:   # an archived week is searched once per set of channels: adding a channel searches it again
                 old = json.load(open(os.path.join(out_dir, f"week_{w}.json")))
-                done_before = old.get("chs") == sig and old.get("mv") == MATCHER and old.get("sv") == STACKED_VER and old.get("sv2") == SCRAPE_VER and old.get("sdone") and old.get("sp") == SCRAPE_PLAYS + SCRAPE_DEF and old.get("rc") and old.get("sq") == SQ_VER
+                done_before = old.get("chs") == sig and old.get("mv") == MATCHER and old.get("sv") == STACKED_VER and old.get("sv2") == SCRAPE_VER and old.get("sdone") and old.get("sp") == SP and old.get("rc") and old.get("sq") == SQ_VER
             except Exception:  # noqa: BLE001
                 done_before = False
             # the current season: weeks of the last three weeks, every night. An archived season: once.
@@ -1051,6 +1087,7 @@ def run(root: str = HERE, force: bool = False) -> None:
     plays_by_week = {}
     for d, w, doc, names in work:
         plays_by_week[(d, w)] = candidate_plays(doc, names)
+        matchup_ranks(d, w, plays_by_week[(d, w)])
         for p in plays_by_week[(d, w)]:
             for u in uploads:
                 if u["pub_ms"] >= doc["t0"] + p["sec"] * 1000 and u["pub_ms"] <= doc["t0"] + p["sec"] * 1000 + 7 * 86400 * 1000 and score_title(u["title"], p["player"], p["team"], p["opp"], p["label"], p["def"], u["ch"], actor=p.get("actor")) >= MIN_SCORE:
@@ -1091,7 +1128,7 @@ def run(root: str = HERE, force: bool = False) -> None:
             tried = set(old.get("tried") or []) if fresh else set()
             old_scraped = list(old.get("scraped") or []) if fresh and old.get("sv2") == SCRAPE_VER else []
             old_sq = old.get("sq") == SQ_VER
-            old_rc = bool(old.get("rc")) if fresh and old.get("sv2") == SCRAPE_VER else False
+            old_rc = bool(old.get("rc")) if fresh and old.get("sv2") == SCRAPE_VER and old.get("sp") == SP else False   # more plays to cover: read the game recaps again
         except Exception:  # noqa: BLE001
             have, tried, old_scraped, old_rc, old_sq = {}, set(), [], False, True
         plays = plays_by_week[(d, w)]
@@ -1222,7 +1259,7 @@ def run(root: str = HERE, force: bool = False) -> None:
         # then the YouTube site itself, which costs no quota: several searches per unmatched play, a few results of each
         scrape_started = time.time()
         gaps2 = sorted(((0 if results[i][0] == root else 1, -p["pts"], i, p) for i, (_, _, _, have, tried, plays, _) in enumerate(results)
-                        for p in scrape_pool(plays) if lacks_playable(have.get(p["key"])) and p["key"] not in scraped_of[i]), key=lambda x: x[:2])   # this season first, biggest plays first
+                        for p in scrape_pool(plays) if lacks_playable(have.get(p["key"])) and p["key"] not in scraped_of[i]), key=lambda x: (x[0], x[3].get("mr", PER_MATCHUP), x[1]))   # this season first; then round-robin over the matchups (each one's biggest play, then each one's second...), biggest first
         BATCH = 12
         stop = False
         print(f"[info] site search: {len(gaps2)} plays to search")
@@ -1308,7 +1345,7 @@ def run(root: str = HERE, force: bool = False) -> None:
         for c in have.values():
             by_ch[c.get("c", "?")] = by_ch.get(c.get("c", "?"), 0) + 1
         with open(os.path.join(out_dir, f"week_{w}.json"), "w") as fh:
-            json.dump({"v": 1, "week": w, "clips": have, "tried": sorted(tried), "scraped": sorted(scraped_of[results_idx[(d, w)]]), "sv2": SCRAPE_VER, "sp": SCRAPE_PLAYS + SCRAPE_DEF, "rc": int(rc_of[results_idx[(d, w)]]), "sq": SQ_VER, "sdone": all(not lacks_playable(have.get(p["key"])) or p["key"] in scraped_of[results_idx[(d, w)]] for p in scrape_pool(plays)), "chs": wsig, "mv": MATCHER, "sv": STACKED_VER, "checked": datetime.now(timezone.utc).isoformat(timespec="seconds")}, fh, separators=(",", ":"))
+            json.dump({"v": 1, "week": w, "clips": have, "tried": sorted(tried), "scraped": sorted(scraped_of[results_idx[(d, w)]]), "sv2": SCRAPE_VER, "sp": SP, "rc": int(rc_of[results_idx[(d, w)]]), "sq": SQ_VER, "sdone": all(not lacks_playable(have.get(p["key"])) or p["key"] in scraped_of[results_idx[(d, w)]] for p in scrape_pool(plays)), "chs": wsig, "mv": MATCHER, "sv": STACKED_VER, "checked": datetime.now(timezone.utc).isoformat(timespec="seconds")}, fh, separators=(",", ":"))
         touched.add(out_dir)
         print(f"[info] {os.path.relpath(d, root) if d != root else 'current'} week {w}: {len(have)} clip(s) ({n} new)")
     print("[info] clips by channel: " + ", ".join(f"{k} {v}" for k, v in sorted(by_ch.items(), key=lambda kv: -kv[1])[:15]))

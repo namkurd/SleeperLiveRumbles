@@ -459,6 +459,26 @@ def test_the_embed_check_uses_what_it_already_knows_and_never_needs_a_browser_fo
     assert store == {"A": 1, "B": 0}
 
 
+def test_each_matchup_gets_its_own_biggest_plays_searched():
+    import tempfile
+    d = tempfile.mkdtemp()
+    # rosters 1 v 2 and 3 v 4; the league's three biggest plays are all in 1 v 2
+    json.dump({"weekly": {"3": {"1": {"opponent_roster_id": 2}, "2": {"opponent_roster_id": 1}, "3": {"opponent_roster_id": 4}, "4": {"opponent_roster_id": 3}}}},
+              open(os.path.join(d, "rumbles_history.json"), "w"))
+    json.dump({"lineups": {"3": {"1": [["a", 30]], "2": [["b", 20]], "3": [["c", 5]], "4": [["d", 4]]}}}, open(os.path.join(d, "epa_weekly.json"), "w"))
+    plays = [{"key": k, "pts": pts, "def": False} for k, pts in [("a:1", 9), ("b:2", 8), ("a:3", 7), ("c:4", 3), ("d:5", 2.6), ("zz:6", 2.5)]]
+    assert C.matchup_ranks(d, 3, plays) == 2
+    assert [p.get("mr") for p in plays] == [0, 1, 2, 0, 1, None]
+    old_top, old_per = C.SCRAPE_PLAYS, C.PER_MATCHUP
+    try:
+        C.SCRAPE_PLAYS, C.PER_MATCHUP = 2, 2   # league-wide top 2 alone would never reach roster 3 v 4
+        keys = [p["key"] for p in C.scrape_pool(plays)]
+        assert keys[:2] == ["a:1", "b:2"] and "c:4" in keys and "d:5" in keys and "a:3" not in keys and "zz:6" not in keys, keys
+    finally:
+        C.SCRAPE_PLAYS, C.PER_MATCHUP = old_top, old_per
+    assert C.matchup_ranks(d, 9, [{"key": "a:1", "pts": 3, "def": False}]) == 0, "a week with no pairings marks nothing"
+
+
 if __name__ == "__main__":
     for _name in [n for n in list(globals()) if n.startswith("test_")]:
         globals()[_name]()
