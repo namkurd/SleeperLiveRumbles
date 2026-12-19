@@ -11497,6 +11497,27 @@
     var t = (r[0] - 1) / Math.max(1, Object.keys(dv).length - 1), st = [[207, 54, 54], [232, 112, 58], [233, 160, 60], [140, 190, 70], [79, 174, 67]], x = t * 4, i = Math.min(3, Math.floor(x)), f = x - i, a = st[i], b = st[i + 1];
     return "rgb(" + [0, 1, 2].map(function (k) { return Math.round(a[k] + (b[k] - a[k]) * f); }).join(",") + ")";
   }
+  // the Hub's weekly lines (data/myteam.json): each team's spread and implied score, colored like My Team (spread green favorite / red underdog, implied on the soft-to-tough ramp)
+  var MU_LINES = undefined;
+  function muLines() {
+    if (MU_LINES === undefined) {
+      MU_LINES = null;
+      fetch("/data/myteam.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { MU_LINES = d && d.g ? d : null; if (MU_LINES) { try { renderRumblin(); } catch (e) {} } }).catch(function () {});
+    }
+    return MU_LINES;
+  }
+  function muLineHtml(p, week) {
+    var L = muLines(); if (!L || ARCHIVE || !p.team || !week) return "";
+    var g = L.g[String(week)]; g = g && g[p.team]; if (!g || g[2] == null) return "";
+    var v = g[2], tt = Math.min(1, Math.abs(v) / 14), A = [138, 147, 170], B = v < 0 ? [63, 191, 120] : [229, 72, 77], k = 0.3 + 0.7 * tt;
+    var sc = v === 0 ? "var(--text-dim)" : "rgb(" + [0, 1, 2].map(function (i) { return Math.round(A[i] + (B[i] - A[i]) * k); }).join(",") + ")";
+    var out = ' <span style="color:' + sc + '" title="Point spread (minus = favorite)">' + (v === 0 ? "PK" : (v > 0 ? "+" : "\u2212") + Math.abs(v)) + "</span>";
+    if (g[4] != null) {
+      var st = [[207, 54, 54], [232, 112, 58], [233, 160, 60], [140, 190, 70], [79, 174, 67]], t = Math.max(0, Math.min(1, (g[4] - 16) / 12)), x = t * 4, i = Math.min(3, Math.floor(x)), f = x - i, a = st[i], b = st[i + 1];
+      out += ' <span style="color:rgb(' + [0, 1, 2].map(function (q) { return Math.round(a[q] + (b[q] - a[q]) * f); }).join(",") + ')" title="Implied team score">' + Number(g[4]).toFixed(1).replace(/\.0$/, "") + "</span>";
+    }
+    return out;
+  }
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
@@ -11515,7 +11536,7 @@
     var shortNm = p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "));
     var cls = (finTxt ? " fin" : "") + (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
     return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
-      (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm">' + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + (when ? (sub ? " · " : "") + (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) : "") + (wxs ? " " + wxs : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
+      (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm">' + (when ? (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) + (wxs ? " " + wxs : "") + (sub ? " · " : "") : (wxs ? wxs + " " : "")) + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + (p.game_opp && st !== "complete" ? muLineHtml(p, week) : "") + (out ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + "</div>";
   }
 
