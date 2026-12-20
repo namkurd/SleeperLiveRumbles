@@ -2,7 +2,7 @@
 """A name is never cut off on a Rumblin' card, even when the layout changes after the card is drawn (score tiles, the possession football, fonts):
 a live player with the ball icon gets a long name, then the Act column grows with no resize event; the names must refit by themselves.
 Needs `python3 -m http.server 8123` in the repo root:  python3 test/test_name_fit.py"""
-import sys, json, os, copy
+import sys, os, copy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_test as T
 from playwright.sync_api import sync_playwright

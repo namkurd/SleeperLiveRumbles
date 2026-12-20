@@ -7542,7 +7542,6 @@
     var k = e === 3 ? P : sc.K[e], allow = k - 1 - base;
     return { list: list, allow: allow, base: base };
   }
-  function poListHtml(list) { return "<ul>" + list.map(function (x) { return "<li>" + escapeHtml(x.n) + " <b>" + x.th + "+</b></li>"; }).join("") + "</ul>"; }
   // Live check: the same scenario, tested on this week's projected Rumbles. Every requirement gets a check or an X.
   // A chance as split-flap numbers (the digits flip when the figure changes, like the scores): "23%", "<1%", ">99%"
   // The simulation can land on 100% or 0% without it being settled: only a clinched team reads 100%, only an eliminated one reads 0%.
@@ -8884,11 +8883,6 @@
     var ks = Object.keys(doc.g || {});
     return ks.length > 0 && ks.every(function (k) { return doc.g[k].end != null; });
   }
-  function wpWeekEnd(doc) {
-    var m = 0;
-    Object.keys(doc.g || {}).forEach(function (k) { if (doc.g[k].end != null && doc.g[k].end > m) m = doc.g[k].end; });
-    return m;
-  }
   // Share of the game left (0..1) for a player at second t.
   function wpRem(doc, sid, t) {
     var g = doc.g[doc.tg[doc.tm[sid]]];
@@ -10169,8 +10163,6 @@
     // when a film video (STACKED's) names the exact play but cannot play here, the clip that can play comes with a link to the exact moment
     var cap = document.createElement("div"); cap.className = "wp-clipcap"; box.appendChild(cap);   // credit and notes live here, never over the player
     if (list[0].x) { var xa = document.createElement("a"); xa.className = "wp-xlink"; xa.href = wpClipLink(list[0].x); xa.target = "_blank"; xa.rel = "noopener"; xa.textContent = "Exact play on " + String(list[0].x.c || "YouTube").split("|")[0].trim() + " \u2197"; cap.appendChild(xa); }
-    // the last candidate keeps YouTube's own player box, which carries its own Watch on YouTube button
-    function giveUp() { /* nothing to add */ }
     wpYtApi().then(function (YT) {
       if (!box.parentNode) return;
       var pl = new YT.Player(slot, { host: "https://www.youtube-nocookie.com", videoId: c.id, width: "100%", height: "100%",
@@ -10368,7 +10360,6 @@
   var wpPlay = { raf: 0, on: false, clip: null };
   var wpRot = false;        // the sheet is turned on its side (a phone held upright)
   var wpLandMode = false;   // the sheet is to be in landscape however the phone is held (set when a replay starts on a phone)
-  function wpRotatable() { try { return window.matchMedia("(max-width: 700px) and (orientation: portrait)").matches; } catch (e) { return false; } }
   function wpRotVars() { var sh = document.getElementById("wp-sheet"); sh.style.setProperty("--rot-w", window.innerWidth + "px"); sh.style.setProperty("--rot-h", window.innerHeight + "px"); }
   // Where the browser allows it (Android Chrome, in full screen) the phone itself is locked to landscape, so nothing needs turning at all.
   function wpLockLandscape() {
@@ -10515,15 +10506,6 @@
     // the first manager's name tag sits just under all of it
     var tag = document.querySelector("#wp-chart .wp-tag");
     if (tag && !top.hidden) tag.setAttribute("transform", "translate(0," + (y - y0 + Math.max(top.offsetHeight, bot.offsetHeight) + 6) + ")");
-  }
-  // The time, score and odds line sits centred over the two pinned plays below it.
-  function wpTickAlign() {
-    var tick = document.getElementById("wp-ticker"), a = wpLastBox(true), b = wpLastBox(false);
-    if (!tick || tick.hidden || a.hidden || b.hidden) return;
-    var par = tick.parentNode.getBoundingClientRect(), ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
-    if (!par.width || !ar.width) return;
-    var l = Math.min(ar.left, br.left), r = Math.max(ar.right, br.right);
-    tick.style.boxSizing = "border-box"; tick.style.width = (r - l) + "px"; tick.style.marginLeft = (l - par.left) + "px"; tick.style.overflow = "visible";
   }
   function wpLastSet(pm, side, notch) {
     var isTop = side > 0, box = wpLastBox(isTop), col = wpResolve(isTop ? pm.col.mine : pm.col.theirs);
@@ -10791,18 +10773,6 @@
     }
     wpPlay.raf = requestAnimationFrame(frame);
   }
-  // The week drawing itself from kickoff to the last whistle (a shared link does this on arrival; the replay button does it again).
-  function wpReveal() {
-    var svg = document.querySelector("#wp-chart svg.wp-svg");
-    var hov = svg && svg.querySelector(".wp-hov");
-    if (hov) hov.innerHTML = "";
-    document.getElementById("wp-tipx").hidden = true;
-    var reduced = false;
-    try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { /* fine */ }
-    if (!svg || !svg.animate || reduced) return Promise.resolve();
-    var an = svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 2400, easing: "cubic-bezier(.3,.5,.3,1)" });
-    return an.finished.catch(function () { /* cancelled by a re-render */ });
-  }
 
   // The same scrub on the small chart in a block: hover, or touch and drag. Tap the corner icon (or click, with a mouse) to expand.
   var wpPtr = "mouse";
@@ -10854,20 +10824,6 @@
     }
     o += '<text x="28" y="' + (Ht - 18) + '" font-size="14" fill="' + dim + '">Win probability for this Rumble through the week · Rumble Central</text></svg>';
     return { svg: o, w: W, h: Ht };
-  }
-  function wpSharePng(pm) {
-    return new Promise(function (resolve, reject) {
-      var s = wpShareSvg(pm), img = new Image(), url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.svg);
-      img.onload = function () {
-        var cv = document.createElement("canvas"), sc = 2;
-        cv.width = s.w * sc; cv.height = s.h * sc;
-        var cx = cv.getContext("2d");
-        cx.scale(sc, sc); cx.drawImage(img, 0, 0, s.w, s.h);
-        cv.toBlob(function (b) { b ? resolve(b) : reject(new Error("no image")); }, "image/png");
-      };
-      img.onerror = function () { reject(new Error("image failed")); };
-      img.src = url;
-    });
   }
   // The link opens this very chart for whoever gets it: they can hover or drag across the week themselves. A moment pinned in the
   // chart (tap it, or tap a play in the list) rides along as &t=, so the link opens right there.
@@ -12150,16 +12106,6 @@
   function trendKeyHtml(D) {
     if (D.teams.length <= PLAYOFF_SPOTS) return "";
     return '<div class="tr-key"><span><i></i>Playoff zone: top ' + PLAYOFF_SPOTS + ' (the gold line is where ' + PLAYOFF_SPOTS + 'th place sits each week)</span><span>Hover or tap near a week to compare teams' + (D.proj ? " &middot; dashed = projected" : "") + '</span></div>';
-  }
-  function trendMoveNote(D) {
-    var nw = D.weeks.length, from = Math.max(0, nw - 4);
-    var mv = D.teams.map(function (t) { return { t: t, d: t.rank[from] - t.rank[nw - 1] }; });
-    var up = mv.slice().sort(function (a, b) { return b.d - a.d; })[0], dn = mv.slice().sort(function (a, b) { return a.d - b.d; })[0];
-    var span = "since W" + D.weeks[from];
-    var bits = [];
-    if (up && up.d > 0) bits.push('<span class="up">&#9650; <b>' + escapeHtml(up.t.name) + "</b> up " + up.d + "</span>");
-    if (dn && dn.d < 0) bits.push('<span class="dn">&#9660; <b>' + escapeHtml(dn.t.name) + "</b> down " + (-dn.d) + "</span>");
-    return '<p class="trend-note">' + (bits.length ? bits.join(" &middot; ") + " " + span + ". " : "") + "Height is how many Rumbles each team is behind that week's leader, so a tight race bunches up and a runaway leader pulls away. Hover or tap a dot for details." + (D.proj ? " The dashed steps and hollow dots (*) are projected weeks." : "") + " Tap a line or name to follow one team.</p>";
   }
   function trendHeatHtml(D) {
     var o = '<table class="tr-heat"><thead><tr><th></th>';
