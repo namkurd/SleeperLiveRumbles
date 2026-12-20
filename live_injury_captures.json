@@ -179,6 +179,24 @@
       "captured_at": "2026-12-20T19:16:03.189407+00:00",
       "second_half_started": false,
       "quarter_at_capture": "2"
+    },
+    {
+      "season": "2026",
+      "week": 15,
+      "roster_id": 6,
+      "manager": "Alex",
+      "player": {
+        "player_id": "13279",
+        "name": "Carnell Tate",
+        "position": "WR",
+        "points": 6.1
+      },
+      "team": "TEN",
+      "injury_status_at_capture": "Out",
+      "game_status_at_capture": "in_progress",
+      "captured_at": "2026-12-20T20:01:43.095100+00:00",
+      "second_half_started": true,
+      "quarter_at_capture": "3"
     }
   ]
 }
