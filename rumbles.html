@@ -1947,6 +1947,8 @@
   .wp-sheet.wp-pxon .wp-chartwrap { display: flex; flex-direction: column; }
   .wp-sheet.wp-pxon .wp-side { display: none !important; }   /* the replay is the show: the list of top plays comes back when it stops */
   .wp-sheet.wp-pxon.wp-small .wp-last { display: none !important; }
+  .wp-sheet.wp-pxon .wp-title, .wp-sheet.wp-pxon .wp-sub, .wp-sheet.wp-pxon .wp-story { display: none; }   /* the matchup's name is drawn in the pixel screen's corner while it plays */
+  .wp-sheet.wp-pxon .wp-read { font-size: 0.66rem; padding: 1px 8px; border-radius: 7px; }
   .wp-stageclip { position: absolute; inset: 0; margin: auto; height: 100%; aspect-ratio: 16 / 9; max-width: 100%; background: #000; z-index: 1; }
   .wp-stageclip.pending { opacity: 0; pointer-events: none; }
   .wp-stageclip .wp-clipbox, .wp-stageclip .wp-clipbox.auto { position: absolute; inset: 0; padding: 0; border-radius: 0; background: #000; }
@@ -10805,7 +10807,7 @@
     var endc = { who: who, name: nm, lab: lb.replace(/\s*\bTD\b\s*/, " ").replace(/\s*\(([^)]+)\)/, " by $1").replace(/\s+/g, " ").trim(), td: /\bTD\b|touchdown/i.test(lb), link: "", pts: pts, neg: e.pts < 0, cum: "",
       photo: inf.def ? "https://sleepercdn.com/images/team_logos/nfl/" + e.sid.toLowerCase() + ".png" : "https://sleepercdn.com/content/nfl/players/thumb/" + e.sid + ".jpg", def: inf.def, pos: String(inf.pos).toLowerCase(), wt: (D.bld[e.sid] || [])[1] };
     var sc = R.scene(lb, turn ? other : mine, turn ? mine : other, turn, { force: true, real: rl, ppl: ppl, ids: { main: e.sid, mate: mate && mate.sid }, matePos: mate ? wpPxInfo(pm, mate.sid).pos : "", pos: inf.pos,
-      l: game.replace("@", " @ "), r: rl ? "Q" + rl.q + " " + String(rl.c).replace(/^0/, "") : "", who: who, col: col, endc: endc, nm: nm, cap: cap });
+      mu: { a: pm.me.name, b: pm.t.name, s: (wpSeasonOf() ? wpSeasonOf() + " " : "") + wpWeekName(pm.win.week) }, l: game.replace("@", " @ "), r: rl ? "Q" + rl.q + " " + String(rl.c).replace(/^0/, "") : "", who: who, col: col, endc: endc, nm: nm, cap: cap });
     if (sc) { sc._e = e; sc._inf = inf; sc._rl = rl; sc._nm = nm; sc.endCard = true; sc.dur = (sc.dur || sc.end) + 1.1; sc.tempo = (sc.tempo || 1) * 1.15; sc.dur /= 1.15; sc._col = col; }
     return sc;
   }
@@ -10818,7 +10820,7 @@
     if (withStage) {
       var sh, ch;
       if (land) { ch = Math.max(120, Math.round(H * 0.4)); sh = Math.max(100, Math.min(Math.round(W * 297 / 528), H - ch - 10)); }   // a phone on its side: a thin chart under a big stage
-      else { sh = Math.max(110, Math.min(Math.round(W * 297 / 528), Math.round(H * 0.5), Math.round(window.innerHeight * 0.42))); ch = Math.max(150, H - sh - 12); }
+      else { sh = Math.max(110, Math.min(Math.round(W * 297 / 528), Math.round(H * 0.68), Math.round(window.innerHeight * 0.66))); ch = Math.max(110, H - sh - 12); }
       stage.style.height = sh + "px"; stage.hidden = false; sheet.classList.toggle("wp-small", land || ch < 160); H = ch;
     }
     var c = wpChartSvg(pm, W, H, false); wpGeom = c.geom; wrap.innerHTML = c.svg; wpPx.fit = !!withStage;
