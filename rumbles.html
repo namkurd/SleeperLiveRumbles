@@ -9606,7 +9606,7 @@
       L.opened = true; wpOpen(pm.key);
       if (L.at != null) { wpPinT = Math.max(0, Math.min(pm.model.end, L.at)); if (!wpPlay.on && window.__wpAuto === false) wpShowAt(pm, wpPinT); }
     }
-    else if (wpOpenKey === pm.key) wpSheetRender();   // a live week keeps moving while the chart is open
+    else if (wpOpenKey === pm.key && !wpPlay.on) wpSheetRender();   // a live week keeps moving while the chart is open (a replay in progress is never torn down by a data refresh)
   }
   var onceP = {};
   function loadOnce(src) { return onceP[src] || (onceP[src] = new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })); }
@@ -10920,7 +10920,7 @@
       // first, who was projected to win and by how much; then the line starts to move
       if (intro) {
         if (introAt == null) { introAt = now; wpProjShow(pm); }
-        else if (now - introAt > INTRO) { intro = false; document.getElementById("wp-proj").hidden = true; lastNow = now; }
+        else if (now - introAt > INTRO && (wpPx.D.num || window.__wpNoPx === true || now - introAt > 7000)) { intro = false; document.getElementById("wp-proj").hidden = true; lastNow = now; }
       }
       if (!paused && !intro) { spent = Math.min(1, spent + (now - lastNow) / DUR); prog = spent >= 1 ? LIM : Math.min(LIM, xAtPace(spent)); }
       lastNow = now; wpPlay.prog = prog;
