@@ -10794,7 +10794,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=1").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=2").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -10837,6 +10837,19 @@
     var m = pm.model, t = nt.t, b = m.at(t - 1), a = m.at(t), pc = function (x) { return Math.round(Math.max(0, Math.min(1, x)) * 100); };
     return { a: pm.me.name, b: pm.t.name, ca: wpResolve(pm.col.mine), cb: wpResolve(pm.col.theirs), sa: b.my, sb: b.th, pa: pc(b.p), pb: 100 - pc(b.p), sa2: a.my, sb2: a.th, pa2: pc(a.p), pb2: 100 - pc(a.p) };
   }
+  // On the end card: who threw it or caught it, and the man's fantasy points so far this week through the play.
+  function wpPxLink(pm, lb, inf, rl, mate) {
+    var qb = /^qb$/i.test(inf.pos || ""), nm = "";
+    if (qb && /pass/i.test(lb) && !/rush|run/i.test(lb)) nm = rl && rl.rc && rl.rc[1] ? rl.rc[1] : mate ? pm.names[mate.sid] : "";
+    else if (!qb && !inf.def && /catch|rec/i.test(lb)) nm = rl && rl.qn ? rl.qn : mate ? pm.names[mate.sid] : "";
+    nm = String(nm || "").replace(/^([A-Z])\.(?=\S)/, "$1. ").replace(/[^A-Za-z0-9'\-. ]+/g, " ").trim();
+    return nm ? (qb ? "to " : "from ") + nm : "";
+  }
+  function wpPxCum(pm, sid, t) {   // his fantasy points through time t
+    var evs = pm.model && pm.model.evs && pm.model.evs[sid], sum = 0; if (!evs) return 0;
+    evs.forEach(function (x) { if (x[0] <= t && x[3] !== "scoring adjustment") sum += x[2]; });
+    return sum;
+  }
   function wpPxScene(pm, nt) {
     var D = wpPx.D, R = window.DTFRetro; if (!R || !R.scene) return null;
     var evs = nt.ev.filter(function (e) { return !/scoring adjustment|stat correction|allowed/i.test(e.label || "") && e.pts !== 0; });
@@ -10858,7 +10871,8 @@
     var nm = String(inf.name).replace(/[^A-Za-z0-9'\-. ]+/g, " ").trim();
     var cap = (nm + " " + lb).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, " ").replace(/ +/g, " ").trim();
     var pts = (e.pts >= 0 ? "+" : "-") + Math.abs(e.pts).toFixed(1).replace(/\.0$/, "");
-    var endc = { who: who, name: nm, lab: lb.replace(/\s*\bTD\b\s*/, " ").replace(/\s*\(([^)]+)\)/, " by $1").replace(/\s+/g, " ").trim(), td: /\bTD\b|touchdown/i.test(lb), link: "", pts: pts, neg: e.pts < 0, cum: "",
+    var cmb = wpPxCum(pm, e.sid, nt.t - 0.001), cma = wpPxCum(pm, e.sid, nt.t1); pts = (cma - cmb >= 0 ? "+" : "-") + Math.abs(cma - cmb).toFixed(1).replace(/\.0$/, "");
+    var endc = { who: who, name: nm, lab: lb.replace(/\s*\bTD\b\s*/, " ").replace(/\s*\(([^)]+)\)/, " by $1").replace(/\s+/g, " ").trim(), td: /\bTD\b|touchdown/i.test(lb), link: wpPxLink(pm, lb, inf, rl, mate), pts: pts, neg: cma - cmb < 0, cum: "", fb: cmb.toFixed(1), fa: cma.toFixed(1),
       photo: inf.def ? "https://sleepercdn.com/images/team_logos/nfl/" + e.sid.toLowerCase() + ".png" : "https://sleepercdn.com/content/nfl/players/thumb/" + e.sid + ".jpg", def: inf.def, pos: String(inf.pos).toLowerCase(), wt: (D.bld[e.sid] || [])[1] };
     var sc = R.scene(lb, turn ? other : mine, turn ? mine : other, turn, { force: true, real: rl, ppl: ppl, ids: { main: e.sid, mate: mate && mate.sid }, matePos: mate ? wpPxInfo(pm, mate.sid).pos : "", pos: inf.pos,
       mu: wpPxMu(pm, nt), po: Number(pm.win.week) >= 15, l: game.replace("@", " @ "), r: rl ? "Q" + rl.q + " " + String(rl.c).replace(/^0/, "") : "", who: who, col: col, endc: endc, nm: nm, cap: cap });
