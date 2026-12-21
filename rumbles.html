@@ -10861,7 +10861,7 @@
     var endc = { who: who, name: nm, lab: lb.replace(/\s*\bTD\b\s*/, " ").replace(/\s*\(([^)]+)\)/, " by $1").replace(/\s+/g, " ").trim(), td: /\bTD\b|touchdown/i.test(lb), link: "", pts: pts, neg: e.pts < 0, cum: "",
       photo: inf.def ? "https://sleepercdn.com/images/team_logos/nfl/" + e.sid.toLowerCase() + ".png" : "https://sleepercdn.com/content/nfl/players/thumb/" + e.sid + ".jpg", def: inf.def, pos: String(inf.pos).toLowerCase(), wt: (D.bld[e.sid] || [])[1] };
     var sc = R.scene(lb, turn ? other : mine, turn ? mine : other, turn, { force: true, real: rl, ppl: ppl, ids: { main: e.sid, mate: mate && mate.sid }, matePos: mate ? wpPxInfo(pm, mate.sid).pos : "", pos: inf.pos,
-      mu: wpPxMu(pm, nt), l: game.replace("@", " @ "), r: rl ? "Q" + rl.q + " " + String(rl.c).replace(/^0/, "") : "", who: who, col: col, endc: endc, nm: nm, cap: cap });
+      mu: wpPxMu(pm, nt), po: Number(pm.win.week) >= 15, l: game.replace("@", " @ "), r: rl ? "Q" + rl.q + " " + String(rl.c).replace(/^0/, "") : "", who: who, col: col, endc: endc, nm: nm, cap: cap });
     if (sc) { sc._e = e; sc._inf = inf; sc._rl = rl; sc._nm = nm; sc.endCard = true; sc.dur = (sc.dur || sc.end) + 1.1; sc.tempo = (sc.tempo || 1) * 1.15; sc.dur /= 1.15; sc._col = col; }
     return sc;
   }
