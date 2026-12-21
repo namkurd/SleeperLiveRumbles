@@ -1940,9 +1940,18 @@
   .wp-chartwrap { position: relative; flex: 0 0 auto; width: 100%; min-width: 0; touch-action: pan-y; }
   .wp-chartwrap svg { display: block; max-width: 100%; }
   .wp-stage { flex: 0 0 auto; position: relative; width: 100%; margin: 0 0 8px; background: #0a0a12; border: 2px solid var(--c, #444); border-radius: 8px; overflow: hidden; line-height: 0; text-align: center; }
-  .wp-stage canvas { display: block; margin: 0 auto; max-width: 100%; height: 200px; aspect-ratio: 528 / 297; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .wp-stage canvas { display: block; margin: 0 auto; max-width: 100%; height: 100%; aspect-ratio: 528 / 297; image-rendering: pixelated; image-rendering: crisp-edges; }
   .wp-pxnote { position: absolute; right: 6px; bottom: 4px; font-size: .55rem; line-height: 1; color: #ffffff88; text-transform: uppercase; letter-spacing: .06em; pointer-events: none; }
   .wp-sheet.wp-pxon .wp-chartwrap { display: flex; flex-direction: column; }
+  .wp-sheet.wp-pxon .wp-side { display: none !important; }   /* the replay is the show: the list of top plays comes back when it stops */
+  .wp-sheet.wp-pxon.wp-small .wp-last { display: none !important; }
+  .wp-stageclip { position: absolute; inset: 0; margin: auto; height: 100%; aspect-ratio: 16 / 9; max-width: 100%; background: #000; z-index: 1; }
+  .wp-stageclip.pending { opacity: 0; pointer-events: none; }
+  .wp-stageclip .wp-clipbox, .wp-stageclip .wp-clipbox.auto { position: absolute; inset: 0; padding: 0; border-radius: 0; background: #000; }
+  .wp-stageclip iframe { width: 100%; height: 100%; border: 0; }
+  .wp-stage:has(.wp-stageclip:not(.pending)) canvas { position: absolute; z-index: 2; right: 6px; bottom: 6px; width: 32%; height: auto; max-width: none; margin: 0; border: 2px solid var(--c, #444); border-radius: 4px; box-shadow: 0 2px 10px #000a; }
+  .wp-stage:has(.wp-stageclip:not(.pending)) .wp-pxnote { display: none; }
+  #wp-snd.off { opacity: .55; }
   .wp-side { width: 100%; min-width: 0; }
   /* The plays sit beneath the chart; on a wide card they run in two columns so ten still fit without a long scroll. */
   .wp-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; align-items: start; }
@@ -2461,7 +2470,7 @@
   <div class="wp-card">
     <div class="wp-head">
       <div class="wp-ttl"><a class="wp-brand" id="wp-brand" href="rumbles.html" hidden>Rumble Central &rsaquo;</a><div class="wp-title" id="wp-title"></div><div class="wp-sub" id="wp-sub"></div><div class="wp-story" id="wp-story"></div><div class="wp-ticker" id="wp-ticker" hidden></div></div>
-      <div class="wp-btns"><button type="button" id="wp-replay" class="refresh-btn" aria-label="Replay the week" title="Watch the week play out">&#8635;</button><button type="button" id="wp-rosters-btn" class="refresh-btn" title="Both starting rosters with their points">Rosters</button><button type="button" id="wp-share" class="refresh-btn" title="Share a link that opens this matchup in Rumble Central and replays it">Share</button><button type="button" id="wp-close" class="refresh-btn" aria-label="Close">&times;</button></div>
+      <div class="wp-btns"><button type="button" id="wp-snd" class="refresh-btn" aria-label="Sound" title="Music and sound bites" hidden>&#128266;</button><button type="button" id="wp-replay" class="refresh-btn" aria-label="Replay the week" title="Watch the week play out">&#8635;</button><button type="button" id="wp-rosters-btn" class="refresh-btn" title="Both starting rosters with their points">Rosters</button><button type="button" id="wp-share" class="refresh-btn" title="Share a link that opens this matchup in Rumble Central and replays it">Share</button><button type="button" id="wp-close" class="refresh-btn" aria-label="Close">&times;</button></div>
     </div>
     <div class="wp-body">
       <div class="wp-chartwrap" id="wp-chartwrap"><div class="wp-stage" id="wp-stage" hidden><canvas id="wp-px" width="528" height="297"></canvas><div class="wp-pxnote" id="wp-pxnote">Pixel replay &middot; an illustration</div></div><div id="wp-chart"></div><div id="wp-tipx" class="trend-tip" hidden></div><div id="wp-last-top" class="wp-last" hidden></div><div id="wp-last-bot" class="wp-last" hidden></div><div id="wp-read" class="wp-read" hidden></div><div id="wp-proj" class="wp-proj" hidden></div><div id="wp-repl" class="wp-clutch wp-repl" hidden></div><div id="wp-clutch" class="wp-clutch" hidden></div><div class="wp-rosters" id="wp-rosters" hidden></div><div id="wp-pop" class="wp-pop" hidden></div></div>
@@ -8517,6 +8526,7 @@
     });
     document.getElementById("wp-share").addEventListener("click", function () { wpShare(); });
     document.getElementById("wp-replay").addEventListener("click", function () { wpPlayStart(); });
+    document.getElementById("wp-snd").addEventListener("click", wpSndToggle);
     document.getElementById("wp-rosters-btn").addEventListener("click", function () {
       var pm = wpOpenKey && wpPairs[wpOpenKey], el = document.getElementById("wp-rosters");
       if (!pm) return;
@@ -10208,6 +10218,11 @@
   function wpClipEsc(e) { if (e.key === "Escape") wpClipsClear(); }
   function wpClipMount(li) {
     var box = document.createElement("div");
+    if (wpPx.fit) {   // during the pixel replays the video plays in the stage, the pixel replay in its corner
+      var slot = document.createElement("div"); slot.className = "wp-stageclip"; box.className = "wp-clipbox auto"; slot.appendChild(box);
+      document.getElementById("wp-stage").appendChild(slot);
+      return { root: slot, box: box };
+    }
     if (wpBigClip()) {
       var md = document.createElement("div"); md.className = "wp-clipmodal";
       var card = document.createElement("div"); card.className = "wp-clipcard";
@@ -10415,7 +10430,7 @@
     var pj2 = document.getElementById("wp-proj"); if (pj2) pj2.hidden = true; var rd2 = document.getElementById("wp-read"); if (rd2) rd2.hidden = true;
     [].forEach.call(document.querySelectorAll("#wp-chart .wp-wl.on"), wpLabelReset); wpPlay.wl = null;
     if (wpPlay.clip) { var stop = wpPlay.clip; wpPlay.clip = null; stop(true); }
-    wpPxStop();
+    wpPxStop(); wpSndStop();
     var svg = document.querySelector("#wp-chart svg.wp-svg"), btn = document.getElementById("wp-replay");
     if (svg) svg.style.clipPath = "";
     [].forEach.call(document.querySelectorAll("#wp-list li.wp-wait"), function (li) { li.classList.remove("wp-wait"); });
@@ -10480,7 +10495,7 @@
               if (e.data === 1 && !played) {
                 // It is playing. The clip is as long as the play (end minus start); stop it ourselves at that point, whatever the player
                 // does at the end (a Short may loop), so it can never run on or repeat.
-                played = true; clearTimeout(dog); reveal();
+                played = true; wpPx.clipOk = true; clearTimeout(dog); reveal();
                 dog = setTimeout(function () { try { player.pauseVideo(); } catch (x) { /* fine */ } finish(); }, ((Number(cl.e) || 15) - (Number(cl.s) || 0) + 1) * 1000);
               }
             },
@@ -10658,6 +10673,68 @@
     b.disabled = !ok; b.title = ok ? "Watch the week play out" : "Nothing to replay yet: this week has not started";
   }
 
+  // ---- Sound for the pixel replay, the same as the hub's game replays: a random track from the recap soundtrack (2-17; the opening theme is the weekly recap's) and a
+  // soundboard call on the big plays. Starts with the replay; the button in the header mutes it (shared with the game replays).
+  var wpSnd = { on: true, a: null, cur: 0, n: 17, cues: {}, GG: {}, base: "/audio/sfx/", last: "", gap: 0, duck: false, tm: 0, armed: false, loaded: false, run: false };
+  try { wpSnd.on = localStorage.getItem("gvSound") !== "0"; } catch (x) { /* default on */ }
+  function wpSndLoad() {
+    if (wpSnd.loaded) return; wpSnd.loaded = true;
+    fetch("/audio/sfx/manifest.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.cues) { wpSnd.cues = d.cues; if (d.base) wpSnd.base = d.base; } }).catch(function () { /* no soundboard */ });
+    fetch("/audio/sfx/goodguy.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { ((d && d.players) || []).forEach(function (x) { wpSnd.GG[String(x)] = 1; }); }).catch(function () { /* none */ });
+  }
+  function wpSVol() { return wpSnd.on ? 0.6 * (wpSnd.duck ? 0.3 : 1) : 0; }
+  function wpSFade(a, to, ms, done) { clearInterval(a._f); var from = a.volume, t0 = performance.now(); a._f = setInterval(function () { var k = Math.min(1, (performance.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); if (done) done(); } }, 50); }
+  function wpMusicNext() {
+    var old = wpSnd.a, k; do { k = 2 + Math.floor(Math.random() * (wpSnd.n - 1)); } while (k === wpSnd.cur);
+    if (old) wpSFade(old, 0, 600, function () { old.pause(); });
+    wpSnd.cur = k; var a = new Audio("/audio/recap/t" + (k < 10 ? "0" : "") + k + ".mp3"); a.volume = 0; a.muted = !wpSnd.on; wpSnd.a = a; a.onended = function () { if (wpSnd.a === a && wpSnd.run) wpMusicNext(); };
+    var pr = a.play(); if (pr && pr.then) pr.then(function () { if (wpSnd.a === a) wpSFade(a, wpSVol(), 900); }, function () { if (wpSnd.a === a) wpSnd.a = null; wpSArm(); });
+  }
+  function wpSArm() {   // the browser wants a tap before any sound: the music starts on the first one
+    if (wpSnd.armed) return; wpSnd.armed = true;
+    var once = function () { document.removeEventListener("pointerdown", once, true); document.removeEventListener("keydown", once, true); wpSnd.armed = false; if (!wpSnd.a && wpSnd.on && wpSnd.run) wpMusicNext(); };
+    document.addEventListener("pointerdown", once, true); document.addEventListener("keydown", once, true);
+  }
+  function wpSndBtn() { var b = document.getElementById("wp-snd"); if (b) { b.hidden = !wpSnd.run; b.classList.toggle("off", !wpSnd.on); b.setAttribute("aria-pressed", wpSnd.on); b.innerHTML = wpSnd.on ? "&#128266;" : "&#128263;"; } }
+  function wpSndStart() { wpSndLoad(); wpSnd.run = true; wpSndBtn(); if (wpSnd.on && !wpSnd.a) wpMusicNext(); }
+  function wpSndStop() {
+    wpSnd.run = false; clearTimeout(wpSnd.tm); var a = wpSnd.a; wpSnd.a = null; wpSndBtn();
+    if (a) wpSFade(a, 0, 900, function () { a.pause(); });
+  }
+  function wpSndToggle() {
+    wpSnd.on = !wpSnd.on; try { localStorage.setItem("gvSound", wpSnd.on ? "1" : "0"); } catch (x) { /* private mode */ }
+    wpSndBtn(); var a = wpSnd.a; if (a) { a.muted = !wpSnd.on; wpSFade(a, wpSVol(), 200); } else if (wpSnd.on && wpSnd.run) wpMusicNext();
+  }
+  function wpSDuck(on) { wpSnd.duck = on; if (wpSnd.a && wpSnd.on) wpSFade(wpSnd.a, wpSVol(), on ? 350 : 700); }
+  function wpBite(f) {
+    var a = new Audio(/^(\/|https?:)/.test(f) ? f : wpSnd.base + f); a.volume = 1; wpSDuck(true); a.onended = function () { wpSDuck(false); };
+    var pr = a.play(); if (pr && pr.catch) pr.catch(function () { wpSDuck(false); });
+  }
+  function wpCueKeys(e, inf, rl, nm) {   // what happened and who: the keys to try, best first (the same calls as the weekly recap)
+    var lab = e.label || "", td = /\bTD\b/.test(lab), ym = /(\d+)\s*yd/.exec(lab), y = ym ? +ym[1] : 0, k = [], tm = inf.team;
+    if (/field goal/i.test(lab)) return /missed/i.test(lab) ? ["fgMiss"] : y >= 50 ? ["fgLong", "fg"] : ["fg"];
+    if ((wpSnd.GG[e.sid] || wpSnd.GG[nm]) && (td || y >= 15)) k.push("goodGuy");
+    if (/fumble/i.test(lab)) k.push("fumble");
+    if (/interception|pick-six/i.test(lab)) { if (td) k.push("pickSix"); k.push("pick"); }
+    if (/sack/i.test(lab)) k.push("sack");
+    if (/safety/i.test(lab)) k.push("safety");
+    if (/sack|safety|interception|pick-six/i.test(lab)) k.push("defense");
+    if (!td && y >= 10 && /\brun\b|rush|scramble/i.test(lab)) k.push("runEffort");
+    if (!td && y >= 12 && y < 30 && /pass|catch|run|rush|rec|scramble/i.test(lab)) k.push("firstDown");
+    if (tm === "LV" && e.pts > 0 && (td || y >= 20)) k.push("raiders");
+    if (tm === "BUF" && (td || y >= 20)) k.push("bills");
+    if (td && y >= 40) k.push("tdLong"); if (td && /run/i.test(lab) && y >= 5 && y <= 20) k.push("tdRunMid"); if (td && /run/i.test(lab)) k.push("tdRun"); if (td && /catch|rec/i.test(lab) && y >= 15) k.push("tdCatch"); if (td) k.push("td"); if (y >= 30) k.push("bigGain");
+    if (!inf.def && rl && rl.dn === 3) k.push("thirdDown");
+    k.push("any"); return k;
+  }
+  function wpSfxFor(e, inf, rl, nm, sc) {   // one call per play at most, landing on the action, never on top of the last one
+    if (!wpSnd.on || !wpSnd.run || Date.now() < wpSnd.gap) return;
+    var keys = wpCueKeys(e, inf, rl, nm), pk = null, h = 0, str = e.sid + ":" + e.t; for (var q = 0; q < str.length; q++) h = (h * 31 + str.charCodeAt(q)) >>> 0;
+    for (var i = 0; i < keys.length; i++) { var l = wpSnd.cues[keys[i]]; if (l && l.length && keys[i] !== wpSnd.last && (keys[i] !== "any" || h % 5 < 2)) { pk = keys[i]; break; } }
+    if (!pk) return;
+    var l2 = wpSnd.cues[pk], f = l2[Math.floor(Math.random() * l2.length)], at = Math.max(1.2, (sc && sc.scoreT != null ? sc.scoreT : 2.4) / (sc && sc.tempo || 1) - 0.9);
+    clearTimeout(wpSnd.tm); wpSnd.tm = setTimeout(function () { if (!wpPlay.on || !wpSnd.on || Date.now() < wpSnd.gap) return; wpSnd.last = pk; wpSnd.gap = Date.now() + 2500; wpBite(f); }, at * 1000);
+  }
   // ---- The pixel stage: every scoring play of the matchup is re-enacted 8-bit style above the chart as the line reaches it.
   // The engine, player looks, builds and ratings are the hub's (same origin); the plays are staged from the timeline's own labels, and from the
   // hub's real play-by-play when it has that week (the current season). An illustration, labelled as one.
@@ -10727,18 +10804,20 @@
       photo: inf.def ? "https://sleepercdn.com/images/team_logos/nfl/" + e.sid.toLowerCase() + ".png" : "https://sleepercdn.com/content/nfl/players/thumb/" + e.sid + ".jpg", def: inf.def, pos: String(inf.pos).toLowerCase(), wt: (D.bld[e.sid] || [])[1] };
     var sc = R.scene(lb, turn ? other : mine, turn ? mine : other, turn, { force: true, real: rl, ppl: ppl, ids: { main: e.sid, mate: mate && mate.sid }, matePos: mate ? wpPxInfo(pm, mate.sid).pos : "", pos: inf.pos,
       l: game.replace("@", " @ "), r: rl ? "Q" + rl.q + " " + String(rl.c).replace(/^0/, "") : "", who: who, col: col, endc: endc, nm: nm, cap: cap });
-    if (sc) { sc.endCard = true; sc.dur = (sc.dur || sc.end) + 1.1; sc.tempo = (sc.tempo || 1) * 1.15; sc.dur /= 1.15; sc._col = col; }
+    if (sc) { sc._e = e; sc._inf = inf; sc._rl = rl; sc._nm = nm; sc.endCard = true; sc.dur = (sc.dur || sc.end) + 1.1; sc.tempo = (sc.tempo || 1) * 1.15; sc.dur /= 1.15; sc._col = col; }
     return sc;
   }
   // While the pixel replays run the chart moves to the bottom and is drawn shorter, to leave the stage its room; stopping puts it back.
   function wpChartFit(pm, withStage) {
-    var wrap = document.getElementById("wp-chart"), stage = document.getElementById("wp-stage"), cv = document.getElementById("wp-px");
+    var wrap = document.getElementById("wp-chart"), stage = document.getElementById("wp-stage"), sheet = document.getElementById("wp-sheet");
+    sheet.classList.toggle("wp-pxon", !!withStage);   // first: the list of top plays goes, so the chart can have the whole width
     var W = Math.max(240, Math.floor(wrap.clientWidth || 320)), land = wpRot || window.matchMedia("(max-height: 500px) and (orientation: landscape)").matches, desk = wpDesk();
     var H = desk ? wpDeskH() : land ? Math.max(150, (wpRot ? window.innerWidth : window.innerHeight) - 84) : Math.min(Math.max(240, window.innerHeight - 330), Math.max(210, Math.round(W * (W > 700 ? 0.5 : 0.7))));
     if (withStage) {
-      var sh = Math.max(110, Math.min(Math.round(W * 297 / 528), Math.round(H * 0.5), Math.round(window.innerHeight * 0.42)));
-      cv.style.height = sh + "px"; stage.hidden = false; document.getElementById("wp-sheet").classList.add("wp-pxon");
-      H = Math.max(150, H - sh - 12);
+      var sh, ch;
+      if (land) { ch = Math.max(120, Math.round(H * 0.4)); sh = Math.max(100, Math.min(Math.round(W * 297 / 528), H - ch - 10)); }   // a phone on its side: a thin chart under a big stage
+      else { sh = Math.max(110, Math.min(Math.round(W * 297 / 528), Math.round(H * 0.5), Math.round(window.innerHeight * 0.42))); ch = Math.max(150, H - sh - 12); }
+      stage.style.height = sh + "px"; stage.hidden = false; sheet.classList.toggle("wp-small", land || ch < 160); H = ch;
     }
     var c = wpChartSvg(pm, W, H, false); wpGeom = c.geom; wrap.innerHTML = c.svg; wpPx.fit = !!withStage;
   }
@@ -10747,22 +10826,42 @@
     clearTimeout(wpPx.tm); wpPx.done = null;
     if (keep) return;
     var st = document.getElementById("wp-stage"); if (st) st.hidden = true;
-    var sh = document.getElementById("wp-sheet"); if (sh) sh.classList.remove("wp-pxon");
+    var sh = document.getElementById("wp-sheet"); if (sh) sh.classList.remove("wp-pxon"); sh.classList.remove("wp-small");
+    var sc0 = document.querySelector("#wp-stage .wp-stageclip"); if (sc0 && sc0.parentNode) sc0.parentNode.removeChild(sc0);
     if (wpPx.fit) { wpPx.fit = false; var pmx = wpOpenKey && wpPairs[wpOpenKey]; if (pmx) wpChartFit(pmx, false); }
   }
   // Show one scoring play's pixel replay in the stage; done() when it has played (or at once, if it cannot be staged).
-  function wpPlayPx(pm, nt, done) {
-    var fin = false;
+  // opts.pip: it loops in the corner while the play's own clip runs, with no call and no end of its own.
+  function wpPlayPx(pm, nt, done, opts) {
+    var fin = false, pip = !!(opts && opts.pip);
     function end() { if (fin) return; fin = true; wpPxStop(true); done(); }
     if (!wpPx.D.num) { done(); return; }
     var sc = null; try { sc = wpPxScene(pm, nt); } catch (x) { sc = null; }
     if (!sc) { done(); return; }
     var st = document.getElementById("wp-stage"), cv = document.getElementById("wp-px");
     st.style.setProperty("--c", sc._col || "#444"); st.hidden = false; document.getElementById("wp-sheet").classList.add("wp-pxon");
+    if (pip && sc.hud) sc.hud.cap = null;   // the clip has the caption
     wpPx.fin = end;
-    try { wpPx.stop = window.DTFRetro.play(cv, sc, function () { return false; }); } catch (x) { end(); return; }
-    wpPx.tm = setTimeout(end, ((sc.end || 3) / (sc.tempo || 1) + 1.9) * 1000);
-    if (window.__wpEvents) window.__wpEvents.push("px:" + (nt.ev[0] && nt.ev[0].label));
+    try { wpPx.stop = window.DTFRetro.play(cv, sc, function () { return false; }, pip); } catch (x) { end(); return; }
+    if (!pip) { wpPx.tm = setTimeout(end, ((sc.end || 3) / (sc.tempo || 1) + 1.9) * 1000); if (sc._e) wpSfxFor(sc._e, sc._inf, sc._rl, sc._nm, sc); }
+    if (window.__wpEvents) window.__wpEvents.push((pip ? "pip:" : "px:") + (nt.ev[0] && nt.ev[0].label));
+  }
+  // The notch holding this swing's row, and the swing row holding this notch's play (a play with video).
+  function wpNotchOf(pm, li) {
+    var ck = li.getAttribute("data-ck") || "", i = ck.lastIndexOf(":"), sid = ck.slice(0, i), t = Number(ck.slice(i + 1)), hit = null;
+    pm.notches.forEach(function (nt) { if (nt.ev.some(function (e) { return e.sid === sid && Math.abs(e.t - t) <= 3; })) hit = hit || nt; });
+    return hit;
+  }
+  function wpLiOf(rows, nt) {
+    return rows.filter(function (li) { if (!li.classList.contains("has-clip") || li._px) return false; var ck = li.getAttribute("data-ck") || "", i = ck.lastIndexOf(":"), sid = ck.slice(0, i), t = Number(ck.slice(i + 1)); return nt.ev.some(function (e) { return e.sid === sid && Math.abs(e.t - t) <= 3; }); })[0] || null;
+  }
+  // One beat of the replay: a play with video plays the video in the stage with its pixel replay in the corner; one without gets the stage to itself.
+  // A video that never plays here falls back to the full pixel replay.
+  function wpPlayBeat(pm, nt, li, done) {
+    if (!li) { wpPlayPx(pm, nt, done); return; }
+    li._px = true; wpPx.clipOk = false;
+    if (nt) wpPlayPx(pm, nt, function () { }, { pip: true });
+    wpPlayClip(li, function () { wpPxStop(true); if (!wpPx.clipOk && nt) wpPlayPx(pm, nt, done); else done(); });
   }
   function wpPlayStart(from) {
     var pm = wpOpenKey && wpPairs[wpOpenKey];
@@ -10771,6 +10870,7 @@
     if (pm && Math.min(window.innerWidth, window.innerHeight) <= 700) { if (!wpLandMode) wpLockLandscape(); wpLandMode = true; }   // a phone: the sheet stays in landscape from here until it is closed, however it is held
     if (pm && wpLandMode && wpOrient(true)) { /* laid out again for the turned sheet */ }
     if (pm && window.__wpNoPx !== true && !wpPx.fit) wpChartFit(pm, true);
+    wpSndStart();
     var svg = document.querySelector("#wp-chart svg.wp-svg");
     if (!pm || !svg || !wpGeom) { wpUnblind(); return; }
     wpPxLoad(wpSeasonOf(), pm.win.week).catch(function () { /* the chart replays without the stage */ });
@@ -10869,7 +10969,7 @@
           // a phone on its side shows the list in a panel beside the chart: keep the newest swing in view there
           if ((wpRot || window.matchMedia("(max-height: 500px) and (orientation: landscape)").matches) && li.scrollIntoView) { try { li.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (x) { /* fine */ } }
           var mk = svg.querySelector('.wp-mk[data-n="' + li.getAttribute("data-n") + '"]'); if (mk) mk.classList.add("wp-now");
-          if (li.classList.contains("has-clip")) queue.push(li);
+          if (li.classList.contains("has-clip") && !li._px) queue.push(li);
         }
       });
       if (clutch && !clutchShown && p >= clutch.x) { clutchShown = clutchOn = true; wpClutchShow(pm, clutch); }
@@ -10882,11 +10982,13 @@
       }
       if (!paused && pxq.length) {   // the scoring play just reached is re-enacted above the chart; the line waits for it
         paused = true;
-        var pnt = pxq.shift(), pgo = function () { paused = false; lastNow = performance.now(); };
-        wpPlayPx(pm, pnt, pgo);
+        var pnt = pxq.shift(), pgo = function () { paused = false; lastNow = performance.now(); }, pli = wpLiOf(rows, pnt);
+        queue = queue.filter(function (q) { return q !== pli; });
+        wpPlayBeat(pm, pnt, pli, pgo);
       } else if (!paused && queue.length) {
         paused = true;
-        wpPlayClip(queue.shift(), function () { paused = false; lastNow = performance.now(); });
+        var cli = queue.shift(), cgo = function () { paused = false; lastNow = performance.now(); };
+        wpPlayBeat(pm, wpNotchOf(pm, cli), cli, cgo);
       }
       wpPlay.raf = requestAnimationFrame(frame);
     }
