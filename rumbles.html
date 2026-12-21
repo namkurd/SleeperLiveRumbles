@@ -1939,6 +1939,10 @@
   .wp-body { display: flex; flex-direction: column; gap: 10px; align-items: stretch; position: relative; }
   .wp-chartwrap { position: relative; flex: 0 0 auto; width: 100%; min-width: 0; touch-action: pan-y; }
   .wp-chartwrap svg { display: block; max-width: 100%; }
+  .wp-stage { flex: 0 0 auto; position: relative; width: 100%; margin: 0 0 8px; background: #0a0a12; border: 2px solid var(--c, #444); border-radius: 8px; overflow: hidden; line-height: 0; text-align: center; }
+  .wp-stage canvas { display: block; margin: 0 auto; max-width: 100%; height: 200px; aspect-ratio: 528 / 297; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .wp-pxnote { position: absolute; right: 6px; bottom: 4px; font-size: .55rem; line-height: 1; color: #ffffff88; text-transform: uppercase; letter-spacing: .06em; pointer-events: none; }
+  .wp-sheet.wp-pxon .wp-chartwrap { display: flex; flex-direction: column; }
   .wp-side { width: 100%; min-width: 0; }
   /* The plays sit beneath the chart; on a wide card they run in two columns so ten still fit without a long scroll. */
   .wp-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; align-items: start; }
@@ -2460,7 +2464,7 @@
       <div class="wp-btns"><button type="button" id="wp-replay" class="refresh-btn" aria-label="Replay the week" title="Watch the week play out">&#8635;</button><button type="button" id="wp-rosters-btn" class="refresh-btn" title="Both starting rosters with their points">Rosters</button><button type="button" id="wp-share" class="refresh-btn" title="Share a link that opens this matchup in Rumble Central and replays it">Share</button><button type="button" id="wp-close" class="refresh-btn" aria-label="Close">&times;</button></div>
     </div>
     <div class="wp-body">
-      <div class="wp-chartwrap" id="wp-chartwrap"><div id="wp-chart"></div><div id="wp-tipx" class="trend-tip" hidden></div><div id="wp-last-top" class="wp-last" hidden></div><div id="wp-last-bot" class="wp-last" hidden></div><div id="wp-read" class="wp-read" hidden></div><div id="wp-proj" class="wp-proj" hidden></div><div id="wp-repl" class="wp-clutch wp-repl" hidden></div><div id="wp-clutch" class="wp-clutch" hidden></div><div class="wp-rosters" id="wp-rosters" hidden></div><div id="wp-pop" class="wp-pop" hidden></div></div>
+      <div class="wp-chartwrap" id="wp-chartwrap"><div class="wp-stage" id="wp-stage" hidden><canvas id="wp-px" width="528" height="297"></canvas><div class="wp-pxnote" id="wp-pxnote">Pixel replay &middot; an illustration</div></div><div id="wp-chart"></div><div id="wp-tipx" class="trend-tip" hidden></div><div id="wp-last-top" class="wp-last" hidden></div><div id="wp-last-bot" class="wp-last" hidden></div><div id="wp-read" class="wp-read" hidden></div><div id="wp-proj" class="wp-proj" hidden></div><div id="wp-repl" class="wp-clutch wp-repl" hidden></div><div id="wp-clutch" class="wp-clutch" hidden></div><div class="wp-rosters" id="wp-rosters" hidden></div><div id="wp-pop" class="wp-pop" hidden></div></div>
       <div class="wp-side"><div class="wp-listh" id="wp-listh">Biggest swings</div><div class="wp-list" id="wp-list"></div><p class="wp-hint">Notches along the bottom are scoring plays. Hover or drag across the chart for the score and win probability at any moment; stop on a notch to see the play.</p></div>
     </div>
   </div>
@@ -10411,6 +10415,7 @@
     var pj2 = document.getElementById("wp-proj"); if (pj2) pj2.hidden = true; var rd2 = document.getElementById("wp-read"); if (rd2) rd2.hidden = true;
     [].forEach.call(document.querySelectorAll("#wp-chart .wp-wl.on"), wpLabelReset); wpPlay.wl = null;
     if (wpPlay.clip) { var stop = wpPlay.clip; wpPlay.clip = null; stop(true); }
+    wpPxStop();
     var svg = document.querySelector("#wp-chart svg.wp-svg"), btn = document.getElementById("wp-replay");
     if (svg) svg.style.clipPath = "";
     [].forEach.call(document.querySelectorAll("#wp-list li.wp-wait"), function (li) { li.classList.remove("wp-wait"); });
@@ -10652,14 +10657,123 @@
     var ok = wpCanReplay(pm);
     b.disabled = !ok; b.title = ok ? "Watch the week play out" : "Nothing to replay yet: this week has not started";
   }
+
+  // ---- The pixel stage: every scoring play of the matchup is re-enacted 8-bit style above the chart as the line reaches it.
+  // The engine, player looks, builds and ratings are the hub's (same origin); the plays are staged from the timeline's own labels, and from the
+  // hub's real play-by-play when it has that week (the current season). An illustration, labelled as one.
+  var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
+  function wpPxLoad(season, week) {
+    var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=1").then(function () {
+      return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
+    }).then(function (r) {
+      var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
+      Object.keys(r[0]).forEach(function (k) { var o = r[0][k]; if (!o) return; if (o.number != null) D.num[k] = o.number; if (o.full_name) D.nm[k] = o.full_name; });
+      D.lk = r[2]; D.rat = r[3]; D.bld = r[4]; D.skin = r[5]; D.season = String((r[6] || {}).season || "");
+      try { window.DTFRetro.setData(r[1]); } catch (x) { /* fine */ }
+    });
+    return wpPx.ready.then(function () {
+      var key = season + "." + week;
+      if (wpPx.D.season && String(season) === wpPx.D.season && wpPx.rpKey !== key) { wpPx.rpKey = key; return jget("/data/realplays/w" + week + ".json").then(function (d) { wpPx.rp = d; }); }
+      if (String(season) !== wpPx.D.season) { wpPx.rp = null; wpPx.rpKey = ""; }
+    });
+  }
+  function wpPxInfo(pm, sid) {
+    var all = pm.mine.concat(pm.theirs), p = all.filter(function (q) { return q.sid === sid; })[0];
+    var def = /^[A-Z]{2,4}$/.test(sid) || (p && p.pos === "DEF"), tm = def ? sid : (p && p.team) || (pm.doc.tm || {})[sid] || "";
+    return { sid: sid, def: def, team: tm, pos: (p && p.pos) || "", name: (p && (p.full || p.name)) || pm.names[sid] || "" };
+  }
+  function wpPxReal(pm, e, inf, game) {   // the real play behind a label like "34 yd TD catch": same player, yards and result, in this game
+    var RP = wpPx.rp; if (!RP) return null;
+    var lb = e.label || "", tq = String(game || "").split("@"), mm = /(\d+) yd/.exec(lb);
+    if (inf.def) {
+      var dl = RP["D:" + e.sid]; if (!dl) return null;
+      var isI = /interception|pick/i.test(lb), isF = !isI && /fumble/i.test(lb), tdd = /\bTD\b/.test(lb);
+      return dl.filter(function (x) { return (isI ? x.t === "int" : isF ? x.t === "fum" : false) && !!x.td === tdd && (!mm || x.ry === +mm[1]) && (!tq[1] || x.aw === tq[0] && x.ho === tq[1]); })[0] || null;
+    }
+    var list = RP[e.sid] || []; if (!mm) return null;
+    if (/field goal/i.test(lb)) { var miss = /missed/i.test(lb); return list.filter(function (x) { return x.fg && x.y === +mm[1] && !!x.made === !miss && (!tq[1] || x.aw === tq[0] && x.ho === tq[1]); })[0] || null; }
+    var yd = +mm[1], td = /\bTD\b/.test(lb), pass = /pass|catch|rec/i.test(lb);
+    var hit = list.filter(function (x) { return !x.fg && x.y === yd && !!x.td === td && (!/run|rush/i.test(lb) || !x.p) && (!pass || !!x.p) && (!tq[1] || (x.aw === tq[0] && x.ho === tq[1])); });
+    if (!hit.length && pass && /pass/i.test(lb)) {   // the passer has no entry of his own: find the throw by the receiver's entry
+      var ln = String(inf.name || "").replace(/\s+(sr|jr|ii|iii|iv|v)\.?$/i, "").split(" ").pop().toLowerCase();
+      Object.keys(RP).forEach(function (k) { if (hit.length || k.indexOf("D:") === 0) return; (RP[k] || []).forEach(function (x) {
+        if (!hit.length && x.p && !x.fg && x.y === yd && !!x.td === td && (!tq[1] || (x.aw === tq[0] && x.ho === tq[1])) && String(x.qn || "").toLowerCase().split(".").pop() === ln) hit.push(x); }); });
+    }
+    return hit[0] || null;
+  }
+  function wpPxScene(pm, nt) {
+    var D = wpPx.D, R = window.DTFRetro; if (!R || !R.scene) return null;
+    var evs = nt.ev.filter(function (e) { return !/scoring adjustment|stat correction|allowed/i.test(e.label || "") && e.pts !== 0; });
+    var e = evs.sort(function (a, b) { return Math.abs(b.pts) - Math.abs(a.pts); })[0]; if (!e) return null;
+    var lb = e.label || "", yds = /(\d+)\s*yd/.exec(lb);
+    if (!(/\bTD\b|touchdown|interception|fumble|safety|sack|-pt (pass|run|catch)|field goal/i.test(lb) || yds && +yds[1] >= 8 || Math.abs(e.pts) >= 4)) return null;   // a scoring play, not a stat line
+    if (/blocked/i.test(lb)) return null;
+    var inf = wpPxInfo(pm, e.sid), game = (pm.doc.tg || {})[inf.team]; if (!inf.team || !game) return null;
+    var teams = game.split("@"), mine = inf.team, other = teams[0] === mine ? teams[1] : teams[0];
+    var turn = /interception|fumble recovery|forced fumble|sack|safety|pick-six|interception return/i.test(lb) && inf.def;
+    var one = function (id, name) { var n = D.nm[id] || name || ""; var b = D.bld[id] || []; return { no: D.num[id], skin: D.skin[id], ht: b[0], wt: b[1], name: n, look: D.lk[String(n).toLowerCase()], rt: D.rat[id] }; };
+    var rl = wpPxReal(pm, e, inf, game), ppl = { main: inf.def ? null : one(e.sid, inf.name) };
+    var mate = evs.filter(function (q) { return q.sid !== e.sid && (q.side > 0) === (e.side > 0) && !/^[A-Z]{2,4}$/.test(q.sid); })[0];
+    if (mate) ppl.mate = one(mate.sid, pm.names[mate.sid]);
+    if (!ppl.mate && rl) { if (rl.qb && rl.qb !== e.sid) ppl.mate = one(rl.qb, rl.qn); else if (rl.rc && rl.rc[0] && rl.rc[0] !== e.sid) ppl.mate = one(rl.rc[0], rl.rc[1]); }
+    if (rl && rl.qb) ppl.qb = one(rl.qb, rl.qn);
+    if (rl && rl.tk) rl.tk.forEach(function (x, i) { if (x[0]) ppl["tk" + (i ? 2 : "")] = one(x[0], x[1]); });
+    var col = wpResolve(e.side > 0 ? pm.col.mine : pm.col.theirs), who = e.side > 0 ? pm.me.name : pm.t.name;
+    var nm = String(inf.name).replace(/[^A-Za-z0-9'\-. ]+/g, " ").trim();
+    var cap = (nm + " " + lb).replace(/[^A-Za-z0-9!'\-+.:@& ]+/g, " ").replace(/ +/g, " ").trim();
+    var pts = (e.pts >= 0 ? "+" : "-") + Math.abs(e.pts).toFixed(1).replace(/\.0$/, "");
+    var endc = { who: who, name: nm, lab: lb.replace(/\s*\bTD\b\s*/, " ").replace(/\s*\(([^)]+)\)/, " by $1").replace(/\s+/g, " ").trim(), td: /\bTD\b|touchdown/i.test(lb), link: "", pts: pts, neg: e.pts < 0, cum: "",
+      photo: inf.def ? "https://sleepercdn.com/images/team_logos/nfl/" + e.sid.toLowerCase() + ".png" : "https://sleepercdn.com/content/nfl/players/thumb/" + e.sid + ".jpg", def: inf.def, pos: String(inf.pos).toLowerCase(), wt: (D.bld[e.sid] || [])[1] };
+    var sc = R.scene(lb, turn ? other : mine, turn ? mine : other, turn, { force: true, real: rl, ppl: ppl, ids: { main: e.sid, mate: mate && mate.sid }, matePos: mate ? wpPxInfo(pm, mate.sid).pos : "", pos: inf.pos,
+      l: game.replace("@", " @ "), r: rl ? "Q" + rl.q + " " + String(rl.c).replace(/^0/, "") : "", who: who, col: col, endc: endc, nm: nm, cap: cap });
+    if (sc) { sc.endCard = true; sc.dur = (sc.dur || sc.end) + 1.1; sc.tempo = (sc.tempo || 1) * 1.15; sc.dur /= 1.15; sc._col = col; }
+    return sc;
+  }
+  // While the pixel replays run the chart moves to the bottom and is drawn shorter, to leave the stage its room; stopping puts it back.
+  function wpChartFit(pm, withStage) {
+    var wrap = document.getElementById("wp-chart"), stage = document.getElementById("wp-stage"), cv = document.getElementById("wp-px");
+    var W = Math.max(240, Math.floor(wrap.clientWidth || 320)), land = wpRot || window.matchMedia("(max-height: 500px) and (orientation: landscape)").matches, desk = wpDesk();
+    var H = desk ? wpDeskH() : land ? Math.max(150, (wpRot ? window.innerWidth : window.innerHeight) - 84) : Math.min(Math.max(240, window.innerHeight - 330), Math.max(210, Math.round(W * (W > 700 ? 0.5 : 0.7))));
+    if (withStage) {
+      var sh = Math.max(110, Math.min(Math.round(W * 297 / 528), Math.round(H * 0.5), Math.round(window.innerHeight * 0.42)));
+      cv.style.height = sh + "px"; stage.hidden = false; document.getElementById("wp-sheet").classList.add("wp-pxon");
+      H = Math.max(150, H - sh - 12);
+    }
+    var c = wpChartSvg(pm, W, H, false); wpGeom = c.geom; wrap.innerHTML = c.svg; wpPx.fit = !!withStage;
+  }
+  function wpPxStop(keep) {   // keep: between plays the stage stays up on the last frame (no jump in the layout)
+    if (wpPx.stop) { try { wpPx.stop(); } catch (x) { /* gone */ } wpPx.stop = null; }
+    clearTimeout(wpPx.tm); wpPx.done = null;
+    if (keep) return;
+    var st = document.getElementById("wp-stage"); if (st) st.hidden = true;
+    var sh = document.getElementById("wp-sheet"); if (sh) sh.classList.remove("wp-pxon");
+    if (wpPx.fit) { wpPx.fit = false; var pmx = wpOpenKey && wpPairs[wpOpenKey]; if (pmx) wpChartFit(pmx, false); }
+  }
+  // Show one scoring play's pixel replay in the stage; done() when it has played (or at once, if it cannot be staged).
+  function wpPlayPx(pm, nt, done) {
+    var fin = false;
+    function end() { if (fin) return; fin = true; wpPxStop(true); done(); }
+    if (!wpPx.D.num) { done(); return; }
+    var sc = null; try { sc = wpPxScene(pm, nt); } catch (x) { sc = null; }
+    if (!sc) { done(); return; }
+    var st = document.getElementById("wp-stage"), cv = document.getElementById("wp-px");
+    st.style.setProperty("--c", sc._col || "#444"); st.hidden = false; document.getElementById("wp-sheet").classList.add("wp-pxon");
+    wpPx.fin = end;
+    try { wpPx.stop = window.DTFRetro.play(cv, sc, function () { return false; }); } catch (x) { end(); return; }
+    wpPx.tm = setTimeout(end, ((sc.end || 3) / (sc.tempo || 1) + 1.9) * 1000);
+    if (window.__wpEvents) window.__wpEvents.push("px:" + (nt.ev[0] && nt.ev[0].label));
+  }
   function wpPlayStart(from) {
     var pm = wpOpenKey && wpPairs[wpOpenKey];
     if (wpPlay.on) { wpPlayStop(); return; }
     if (pm && !wpCanReplay(pm)) { wpReplayBtn(pm); wpUnblind(); return; }
     if (pm && Math.min(window.innerWidth, window.innerHeight) <= 700) { if (!wpLandMode) wpLockLandscape(); wpLandMode = true; }   // a phone: the sheet stays in landscape from here until it is closed, however it is held
     if (pm && wpLandMode && wpOrient(true)) { /* laid out again for the turned sheet */ }
+    if (pm && window.__wpNoPx !== true && !wpPx.fit) wpChartFit(pm, true);
     var svg = document.querySelector("#wp-chart svg.wp-svg");
     if (!pm || !svg || !wpGeom) { wpUnblind(); return; }
+    wpPxLoad(wpSeasonOf(), pm.win.week).catch(function () { /* the chart replays without the stage */ });
     var g = wpGeom, m = pm.model, W = Number(svg.getAttribute("width")) || g.ml + g.pw + 10, DUR = window.__wpPlayMs || 30000, btn = document.getElementById("wp-replay");
     var notches = pm.notches.slice().sort(function (a, b) { return a.x - b.x; }), ni = 0;
     wpPopHide(); wpPlay.wl = null;
@@ -10698,7 +10812,7 @@
     document.getElementById("wp-sheet").classList.remove("wp-prep"); document.getElementById("wp-sheet").classList.add("wp-blind");
     wpPlay.on = true;
     btn.innerHTML = "&#9632;"; btn.setAttribute("aria-label", "Stop and show the whole week"); btn.title = "Stop";
-    var lastNow = performance.now(), paused = false, queue = [], INTRO = window.__wpIntroMs != null ? Number(window.__wpIntroMs) : 2600, intro = !(Number(from) > 0) && INTRO > 0, introAt = null;
+    var lastNow = performance.now(), paused = false, queue = [], pxq = [], INTRO = window.__wpIntroMs != null ? Number(window.__wpIntroMs) : 2600, intro = !(Number(from) > 0) && INTRO > 0, introAt = null;
     function frame(now) {
       if (!wpPlay.on) return;
       // first, who was projected to win and by how much; then the line starts to move
@@ -10720,6 +10834,7 @@
           setTimeout(function () { rp.hidden = true; }, 2400);
         }
         [1, -1].forEach(function (sd) { if (nt.ev.some(function (e) { return (e.side > 0) === (sd > 0); })) wpLastSet(pm, sd, nt); });
+        pxq.push(nt);
       }
       wpScrubDraw(pm, tt, true);
       // the game window most recently passed is lit (with a pop as the line reaches it) until the next one starts
@@ -10765,7 +10880,11 @@
         else if (now - hold > 2200) { wpPlayStop(); if (pm.done) wpRostersShow(pm); return; }
         wpPlay.raf = requestAnimationFrame(frame); return;
       }
-      if (!paused && queue.length) {
+      if (!paused && pxq.length) {   // the scoring play just reached is re-enacted above the chart; the line waits for it
+        paused = true;
+        var pnt = pxq.shift(), pgo = function () { paused = false; lastNow = performance.now(); };
+        wpPlayPx(pm, pnt, pgo);
+      } else if (!paused && queue.length) {
         paused = true;
         wpPlayClip(queue.shift(), function () { paused = false; lastNow = performance.now(); });
       }
