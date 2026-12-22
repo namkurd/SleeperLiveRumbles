@@ -2548,6 +2548,9 @@
   var API_V1 = "https://api.sleeper.app/v1";
   var STATS_BASE = "https://api.sleeper.app/stats/nfl";
   var PROJECTIONS_BASE = "https://api.sleeper.app/projections/nfl";
+  // DTF Club starts only offense, K and DEF: ask the bulk stats/projections feeds for just those positions (about a third of the
+  // download; the filter matches fantasy_positions, so two-way players stay in). Another league may start defenders: everything.
+  var POSQ = OTHER ? "" : "&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF";
   // Sleeper's own live-scoreboard endpoint -- /scores/nfl/{season_type}/{season}/{week}
   // -- returns one entry per NFL game with a "status" field ("pre_game" /
   // "in_progress" / "complete") and the two teams playing. This is what
@@ -4243,7 +4246,7 @@
     if (state.lastWeek && state.lastWeek.week === lastWeek) {
       return Promise.resolve(); // already cached -- a completed week's stats don't change
     }
-    var seasonTypeParam = "?season_type=" + encodeURIComponent(seasonType);
+    var seasonTypeParam = "?season_type=" + encodeURIComponent(seasonType) + POSQ;
     return Promise.all([
       fetchJson(API_V1 + "/league/" + leagueId + "/matchups/" + lastWeek).catch(function () { return []; }),
       fetchJson(STATS_BASE + "/" + season + "/" + lastWeek + seasonTypeParam).catch(function () { return []; }),
@@ -4453,7 +4456,7 @@
         // {player_id, stats: {...}, week, team, opponent, ...}. See
         // arrayToPlayerMap below for the conversion into the lookup map
         // the rest of this code expects.
-        var seasonTypeParam = "?season_type=" + encodeURIComponent(seasonType);
+        var seasonTypeParam = "?season_type=" + encodeURIComponent(seasonType) + POSQ;
         return Promise.all([
           fetchJson(API_V1 + "/league/" + leagueId),
           fetchJson(API_V1 + "/league/" + leagueId + "/matchups/" + targetWeek),
@@ -5056,7 +5059,7 @@
     for (var w = from || Number(state.live.week) + 1; w <= n; w++) { var c = f.weeks[w]; if (!c || Date.now() - c.at > FUTURE_TTL_MS) need.push(w); }
     if (!need.length) return Promise.resolve();
     f.loading = true; f.err = null;
-    var q = "?season_type=" + encodeURIComponent(meta.seasonType);
+    var q = "?season_type=" + encodeURIComponent(meta.seasonType) + POSQ;
     return Promise.all(need.map(function (w) {
       return Promise.all([
         fetchJson(API_V1 + "/league/" + meta.leagueId + "/matchups/" + w),
@@ -11587,7 +11590,7 @@
     var err = state.muStatsErr[week];
     if (state.muStats[week] || state.muStatsBusy[week] || (err && (err.n >= 4 || Date.now() - err.at < 6000))) return;
     state.muStatsBusy[week] = true;
-    fetchJson(STATS_BASE + "/" + lv.season + "/" + week + "?season_type=regular").then(function (r) {
+    fetchJson(STATS_BASE + "/" + lv.season + "/" + week + "?season_type=regular" + POSQ).then(function (r) {
       if (!r || !r.length) throw new Error("empty");
       state.muStats[week] = arrayToPlayerMap(r);
     }).catch(function () { var e = state.muStatsErr[week] || { n: 0 }; state.muStatsErr[week] = { n: e.n + 1, at: Date.now() }; setTimeout(function () { if (state.rb.mu) renderRumblin(); }, 6200); })
