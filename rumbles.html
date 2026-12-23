@@ -1452,6 +1452,7 @@
   .mu-p.rbx .mu-pnw { grid-column: 1; grid-row: 1; } .mu-p.rbx .mu-ps { grid-column: 3; grid-row: 1; } .mu-p.rbx .mu-pm { grid-column: 1; grid-row: 2; } .mu-p.rbx .mu-pj { grid-column: 3; grid-row: 2; text-align: right; }
   .mu-p.rbx.r .mu-pnw { grid-column: 3; } .mu-p.rbx.r .mu-ps { grid-column: 1; text-align: left; } .mu-p.rbx.r .mu-pm { grid-column: 3; } .mu-p.rbx.r .mu-pj { grid-column: 1; text-align: left; }
   .mu-p.rbx .mu-st { grid-column: 1 / -1; grid-row: 3; }
+  .mu-wxn svg { width: 12px; height: 8px; } .mu-wxn { flex: none; margin-left: auto; font-size: 0.7rem; line-height: 1; } .mu-p.r .mu-wxn { margin-left: 0; margin-right: auto; }
   .mu-ic { grid-column: 2; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
   .mu-p.rbx.bn .mu-ic { height: calc(var(--rbs, 34px) * 0.8); width: calc(var(--rbw, 36px) * 0.8); }
   .mu-ic canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -10813,7 +10814,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=8").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=9").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11780,7 +11781,7 @@
     var v = g[2], tt = Math.min(1, Math.abs(v) / 14), A = [138, 147, 170], B = v < 0 ? [63, 191, 120] : [229, 72, 77], k = 0.3 + 0.7 * tt;
     var sc = v === 0 ? "var(--text-dim)" : "rgb(" + [0, 1, 2].map(function (i) { return Math.round(A[i] + (B[i] - A[i]) * k); }).join(",") + ")";
     var out = ' <span style="color:' + sc + '" title="Point spread (minus = favorite)">' + (v === 0 ? "PK" : (v > 0 ? "+" : "\u2212") + Math.abs(v)) + "</span>";
-    if (g[4] != null && !rbxOn()) {   // (Rum Bowl mode needs the room for the player)
+    if (g[4] != null) {   // (the implied team score always has its place: Rum Bowl moves the weather out of its way)
       var st = [[207, 54, 54], [232, 112, 58], [233, 160, 60], [140, 190, 70], [79, 174, 67]], t = Math.max(0, Math.min(1, (g[4] - 16) / 12)), x = t * 4, i = Math.min(3, Math.floor(x)), f = x - i, a = st[i], b = st[i + 1];
       out += ' <span style="color:rgb(' + [0, 1, 2].map(function (q) { return Math.round(a[q] + (b[q] - a[q]) * f); }).join(",") + ')" title="Implied team score">' + Number(g[4]).toFixed(1).replace(/\.0$/, "") + "</span>";
     }
@@ -11790,7 +11791,8 @@
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
     var sub = p.game_opp ? (p.game_home ? "vs " : "@") + p.game_opp : (p.team || ""), when = "";
-    var wxDome = !!(p.game_wx && p.game_wx.dome), wxs = weatherEmoji(p.game_wx, st === "complete");
+    var wxDome = !!(p.game_wx && p.game_wx.dome), wxs = weatherEmoji(p.game_wx, st === "complete"), wxN = "";
+    if (wxs && rbxOn() && p.player_id) { wxN = '<span class="mu-wxn">' + wxs + "</span>"; wxs = ""; }   // Rum Bowl: the weather rides on the name line, between the name and the sprite
     if (true) {
       if (st === "in_progress") when = p.game_minutes_left != null ? p.game_minutes_left + "m left" : "live";
       else if (st === "pre_game") when = rbShortStart(p.game_start_ms);
@@ -11804,7 +11806,7 @@
     var shortNm = p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "));
     var cls = (finTxt ? " fin" : "") + (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
     var rbx = rbxOn() && p.player_id, ic = rbx ? '<span class="mu-ic" data-sid="' + escapeHtml(String(p.player_id)) + '" data-st="' + escapeHtml(String(st || "")) + '" data-w="' + week + '" data-side="' + side + '" data-rid="' + ((muCur[side] || {}).rid != null ? muCur[side].rid : "") + '" data-out="' + (out ? 1 : 0) + '" data-r="' + (bench ? (muSlotCtx === "IR" ? "ir" : "bn") : "st") + '" data-f="' + escapeHtml(String(p.field || "")) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || (p.position === "DEF" ? String(p.player_id) : "")) + '" data-home="' + (p.game_home === false ? 0 : 1) + '" data-opp="' + escapeHtml(p.game_opp || "") + '" data-n="' + escapeHtml(p.name || "") + '" data-a="' + num(p.actual).toFixed(2) + '" data-k="' + escapeHtml(kind || "") + '"></span>' : "";
-    return '<div class="mu-p ' + side + cls + (rbx ? " rbx" + (bench ? " bn" : "") : "") + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
+    return '<div class="mu-p ' + side + cls + (rbx ? " rbx" + (bench ? " bn" : "") : "") + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + wxN + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
       (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm">' + (when ? (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) + (wxs ? " " + wxs : "") + (sub ? " · " : "") : (wxs ? wxs + " " : "")) + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + (p.game_opp && st !== "complete" ? muLineHtml(p, week) : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + ic + "</div>";
   }
@@ -12000,8 +12002,8 @@
     if (!t) return '<div class="mu-hs ' + side + '"></div>';
     var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid), rpl = t.players.filter(function (x) { return x.replacement; });
     return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") +
-      '<span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + t.act.toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + '</span></div><div class="mu-hb"><span><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H " + t.seasonW + "-" + t.seasonL + "</span>" + (pct == null ? "" : '<span class="mu-wp ' + (pct > 53 ? "g" : pct < 47 ? "r" : "y") + '" title="Win probability">' + pct + "%</span>") + "</div>" +
-      '<div class="mu-hb"><span class="mu-hv"><b>' + t.rumbles + "</b> \u00b7 vs. Field " + t.vsField + "</span>" + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">proj ' + t.proj.toFixed(2) + "</span>") + "</div></div>";
+      '<span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + t.act.toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + '</span></div><div class="mu-hb"><span><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H " + t.seasonW + "-" + t.seasonL + "</span>" + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">proj ' + t.proj.toFixed(2) + "</span>") + "</div>" +
+      '<div class="mu-hb"><span class="mu-hv"><b>' + t.rumbles + "</b> \u00b7 vs. Field " + t.vsField + "</span>" + (pct == null ? "" : '<span class="mu-wp ' + (pct > 53 ? "g" : pct < 47 ? "r" : "y") + '" title="Win probability">' + pct + "%</span>") + "</div></div>";
   }
   // A decided matchup: the winner's picture sits at the very end of the bar.
   function muBarEnd(html, done, wp) {
