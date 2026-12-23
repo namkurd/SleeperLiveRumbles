@@ -3384,8 +3384,8 @@
     var ptype = String((meta.stadium_details && meta.stadium_details.type) || "").toLowerCase();
     return {
       dome: dome, mph: isNaN(mph) ? 0 : mph, roofT: ptype,   // (for the Rum Bowl sprites: the roof, the wind, how hard it rains or snows, the sky)
-      rl: dome ? 0 : /thunderstorm|heavy|moderate/.test(desc) && /rain|drizzle|storm/.test(desc) ? 2 : /rain|drizzle/.test(desc) ? 1 : 0,
-      sl: dome ? 0 : /snow|sleet/.test(desc) ? (/light/.test(desc) ? 1 : 2) : 0,
+      rl: /thunderstorm|heavy|moderate/.test(desc) && /rain|drizzle|storm/.test(desc) ? 2 : /rain|drizzle/.test(desc) ? 1 : 0,
+      sl: /snow|sleet/.test(desc) ? (/light/.test(desc) ? 1 : 2) : 0,
       sky: /fog|mist|haze/.test(desc) ? "fog" : /overcast|broken|cloud/.test(desc) && !/few|scattered/.test(desc) ? "cloud" : /few|scattered/.test(desc) ? "part" : "clear",
       wind: !dome && mph >= 15,
       rain: !dome && (/thunderstorm/.test(desc) || (/rain/.test(desc) && !/light/.test(desc))),
@@ -10820,7 +10820,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=26").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=27").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
