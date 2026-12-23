@@ -11970,7 +11970,9 @@
     var stats = muStatsFor(kind, week), h = "";
     var split = function (t) {
       if (!t) return { st: [], rp: [], bn: [], ir: [], inj: null };
-      return { st: t.players.filter(function (x) { return !x.replacement; }), rp: t.players.filter(function (x) { return x.replacement; }), bn: t.bench || [], ir: t.ir || [], inj: t.adj && t.adj.injured_qb ? String(t.adj.injured_qb.player_id) : null };
+      var bnL = t.bench || [], irL = t.ir || [];
+      if (!irL.length) { var isIr = function (x) { return /^(ir|pup)$/i.test(String(x.injury_status || "")); }; irL = bnL.filter(isIr); bnL = bnL.filter(function (x) { return !isIr(x); }); }   // (past and future weeks list everyone off the lineup as bench: the players Sleeper has on IR belong in the IR list)
+      return { st: t.players.filter(function (x) { return !x.replacement; }), rp: t.players.filter(function (x) { return x.replacement; }), bn: bnL, ir: irL, inj: t.adj && t.adj.injured_qb ? String(t.adj.injured_qb.player_id) : null };
     };
     var a = split(L), b = split(R);
     var byPts = function (x, y) { return num(y.actual) - num(x.actual) || num(y.proj) - num(x.proj); };
