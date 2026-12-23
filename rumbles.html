@@ -10814,7 +10814,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=9").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=10").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11916,7 +11916,7 @@
         var sid = n.getAttribute("data-sid"), st = n.getAttribute("data-st"), side = n.getAttribute("data-side"), rid = n.getAttribute("data-rid"), pos = n.getAttribute("data-pos"), key = wk + ":" + sid + ":" + rid, D = wpPx.D;
         var nm = D.nm[sid] || n.getAttribute("data-n") || "", b = D.bld[sid] || [];
         var cv = document.createElement("canvas"); n.appendChild(cv);
-        var it = R.icon(cv, { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: D.num[sid], skin: D.skin[sid], ht: b[0], wt: b[1], pos: pos.toLowerCase(), look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1 });
+        var it = R.icon(cv, { seat: [rbxHex(rbColor(Number(rid))), "#ffffff"], team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: D.num[sid], skin: D.skin[sid], ht: b[0], wt: b[1], pos: pos.toLowerCase(), look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1 });
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
         var act = num(n.getAttribute("data-a")), slot = n.getAttribute("data-r"), hurt = n.getAttribute("data-out") === "1", fld = n.getAttribute("data-f") === "off";
