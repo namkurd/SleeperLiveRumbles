@@ -1446,11 +1446,11 @@
   /* Rum Bowl mode in Matchups: a little pixel player between each starter's name and score */
   .mu-bar .mu-btns { display: inline-flex; gap: 6px; } .mu-bar button#mu-rb[aria-pressed="true"] { background: var(--accent-2, #e8a33d); color: #111; border-color: transparent; font-weight: 800; }
   body.rbx .mu-wpw .sc-bar { margin: 9px 6px 6px; } body.rbx .mu-wpw .sc-av { width: 22px; height: 22px; margin: -11px 0 0 -11px; } body.rbx .mu-wpw .sc-av.coin { width: 28px; height: 28px; margin: -14px 0 0 -14px; } body.rbx .mu-wl { top: -1px; } body.rbx .mu-hd { padding-bottom: 4px; }
-  .mu-p.rbx { display: grid; grid-template-columns: minmax(0, 1fr) var(--rbw, 36px) auto; column-gap: 4px; align-items: center; }
-  .mu-p.rbx.r { grid-template-columns: auto var(--rbw, 36px) minmax(0, 1fr); }
+  .mu-p.rbx { display: grid; grid-template-columns: minmax(0, 1fr) var(--rbw, 36px) var(--rbsw, 3.5em); column-gap: 4px; align-items: center; }
+  .mu-p.rbx.r { grid-template-columns: var(--rbsw, 3.5em) var(--rbw, 36px) minmax(0, 1fr); }   /* the score column is one width in every row, so the sprites line up down the page */
   .mu-p.rbx .mu-pt, .mu-p.rbx .mu-pb { display: contents; }
-  .mu-p.rbx .mu-pnw { grid-column: 1; grid-row: 1; } .mu-p.rbx .mu-ps { grid-column: 3; grid-row: 1; } .mu-p.rbx .mu-pm { grid-column: 1; grid-row: 2; } .mu-p.rbx .mu-pj { grid-column: 3; grid-row: 2; text-align: right; }
-  .mu-p.rbx.r .mu-pnw { grid-column: 3; } .mu-p.rbx.r .mu-ps { grid-column: 1; text-align: left; } .mu-p.rbx.r .mu-pm { grid-column: 3; } .mu-p.rbx.r .mu-pj { grid-column: 1; text-align: left; }
+  .mu-p.rbx .mu-pnw { grid-column: 1; grid-row: 1; } .mu-p.rbx .mu-ps { grid-column: 3; grid-row: 1; } .mu-p.rbx .mu-pm { grid-column: 1; grid-row: 2; } .mu-p.rbx .mu-pj { grid-column: 3; grid-row: 2; text-align: left; } .mu-p.rbx .mu-ps { text-align: left; }
+  .mu-p.rbx.r .mu-pnw { grid-column: 3; } .mu-p.rbx.r .mu-ps { grid-column: 1; text-align: right; } .mu-p.rbx.r .mu-pm { grid-column: 3; } .mu-p.rbx.r .mu-pj { grid-column: 1; text-align: right; }
   .mu-p.rbx .mu-st { grid-column: 1 / -1; grid-row: 3; }
   .mu-wxn svg { width: 12px; height: 8px; } .mu-wxn { flex: none; margin-left: auto; font-size: 0.7rem; line-height: 1; } .mu-p.r .mu-wxn { margin-left: 0; margin-right: auto; }
   .mu-ic { grid-column: 2; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
@@ -11916,7 +11916,7 @@
         var sid = n.getAttribute("data-sid"), st = n.getAttribute("data-st"), side = n.getAttribute("data-side"), rid = n.getAttribute("data-rid"), pos = n.getAttribute("data-pos"), key = wk + ":" + sid + ":" + rid, D = wpPx.D;
         var nm = D.nm[sid] || n.getAttribute("data-n") || "", b = D.bld[sid] || [];
         var cv = document.createElement("canvas"); n.appendChild(cv);
-        var it = R.icon(cv, { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(D.season) || undefined, name: nm, no: D.num[sid], skin: D.skin[sid], ht: b[0], wt: b[1], pos: pos.toLowerCase(), look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1 });
+        var it = R.icon(cv, { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: D.num[sid], skin: D.skin[sid], ht: b[0], wt: b[1], pos: pos.toLowerCase(), look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1 });
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
         var act = num(n.getAttribute("data-a")), slot = n.getAttribute("data-r"), hurt = n.getAttribute("data-out") === "1", fld = n.getAttribute("data-f") === "off";
