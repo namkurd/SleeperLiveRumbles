@@ -506,7 +506,7 @@ def build_week(week: int, rows: list[dict], lineup: dict[str, list], g2s: dict[s
             pre[sid] = round(sum(same) / len(same), 2) if same else 8.0
 
     return {
-        "v": 1, "season": season, "week": week, "src": "pbp", "t0": t0, "q": q, "approx": q < APPROX_BELOW,
+        "v": 1, "lv": LABEL_VERSION, "season": season, "week": week, "src": "pbp", "t0": t0, "q": q, "approx": q < APPROX_BELOW,
         "g": games, "tg": team_game, "tm": {sid: teams[sid] for sid in want if sid in teams},
         "ev": [[sec(ms), sid, round(p, 2), label] for ms, _, sid, p, label, _ in raw],
         "pre": pre, "preSrc": src,
@@ -520,11 +520,16 @@ def write_index(out_dir: str = OUT_DIR) -> None:
         json.dump({"weeks": weeks}, fh, separators=(",", ":"))
 
 
+LABEL_VERSION = 2   # 2: a play that was a first down says so (", 1st down"); a timeline built with an older label set is rebuilt once
+
+
 def already_good(path: str, have_league: bool = False, lineup: dict | None = None) -> bool:
     """A finished timeline is kept; one flagged approximate is retried, since nflverse fills in a day late, and one
     built with the fitted default is rebuilt once the league's own settings can be fetched."""
     try:
         d = json.load(open(path))
+        if d.get("lv", 1) < LABEL_VERSION:
+            return False
         if d.get("approx", True) or (have_league and d.get("scoring", "default") == "default" and d.get("q", 1) < 0.995):
             return False
         if lineup:   # a player the lineup now credits (a backup QB added after the week was built) with points the timeline lacks: rebuild
