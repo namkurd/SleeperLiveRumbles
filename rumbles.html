@@ -9488,7 +9488,7 @@
     var pastWeeks = rbScenPastWeeks(curOpt ? liveWk : null);
     var picked = rb.scenWeek != null && pastWeeks.indexOf(rb.scenWeek) >= 0 ? rb.scenWeek : null;
     var fallback = pastWeeks.filter(function (w) { return counted.indexOf(w) >= 0; })[0];
-    var showPast = picked != null ? picked : (curOpt && pastWeeks.length && !(state.live && state.live.hasKickedOff) ? pastWeeks[0] : !curOpt ? (rbFinalsWeek(pastWeeks) != null ? rbFinalsWeek(pastWeeks) : fallback != null ? fallback : pastWeeks[0]) : null);
+    var showPast = picked != null ? picked : (curOpt && pastWeeks.length && new Date().getDay() === 2 && !(state.live && state.live.hasKickedOff) ? pastWeeks[0] : !curOpt ? (rbFinalsWeek(pastWeeks) != null ? rbFinalsWeek(pastWeeks) : fallback != null ? fallback : pastWeeks[0]) : null);
     var grid = document.getElementById("rb-grid"), view = document.getElementById("rb-scen-view"), box = document.getElementById("scen-blocks");
     ["rb-strip", "rb-note", "rb-next"].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = "none"; });
     var ctl = document.querySelector(".rb-controls"); if (ctl) ctl.style.display = "none";
@@ -11418,7 +11418,7 @@
     if (!meta) muEnsureMeta();
     if (!live || !meta || live.week == null || ARCHIVE) return [];
     var out = [];
-    for (var w = Number(live.week) + (live.isLive ? 1 : 0); w <= meta.lastRegWeek; w++) out.push(w);
+    for (var w = Number(live.week) + (live.isLive ? 1 : 0); w <= 18; w++) out.push(w);   // through the playoffs (the bracket pairs those weeks), not just the regular season
     return out;
   }
   // What the picker currently means: {kind: "live"|"past"|"fut", week}
