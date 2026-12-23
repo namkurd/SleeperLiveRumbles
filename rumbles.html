@@ -10820,7 +10820,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=30").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=31").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11948,10 +11948,10 @@
         n._it = it;
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
-        var act = num(n.getAttribute("data-a")), slot = n.getAttribute("data-r"), hurt = n.getAttribute("data-out") === "1", nir = n.getAttribute("data-nir") === "1", fld = n.getAttribute("data-f") === "off";
+        var act = num(n.getAttribute("data-a")), slot = n.getAttribute("data-r"), hurt = n.getAttribute("data-out") === "1", nir = n.getAttribute("data-nir") === "1", fld = /^(DEF|DL|DE|DT|LB|DB|CB|S|SS|FS)$/.test(pos || "") ? n.getAttribute("data-f") === "def" : n.getAttribute("data-f") === "off";   // (his unit is on the field: the offense with the ball, or the defense when the other team has it)
         // injured / out: see below; on the bench: on the sideline; not playing: down on a knee; in a game: standing, or standing with the ball in his hand when his team has it
-        var base = slot === "ir" ? (hurt || nir ? "lie" : "tentsit") : nir ? "lie" : slot === "bn" ? (hurt ? "flat" : "bench") : hurt ? "lie" : st === "in_progress" ? (fld ? "field" : "stand") : "kneel", playing = slot === "st" && base !== "lie" && st === "in_progress";   // IR slot: in the medical tent (sitting on its bench, or on a cot if he is ruled out); out on the bench: flat on his back; out in the lineup: on a cot in the tent
-        r.base = base === "field" ? "field" : "stand";
+        var base = slot === "ir" ? (hurt || nir ? "lie" : "tentsit") : nir ? "lie" : slot === "bn" ? (hurt ? "flat" : "bench") : hurt ? "lie" : st === "in_progress" ? (fld ? "snap" : "stand") : "kneel", playing = slot === "st" && base !== "lie" && st === "in_progress";   // IR slot: in the medical tent (sitting on its bench, or on a cot if he is ruled out); out on the bench: flat on his back; out in the lineup: on a cot in the tent
+        r.base = base === "snap" ? "snap" : "stand";
         if (playing) {
           if (r.st === "pre_game") it.rise(base); else it[base]();
           // what he did since we last looked: the play-by-play lines for him, else just the change in points
