@@ -36,7 +36,7 @@ PROJ_URL = "https://api.sleeper.app/projections/nfl/{season}/{week}?season_type=
 
 STAT_KEYS = {
     "pass_yd", "pass_td", "pass_int", "pass_2pt", "rush_yd", "rush_td", "rush_2pt", "rec", "rec_yd", "rec_td", "rec_2pt",
-    "fum_lost", "xpm", "sack", "int", "fum_rec", "safe", "def_td", "def_st_td", "blk_kick", "st_td", "kr_td", "pr_td",
+    "rec_fd", "rush_fd", "pass_fd", "fum_lost", "xpm", "sack", "int", "fum_rec", "safe", "def_td", "def_st_td", "blk_kick", "st_td", "kr_td", "pr_td",
 }
 
 
@@ -77,7 +77,14 @@ def remaining_permille(meta: dict | None, status: str) -> int:
 
 
 def label_from_stats(prev: dict, cur: dict) -> str:
-    """Name what just happened from the change in a player's stat line."""
+    """Name what just happened from the change in a player's stat line; a first down (Sleeper counts them live) is added to it."""
+    lb = _label0(prev, cur)
+    fd = sum(cur.get(k, 0) - prev.get(k, 0) for k in ("rec_fd", "rush_fd", "pass_fd")) > 0
+    return lb + ", 1st down" if fd and lb != "points change" and "TD" not in lb else lb
+
+
+def _label0(prev: dict, cur: dict) -> str:
+    """The label without the first-down note."""
     def d(k: str) -> float:
         return cur.get(k, 0) - prev.get(k, 0)
 
