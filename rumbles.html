@@ -10814,7 +10814,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=15").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=16").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11903,20 +11903,34 @@
     rbxPop(host, e.pts);
     r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); }, r.base);
   }
+  // A defense is shown as its best player (EA's overall rating), with his own number, build and look: he is that team's mascot.
+  var rbxDefP = null;
+  function rbxDefLoad() {
+    if (!rbxDefP) rbxDefP = fetch("/data/def_players.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.t ? j.t : {}; }).catch(function () { return {}; });
+    return rbxDefP;
+  }
+  function rbxBestDef(T, team) {
+    var L = T && (T[team] || T[team === "WSH" ? "WAS" : team === "WAS" ? "WSH" : team === "JAC" ? "JAX" : team === "JAX" ? "JAC" : team]); if (!L || !L.length) return null;
+    return L.reduce(function (a, r) { return !a || (r[3] || 0) > (a[3] || 0) ? r : a; }, null);
+  }
   function rbxMount(root) {
     if (!rbxOn()) return;
     var nodes = [].slice.call((root || document).querySelectorAll(".mu-ic[data-sid]:not([data-done])")); if (!nodes.length) return;
     var wk = Number(nodes[0].getAttribute("data-w"));
-    wpPxLoad(wpSeasonOf(), wk).then(function () {
-      var R = window.DTFRetro; if (!R || !R.icon || !wpPx.D.num) return;
+    Promise.all([wpPxLoad(wpSeasonOf(), wk), rbxDefLoad()]).then(function (res) {
+      var DT = res[1], R = window.DTFRetro; if (!R || !R.icon || !wpPx.D.num) return;
       var live = nodes.some(function (n) { return n.getAttribute("data-st") === "in_progress"; }), doc = live ? wpGet(wk, true) : null, now = doc ? Math.round((Date.now() - doc.t0) / 1000) : 0;
       nodes.forEach(function (n) {
         if (!n.isConnected) return;
         n.setAttribute("data-done", "1");
         var sid = n.getAttribute("data-sid"), st = n.getAttribute("data-st"), side = n.getAttribute("data-side"), rid = n.getAttribute("data-rid"), pos = n.getAttribute("data-pos"), key = wk + ":" + sid + ":" + rid, D = wpPx.D;
-        var nm = D.nm[sid] || n.getAttribute("data-n") || "", b = D.bld[sid] || [];
+        var nm = D.nm[sid] || n.getAttribute("data-n") || "", b = D.bld[sid] || [], dno = D.num[sid], dsk = D.skin[sid], dpos = (pos || "").toLowerCase();
+        if (pos === "DEF") {   // the defense: its best player stands in for it
+          var bd = rbxBestDef(DT, n.getAttribute("data-team"));
+          if (bd) { nm = bd[12] || bd[0]; dno = bd[2]; b = [bd[10], bd[11]]; dpos = bd[1] === "db" ? "cb" : bd[1]; dsk = [0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][String(nm).split("").reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7) % 11]; }   // (no skin tone on record for a defender: the replay's own spread, the same one every time for him)
+        }
         var cv = document.createElement("canvas"); n.appendChild(cv);
-        var it = R.icon(cv, { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: D.num[sid], skin: D.skin[sid], ht: b[0], wt: b[1], pos: pos.toLowerCase(), look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1 });
+        var it = R.icon(cv, { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1 });
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
         var act = num(n.getAttribute("data-a")), slot = n.getAttribute("data-r"), hurt = n.getAttribute("data-out") === "1", fld = n.getAttribute("data-f") === "off";
