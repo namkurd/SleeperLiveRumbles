@@ -3381,8 +3381,12 @@
     meta = meta || {};
     var t = String((meta.stadium_details && meta.stadium_details.type) || "").toLowerCase(), dome = t !== "" && t !== "outdoor";
     var desc = String(meta.forecast_description || "").toLowerCase(), mph = Number(meta.forecast_wind_speed);
+    var ptype = String((meta.stadium_details && meta.stadium_details.type) || "").toLowerCase();
     return {
-      dome: dome,
+      dome: dome, mph: isNaN(mph) ? 0 : mph, roofT: ptype,   // (for the Rum Bowl sprites: the roof, the wind, how hard it rains or snows, the sky)
+      rl: dome ? 0 : /thunderstorm|heavy|moderate/.test(desc) && /rain|drizzle|storm/.test(desc) ? 2 : /rain|drizzle/.test(desc) ? 1 : 0,
+      sl: dome ? 0 : /snow|sleet/.test(desc) ? (/light/.test(desc) ? 1 : 2) : 0,
+      sky: /fog|mist|haze/.test(desc) ? "fog" : /overcast|broken|cloud/.test(desc) && !/few|scattered/.test(desc) ? "cloud" : /few|scattered/.test(desc) ? "part" : "clear",
       wind: !dome && mph >= 15,
       rain: !dome && (/thunderstorm/.test(desc) || (/rain/.test(desc) && !/light/.test(desc))),
       snow: !dome && /snow/.test(desc) && !/light/.test(desc)
@@ -11807,7 +11811,7 @@
     var finTxt = st === "complete" && p.game_final && !p.replacement ? p.game_final : "";
     var shortNm = p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "));
     var cls = (finTxt ? " fin" : "") + (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
-    var rbx = rbxOn() && p.player_id, ic = rbx ? '<span class="mu-ic" data-sid="' + escapeHtml(String(p.player_id)) + '" data-st="' + escapeHtml(String(st || "")) + '" data-w="' + week + '" data-side="' + side + '" data-rid="' + ((muCur[side] || {}).rid != null ? muCur[side].rid : "") + '" data-out="' + (out || (!p.replacement && String(p.injury_status || "").toLowerCase() === "out") ? 1 : 0) + '" data-nir="' + (/^(ir|pup)$/i.test(String(p.injury_status || "")) ? 1 : 0) + '" data-r="' + (bench ? (muSlotCtx === "IR" ? "ir" : "bn") : "st") + '" data-f="' + escapeHtml(String(p.field || "")) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || (p.position === "DEF" ? String(p.player_id) : "")) + '" data-home="' + (p.game_home === false ? 0 : 1) + '" data-opp="' + escapeHtml(p.game_opp || "") + '" data-n="' + escapeHtml(p.name || "") + '" data-a="' + num(p.actual).toFixed(2) + '" data-k="' + escapeHtml(kind || "") + '"></span>' : "";
+    var rbx = rbxOn() && p.player_id, ic = rbx ? '<span class="mu-ic" data-sid="' + escapeHtml(String(p.player_id)) + '" data-st="' + escapeHtml(String(st || "")) + '" data-w="' + week + '" data-side="' + side + '" data-rid="' + ((muCur[side] || {}).rid != null ? muCur[side].rid : "") + '" data-out="' + (out || (!p.replacement && String(p.injury_status || "").toLowerCase() === "out") ? 1 : 0) + '" data-nir="' + (/^(ir|pup)$/i.test(String(p.injury_status || "")) ? 1 : 0) + '" data-r="' + (bench ? (muSlotCtx === "IR" ? "ir" : "bn") : "st") + '" data-f="' + escapeHtml(String(p.field || "")) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || (p.position === "DEF" ? String(p.player_id) : "")) + '" data-home="' + (p.game_home === false ? 0 : 1) + '" data-opp="' + escapeHtml(p.game_opp || "") + '" data-env="' + escapeHtml(rbxEnvOf(p)) + '" data-n="' + escapeHtml(p.name || "") + '" data-a="' + num(p.actual).toFixed(2) + '" data-k="' + escapeHtml(kind || "") + '"></span>' : "";
     return '<div class="mu-p ' + side + cls + (rbx ? " rbx" + (bench ? " bn" : "") : "") + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + wxN + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
       (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm">' + (when ? (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) + (wxs ? " " + wxs : "") + (sub ? " · " : "") : (wxs ? wxs + " " : "")) + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + (p.game_opp && st !== "complete" ? muLineHtml(p, week) : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + ic + "</div>";
@@ -11917,6 +11921,12 @@
     var L = T && (T[team] || T[team === "WSH" ? "WAS" : team === "WAS" ? "WSH" : team === "JAC" ? "JAX" : team === "JAX" ? "JAC" : team]); if (!L || !L.length) return null;
     return L.reduce(function (a, r) { return !a || (r[3] || 0) > (a[3] || 0) ? r : a; }, null);
   }
+  // the conditions of a player's game, for his sprite: a roof (dome or retractable), rain / snow strength, wind, sky, and the kickoff and the stadium it is played in (for the hour of day)
+  function rbxEnvOf(p) {
+    var w = p.game_wx; if (!w) return "";
+    var home = p.game_home === false ? String(p.game_opp || "") : String(p.team || (p.position === "DEF" ? p.player_id : "") || "");
+    return JSON.stringify({ roof: w.dome ? 1 : 0, rain: w.rl || 0, snow: w.sl || 0, wind: w.mph || 0, sky: w.sky || "clear", ms: p.game_start_ms || 0, venue: home });
+  }
   function rbxMount(root) {
     if (!rbxOn()) return;
     var nodes = [].slice.call((root || document).querySelectorAll(".mu-ic[data-sid]:not([data-done])")); if (!nodes.length) return;
@@ -11934,7 +11944,7 @@
           if (bd) { nm = bd[12] || bd[0]; dno = bd[2]; b = [bd[10], bd[11]]; dpos = bd[1] === "db" ? "cb" : bd[1]; dsk = [0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][String(nm).split("").reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7) % 11]; }   // (no skin tone on record for a defender: the replay's own spread, the same one every time for him)
         }
         var cv = document.createElement("canvas"); n.appendChild(cv);
-        var it = R.icon(cv, { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1 });
+        var it = R.icon(cv, { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1, env: (function () { try { return JSON.parse(n.getAttribute("data-env") || "null"); } catch (e) { return null; } })() });
         n._it = it;
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
