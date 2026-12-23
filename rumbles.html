@@ -1458,7 +1458,7 @@
   .mu-p.rbx.bn .mu-pnw > .mu-out, .mu-p.rbx.bn .mu-pnw > .mu-inj { order: 1; } .mu-p.rbx.bn .mu-ps, .mu-p.rbx.bn .mu-pj { align-self: center; }
   .mu-p.rbx.bn .mu-ic { height: calc(var(--rbs, 34px) * 0.8); width: calc(var(--rbw, 36px) * 0.8); }
   .mu-ic canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-  .mu-pop { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font-size: 0.78rem; font-weight: 900; color: var(--good); text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; animation: mu-pop 1.9s ease-out forwards; white-space: nowrap; z-index: 3; } .mu-pop.neg { color: var(--bad); }
+  .mu-pop { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font-size: 0.78rem; font-weight: 900; color: var(--good); text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; animation: mu-pop 1.9s ease-out forwards; white-space: nowrap; z-index: 3; } .mu-pop.neg { color: var(--bad); } .mu-pop small { display: block; font-size: 0.5rem; font-weight: 700; color: #e8ecf5; text-align: center; }
   @keyframes mu-pop { 0% { opacity: 0; transform: translate(-50%, 8px) scale(0.7); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.25); } 25% { transform: translate(-50%, -2px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -22px) scale(1); } }
   @media (prefers-reduced-motion: reduce) { .mu-pop { animation-duration: 0.01s; animation-delay: 1.2s; } }
   .mu-vs-old { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
@@ -11896,13 +11896,14 @@
     }
     return { seq: [["stand", 0.2, 0.5, 0.5], [c1, 0.9, 0.5, 0.5]], reps: 1 };
   }
-  function rbxPop(host, v) {
-    var n = document.createElement("span"); n.className = "mu-pop" + (v < 0 ? " neg" : ""); n.textContent = (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2).replace(/0$/, ""); host.appendChild(n); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 2100);
+  function rbxPop(host, v, label) {
+    var n = document.createElement("span"); n.className = "mu-pop" + (v < 0 ? " neg" : ""); n.textContent = (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2).replace(/0$/, "");
+    if (label && !/^(gain|loss)$/.test(label)) { var sm = document.createElement("small"); sm.textContent = String(label).replace(/, 1st down/, " \u00b7 1st down").slice(0, 24); n.appendChild(sm); } host.appendChild(n); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 2100);
   }
   function rbxNext(r, host) {
     if (!r.it || r.playing || !r.q.length) return;
     var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
-    rbxPop(host, e.pts);
+    rbxPop(host, e.pts, e.label);
     r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); }, r.base);
   }
   // A defense is shown as its best player (EA's overall rating), with his own number, build and look: he is that team's mascot.
