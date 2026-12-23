@@ -75,7 +75,7 @@ DISPLAY_NAME_OVERRIDES = {
 }
 
 RUMBLES_PER_WIN = 9
-LAST_COUNTED_WEEK = 15   # Rumbles and standings count weeks 1-15; 16-18 can be viewed but never count
+LAST_COUNTED_WEEK = 14   # Rumbles and standings count weeks 1-14 (the regular season); 15-18 are the playoffs: they can be viewed but never count
 LAST_WEEK = 18
 MAX_RUMBLES_PER_WEEK = 20  # 9 for the H2H win + up to 11 for outscoring the field (12-team league)
 
