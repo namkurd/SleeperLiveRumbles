@@ -1,7 +1,7 @@
 {
   "season": "2026",
   "league_id": "1389416556617801728",
-  "generated_at": "2026-12-23T06:17:41.587318+00:00",
+  "generated_at": "2026-12-23T13:30:30.284466+00:00",
   "weeks_completed": [
     1,
     2,
@@ -16,8 +16,7 @@
     11,
     12,
     13,
-    14,
-    15
+    14
   ],
   "max_rumbles_per_week": 20,
   "rumbles_per_h2h_win": 9,
@@ -25,181 +24,181 @@
     {
       "roster_id": 7,
       "manager": "Steven",
-      "rumbles": 186,
-      "rumble_pct": 62.0,
-      "last_completed_week_rumbles": 6,
-      "last_completed_week_points": 152.34,
-      "pf": 2332.51,
+      "rumbles": 180,
+      "rumble_pct": 64.3,
+      "last_completed_week_rumbles": 11,
+      "last_completed_week_points": 131.96,
+      "pf": 2180.17,
       "pa": 1908.22,
       "h2h_w": 9,
       "h2h_l": 5,
-      "vs_field_w": 105,
-      "vs_field_l": 60,
+      "vs_field_w": 99,
+      "vs_field_l": 55,
       "rank": 1
-    },
-    {
-      "roster_id": 12,
-      "manager": "Stephanie",
-      "rumbles": 184,
-      "rumble_pct": 61.3,
-      "last_completed_week_rumbles": 20,
-      "last_completed_week_points": 204.72,
-      "pf": 2274.6,
-      "pa": 1980.07,
-      "h2h_w": 10,
-      "h2h_l": 5,
-      "vs_field_w": 94,
-      "vs_field_l": 71,
-      "rank": 2
     },
     {
       "roster_id": 2,
       "manager": "Ben",
-      "rumbles": 181,
-      "rumble_pct": 60.3,
-      "last_completed_week_rumbles": 3,
-      "last_completed_week_points": 131.74,
-      "pf": 2420.6,
+      "rumbles": 178,
+      "rumble_pct": 63.6,
+      "last_completed_week_rumbles": 4,
+      "last_completed_week_points": 151.5,
+      "pf": 2288.86,
       "pa": 2143.09,
       "h2h_w": 9,
       "h2h_l": 5,
-      "vs_field_w": 100,
-      "vs_field_l": 65,
+      "vs_field_w": 97,
+      "vs_field_l": 57,
+      "rank": 2
+    },
+    {
+      "roster_id": 12,
+      "manager": "Stephanie",
+      "rumbles": 164,
+      "rumble_pct": 58.6,
+      "last_completed_week_rumbles": 16,
+      "last_completed_week_points": 157.69,
+      "pf": 2069.88,
+      "pa": 1852.51,
+      "h2h_w": 9,
+      "h2h_l": 5,
+      "vs_field_w": 83,
+      "vs_field_l": 71,
       "rank": 3
     },
     {
       "roster_id": 3,
       "manager": "Jake",
-      "rumbles": 178,
-      "rumble_pct": 59.3,
-      "last_completed_week_rumbles": 19,
-      "last_completed_week_points": 167.12,
-      "pf": 2144.75,
-      "pa": 2139.3,
-      "h2h_w": 10,
+      "rumbles": 159,
+      "rumble_pct": 56.8,
+      "last_completed_week_rumbles": 1,
+      "last_completed_week_points": 116.22,
+      "pf": 1977.63,
+      "pa": 1985.97,
+      "h2h_w": 9,
       "h2h_l": 5,
-      "vs_field_w": 88,
-      "vs_field_l": 77,
+      "vs_field_w": 78,
+      "vs_field_l": 76,
       "rank": 4
     },
     {
       "roster_id": 4,
       "manager": "Haan",
-      "rumbles": 162,
-      "rumble_pct": 54.0,
-      "last_completed_week_rumbles": 7,
-      "last_completed_week_points": 153.33,
-      "pf": 2361.57,
-      "pa": 2342.66,
-      "h2h_w": 7,
-      "h2h_l": 8,
-      "vs_field_w": 99,
-      "vs_field_l": 66,
-      "rank": 5
-    },
-    {
-      "roster_id": 6,
-      "manager": "Alex",
       "rumbles": 155,
-      "rumble_pct": 51.7,
-      "last_completed_week_rumbles": 9,
-      "last_completed_week_points": 166.4,
-      "pf": 2294.96,
-      "pa": 2016.23,
+      "rumble_pct": 55.4,
+      "last_completed_week_rumbles": 6,
+      "last_completed_week_points": 157.24,
+      "pf": 2208.24,
+      "pa": 2175.54,
       "h2h_w": 7,
       "h2h_l": 7,
       "vs_field_w": 92,
-      "vs_field_l": 73,
-      "rank": 6
+      "vs_field_l": 62,
+      "rank": 5
     },
     {
       "roster_id": 10,
       "manager": "Ryan",
-      "rumbles": 150,
-      "rumble_pct": 50.0,
-      "last_completed_week_rumbles": 2,
-      "last_completed_week_points": 127.56,
-      "pf": 2129.9,
-      "pa": 2197.36,
+      "rumbles": 148,
+      "rumble_pct": 52.9,
+      "last_completed_week_rumbles": 5,
+      "last_completed_week_points": 153.63,
+      "pf": 2002.34,
+      "pa": 1992.64,
       "h2h_w": 8,
+      "h2h_l": 6,
+      "vs_field_w": 76,
+      "vs_field_l": 78,
+      "rank": 6
+    },
+    {
+      "roster_id": 6,
+      "manager": "Alex",
+      "rumbles": 146,
+      "rumble_pct": 52.1,
+      "last_completed_week_rumbles": 17,
+      "last_completed_week_points": 158.16,
+      "pf": 2128.56,
+      "pa": 2016.23,
+      "h2h_w": 7,
       "h2h_l": 7,
-      "vs_field_w": 78,
-      "vs_field_l": 87,
+      "vs_field_w": 83,
+      "vs_field_l": 71,
       "rank": 7
     },
     {
       "roster_id": 8,
       "manager": "Ankit",
-      "rumbles": 140,
-      "rumble_pct": 46.7,
-      "last_completed_week_rumbles": 1,
-      "last_completed_week_points": 118.92,
-      "pf": 2179.86,
+      "rumbles": 139,
+      "rumble_pct": 49.6,
+      "last_completed_week_rumbles": 20,
+      "last_completed_week_points": 198.8,
+      "pf": 2060.94,
       "pa": 2098.61,
       "h2h_w": 7,
       "h2h_l": 7,
-      "vs_field_w": 77,
-      "vs_field_l": 88,
+      "vs_field_w": 76,
+      "vs_field_l": 78,
       "rank": 8
     },
     {
       "roster_id": 11,
       "manager": "Kaitlyn",
-      "rumbles": 136,
-      "rumble_pct": 45.3,
-      "last_completed_week_rumbles": 17,
-      "last_completed_week_points": 158.88,
-      "pf": 2176.16,
-      "pa": 2194.35,
-      "h2h_w": 6,
+      "rumbles": 119,
+      "rumble_pct": 42.5,
+      "last_completed_week_rumbles": 3,
+      "last_completed_week_points": 147.12,
+      "pf": 2017.28,
+      "pa": 2096.42,
+      "h2h_w": 5,
       "h2h_l": 9,
-      "vs_field_w": 82,
-      "vs_field_l": 83,
+      "vs_field_w": 74,
+      "vs_field_l": 80,
       "rank": 9
     },
     {
       "roster_id": 5,
       "manager": "Joe",
-      "rumbles": 131,
-      "rumble_pct": 43.7,
-      "last_completed_week_rumbles": 14,
-      "last_completed_week_points": 151.78,
-      "pf": 2102.74,
-      "pa": 2144.38,
-      "h2h_w": 7,
+      "rumbles": 117,
+      "rumble_pct": 41.8,
+      "last_completed_week_rumbles": 19,
+      "last_completed_week_points": 180.08,
+      "pf": 1950.96,
+      "pa": 1998.81,
+      "h2h_w": 6,
       "h2h_l": 8,
-      "vs_field_w": 68,
-      "vs_field_l": 97,
+      "vs_field_w": 63,
+      "vs_field_l": 91,
       "rank": 10
     },
     {
       "roster_id": 9,
       "manager": "Christian",
-      "rumbles": 110,
-      "rumble_pct": 36.7,
-      "last_completed_week_rumbles": 4,
-      "last_completed_week_points": 145.57,
-      "pf": 2013.83,
-      "pa": 2153.83,
+      "rumbles": 106,
+      "rumble_pct": 37.9,
+      "last_completed_week_rumbles": 18,
+      "last_completed_week_points": 165.85,
+      "pf": 1868.26,
+      "pa": 2002.05,
       "h2h_w": 5,
-      "h2h_l": 10,
-      "vs_field_w": 65,
-      "vs_field_l": 100,
+      "h2h_l": 9,
+      "vs_field_w": 61,
+      "vs_field_l": 93,
       "rank": 11
     },
     {
       "roster_id": 1,
       "manager": "Aidan",
       "rumbles": 69,
-      "rumble_pct": 23.0,
+      "rumble_pct": 24.6,
       "last_completed_week_rumbles": 0,
-      "last_completed_week_points": 97.93,
-      "pf": 1810.82,
-      "pa": 2354.8,
+      "last_completed_week_points": 106.47,
+      "pf": 1712.89,
+      "pa": 2195.92,
       "h2h_w": 3,
-      "h2h_l": 12,
+      "h2h_l": 11,
       "vs_field_w": 42,
-      "vs_field_l": 123,
+      "vs_field_l": 112,
       "rank": 12
     }
   ],
@@ -1743,116 +1742,6 @@
         "teams_outscored_by": 8,
         "rumbles": 3
       }
-    },
-    "15": {
-      "1": {
-        "points": 97.93,
-        "opponent_roster_id": 11,
-        "opponent_points": 158.88,
-        "h2h_win": false,
-        "teams_outscored": 0,
-        "teams_outscored_by": 11,
-        "rumbles": 0
-      },
-      "11": {
-        "points": 158.88,
-        "opponent_roster_id": 1,
-        "opponent_points": 97.93,
-        "h2h_win": true,
-        "teams_outscored": 8,
-        "teams_outscored_by": 3,
-        "rumbles": 17
-      },
-      "2": {
-        "points": 131.74,
-        "opponent_roster_id": null,
-        "opponent_points": null,
-        "h2h_win": null,
-        "teams_outscored": 3,
-        "teams_outscored_by": 8,
-        "rumbles": 3
-      },
-      "6": {
-        "points": 166.4,
-        "opponent_roster_id": null,
-        "opponent_points": null,
-        "h2h_win": null,
-        "teams_outscored": 9,
-        "teams_outscored_by": 2,
-        "rumbles": 9
-      },
-      "7": {
-        "points": 152.34,
-        "opponent_roster_id": null,
-        "opponent_points": null,
-        "h2h_win": null,
-        "teams_outscored": 6,
-        "teams_outscored_by": 5,
-        "rumbles": 6
-      },
-      "8": {
-        "points": 118.92,
-        "opponent_roster_id": null,
-        "opponent_points": null,
-        "h2h_win": null,
-        "teams_outscored": 1,
-        "teams_outscored_by": 10,
-        "rumbles": 1
-      },
-      "3": {
-        "points": 167.12,
-        "opponent_roster_id": 4,
-        "opponent_points": 153.33,
-        "h2h_win": true,
-        "teams_outscored": 10,
-        "teams_outscored_by": 1,
-        "rumbles": 19
-      },
-      "4": {
-        "points": 153.33,
-        "opponent_roster_id": 3,
-        "opponent_points": 167.12,
-        "h2h_win": false,
-        "teams_outscored": 7,
-        "teams_outscored_by": 4,
-        "rumbles": 7
-      },
-      "5": {
-        "points": 151.78,
-        "opponent_roster_id": 9,
-        "opponent_points": 145.57,
-        "h2h_win": true,
-        "teams_outscored": 5,
-        "teams_outscored_by": 6,
-        "rumbles": 14
-      },
-      "9": {
-        "points": 145.57,
-        "opponent_roster_id": 5,
-        "opponent_points": 151.78,
-        "h2h_win": false,
-        "teams_outscored": 4,
-        "teams_outscored_by": 7,
-        "rumbles": 4
-      },
-      "10": {
-        "points": 127.56,
-        "opponent_roster_id": 12,
-        "opponent_points": 204.72,
-        "h2h_win": false,
-        "teams_outscored": 2,
-        "teams_outscored_by": 9,
-        "rumbles": 2
-      },
-      "12": {
-        "points": 204.72,
-        "opponent_roster_id": 10,
-        "opponent_points": 127.56,
-        "h2h_win": true,
-        "teams_outscored": 11,
-        "teams_outscored_by": 0,
-        "rumbles": 20
-      }
     }
   },
   "qb_adjustments": [
@@ -2077,163 +1966,121 @@
       ],
       "backup_points_total": 21.0,
       "confidence": "likely",
-      "injury_status_at_capture": "Questionable",
+      "injury_status_at_capture": null,
       "custom_points_delta": null,
       "captured_at": "2026-12-06T19:50:34.766040+00:00"
-    },
-    {
-      "week": 15,
-      "roster_id": 1,
-      "manager": "Aidan",
-      "injured_qb": {
-        "player_id": "11565",
-        "name": "J.J. McCarthy",
-        "points": 9.47
-      },
-      "backup_qbs": [
-        {
-          "player_id": "2306",
-          "name": "Jameis Winston",
-          "points": 0.4
-        }
-      ],
-      "backup_points_total": 0.4,
-      "confidence": "possible",
-      "injury_status_at_capture": null,
-      "custom_points_delta": null,
-      "captured_at": null
-    },
-    {
-      "week": 15,
-      "roster_id": 2,
-      "manager": "Ben",
-      "injured_qb": {
-        "player_id": "8183",
-        "name": "Brock Purdy",
-        "points": 24.48
-      },
-      "backup_qbs": [
-        {
-          "player_id": "7527",
-          "name": "Mac Jones",
-          "points": -0.2
-        }
-      ],
-      "backup_points_total": -0.2,
-      "confidence": "possible",
-      "injury_status_at_capture": null,
-      "custom_points_delta": null,
-      "captured_at": null
-    },
-    {
-      "week": 15,
-      "roster_id": 4,
-      "manager": "Haan",
-      "injured_qb": {
-        "player_id": "6770",
-        "name": "Joe Burrow",
-        "points": 17.93
-      },
-      "backup_qbs": [
-        {
-          "player_id": "19",
-          "name": "Joe Flacco",
-          "points": 0.18
-        }
-      ],
-      "backup_points_total": 0.18,
-      "confidence": "possible",
-      "injury_status_at_capture": null,
-      "custom_points_delta": null,
-      "captured_at": null
-    },
-    {
-      "week": 15,
-      "roster_id": 5,
-      "manager": "Joe",
-      "injured_qb": {
-        "player_id": "6804",
-        "name": "Jordan Love",
-        "points": 29.8
-      },
-      "backup_qbs": [
-        {
-          "player_id": "827",
-          "name": "Tyrod Taylor",
-          "points": 0.64
-        }
-      ],
-      "backup_points_total": 0.64,
-      "confidence": "possible",
-      "injury_status_at_capture": null,
-      "custom_points_delta": null,
-      "captured_at": null
-    },
-    {
-      "week": 15,
-      "roster_id": 7,
-      "manager": "Steven",
-      "injured_qb": {
-        "player_id": "1373",
-        "name": "Geno Smith",
-        "points": 13.84
-      },
-      "backup_qbs": [
-        {
-          "player_id": "13303",
-          "name": "Cade Klubnik",
-          "points": 5.88
-        }
-      ],
-      "backup_points_total": 5.88,
-      "confidence": "possible",
-      "injury_status_at_capture": null,
-      "custom_points_delta": null,
-      "captured_at": null
-    },
-    {
-      "week": 15,
-      "roster_id": 10,
-      "manager": "Ryan",
-      "injured_qb": {
-        "player_id": "11566",
-        "name": "Jayden Daniels",
-        "points": 14.68
-      },
-      "backup_qbs": [
-        {
-          "player_id": "2307",
-          "name": "Marcus Mariota",
-          "points": 1.12
-        }
-      ],
-      "backup_points_total": 1.12,
-      "confidence": "possible",
-      "injury_status_at_capture": "Questionable",
-      "custom_points_delta": null,
-      "captured_at": null
-    },
-    {
-      "week": 15,
-      "roster_id": 12,
-      "manager": "Stephanie",
-      "injured_qb": {
-        "player_id": "9228",
-        "name": "Bryce Young",
-        "points": 32.5
-      },
-      "backup_qbs": [
-        {
-          "player_id": "8160",
-          "name": "Kenny Pickett",
-          "points": 0.43
-        }
-      ],
-      "backup_points_total": 0.43,
-      "confidence": "possible",
-      "injury_status_at_capture": null,
-      "custom_points_delta": null,
-      "captured_at": null
     }
-  ]
+  ],
+  "extra_weekly": {
+    "15": {
+      "1": {
+        "points": 97.93,
+        "opponent_roster_id": 11,
+        "opponent_points": 158.88,
+        "h2h_win": false,
+        "teams_outscored": 0,
+        "teams_outscored_by": 11,
+        "rumbles": 0
+      },
+      "11": {
+        "points": 158.88,
+        "opponent_roster_id": 1,
+        "opponent_points": 97.93,
+        "h2h_win": true,
+        "teams_outscored": 8,
+        "teams_outscored_by": 3,
+        "rumbles": 17
+      },
+      "2": {
+        "points": 131.74,
+        "opponent_roster_id": null,
+        "opponent_points": null,
+        "h2h_win": null,
+        "teams_outscored": 3,
+        "teams_outscored_by": 8,
+        "rumbles": 3
+      },
+      "6": {
+        "points": 166.4,
+        "opponent_roster_id": null,
+        "opponent_points": null,
+        "h2h_win": null,
+        "teams_outscored": 9,
+        "teams_outscored_by": 2,
+        "rumbles": 9
+      },
+      "7": {
+        "points": 152.34,
+        "opponent_roster_id": null,
+        "opponent_points": null,
+        "h2h_win": null,
+        "teams_outscored": 6,
+        "teams_outscored_by": 5,
+        "rumbles": 6
+      },
+      "8": {
+        "points": 118.92,
+        "opponent_roster_id": null,
+        "opponent_points": null,
+        "h2h_win": null,
+        "teams_outscored": 1,
+        "teams_outscored_by": 10,
+        "rumbles": 1
+      },
+      "3": {
+        "points": 167.12,
+        "opponent_roster_id": 4,
+        "opponent_points": 153.33,
+        "h2h_win": true,
+        "teams_outscored": 10,
+        "teams_outscored_by": 1,
+        "rumbles": 19
+      },
+      "4": {
+        "points": 153.33,
+        "opponent_roster_id": 3,
+        "opponent_points": 167.12,
+        "h2h_win": false,
+        "teams_outscored": 7,
+        "teams_outscored_by": 4,
+        "rumbles": 7
+      },
+      "5": {
+        "points": 151.78,
+        "opponent_roster_id": 9,
+        "opponent_points": 145.57,
+        "h2h_win": true,
+        "teams_outscored": 5,
+        "teams_outscored_by": 6,
+        "rumbles": 14
+      },
+      "9": {
+        "points": 145.57,
+        "opponent_roster_id": 5,
+        "opponent_points": 151.78,
+        "h2h_win": false,
+        "teams_outscored": 4,
+        "teams_outscored_by": 7,
+        "rumbles": 4
+      },
+      "10": {
+        "points": 127.56,
+        "opponent_roster_id": 12,
+        "opponent_points": 204.72,
+        "h2h_win": false,
+        "teams_outscored": 2,
+        "teams_outscored_by": 9,
+        "rumbles": 2
+      },
+      "12": {
+        "points": 204.72,
+        "opponent_roster_id": 10,
+        "opponent_points": 127.56,
+        "h2h_win": true,
+        "teams_outscored": 11,
+        "teams_outscored_by": 0,
+        "rumbles": 20
+      }
+    }
+  }
 }
