@@ -1442,6 +1442,21 @@
   .mu-fin { flex: none; margin-left: 2px; font-size: 0.5rem; letter-spacing: -0.01em; font-weight: 700; color: var(--text-dim, #9aa1b0); white-space: nowrap; font-variant-numeric: tabular-nums; } .mu-p.r .mu-fin { margin-left: 0; margin-right: 2px; } .mu-fin b { font-weight: 800; } .mu-fin b.w { color: var(--good); } .mu-fin b.l { color: var(--bad); } .mu-p.fin .mu-pn { font-size: 0.74rem; } .mu-p.fin .mu-ps { font-size: 0.84rem; }
   .mu-p.live .mu-ps { color: var(--good); } .mu-p.pre .mu-ps { opacity: 0.4; } .mu-p.out .mu-pn { text-decoration: line-through; opacity: 0.55; } .mu-out { color: var(--bad); font-style: normal; font-weight: 800; } .mu-pt .mu-out, .mu-pt .mu-inj { flex: none; font-size: 0.5rem !important; padding: 0 2px; margin-left: 0; }
   .mu-p.repl .mu-pn, .mu-p.repl .mu-ps { color: var(--replacement); } .mu-slot.mu-repl { color: var(--replacement); } .mu-ts.repl { color: var(--replacement); } .mu-tsw { position: relative; display: inline-block; } .mu-qa { position: absolute; top: 100%; right: 0; margin-top: 1px; font-size: 0.62rem; font-weight: 700; line-height: normal; font-variant-numeric: tabular-nums; color: var(--replacement); white-space: nowrap; } .mu-p.empty { min-height: 1px; }
+
+  /* Rum Bowl mode in Matchups: a little pixel player between each starter's name and score */
+  .mu-bar .mu-btns { display: inline-flex; gap: 6px; } .mu-bar button#mu-rb[aria-pressed="true"] { background: var(--accent-2, #e8a33d); color: #111; border-color: transparent; font-weight: 800; }
+  body.rbx .mu-wpw .sc-bar { margin: 9px 6px 6px; } body.rbx .mu-wpw .sc-av { width: 22px; height: 22px; margin: -11px 0 0 -11px; } body.rbx .mu-wpw .sc-av.coin { width: 28px; height: 28px; margin: -14px 0 0 -14px; } body.rbx .mu-wl { top: -1px; } body.rbx .mu-hd { padding-bottom: 4px; }
+  .mu-p.rbx { display: grid; grid-template-columns: minmax(0, 1fr) var(--rbw, 36px) auto; column-gap: 4px; align-items: center; }
+  .mu-p.rbx.r { grid-template-columns: auto var(--rbw, 36px) minmax(0, 1fr); }
+  .mu-p.rbx .mu-pt, .mu-p.rbx .mu-pb { display: contents; }
+  .mu-p.rbx .mu-pnw { grid-column: 1; grid-row: 1; } .mu-p.rbx .mu-ps { grid-column: 3; grid-row: 1; } .mu-p.rbx .mu-pm { grid-column: 1; grid-row: 2; } .mu-p.rbx .mu-pj { grid-column: 3; grid-row: 2; text-align: right; }
+  .mu-p.rbx.r .mu-pnw { grid-column: 3; } .mu-p.rbx.r .mu-ps { grid-column: 1; text-align: left; } .mu-p.rbx.r .mu-pm { grid-column: 3; } .mu-p.rbx.r .mu-pj { grid-column: 1; text-align: left; }
+  .mu-p.rbx .mu-st { grid-column: 1 / -1; grid-row: 3; }
+  .mu-ic { grid-column: 2; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
+  .mu-ic canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .mu-pop { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font-size: 0.78rem; font-weight: 900; color: var(--good); text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; animation: mu-pop 1.9s ease-out forwards; white-space: nowrap; z-index: 3; } .mu-pop.neg { color: var(--bad); }
+  @keyframes mu-pop { 0% { opacity: 0; transform: translate(-50%, 8px) scale(0.7); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.25); } 25% { transform: translate(-50%, -2px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -22px) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .mu-pop { animation-duration: 0.01s; animation-delay: 1.2s; } }
   .mu-vs-old { align-self: start; margin-top: 18px; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted, #9aa3b2); pointer-events: none; }
   .rb-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(var(--rb-cardw, 270px), 1fr)); align-items: start; }
   .rb-card {
@@ -10797,7 +10812,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=5").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=6").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11764,7 +11779,7 @@
     var v = g[2], tt = Math.min(1, Math.abs(v) / 14), A = [138, 147, 170], B = v < 0 ? [63, 191, 120] : [229, 72, 77], k = 0.3 + 0.7 * tt;
     var sc = v === 0 ? "var(--text-dim)" : "rgb(" + [0, 1, 2].map(function (i) { return Math.round(A[i] + (B[i] - A[i]) * k); }).join(",") + ")";
     var out = ' <span style="color:' + sc + '" title="Point spread (minus = favorite)">' + (v === 0 ? "PK" : (v > 0 ? "+" : "\u2212") + Math.abs(v)) + "</span>";
-    if (g[4] != null) {
+    if (g[4] != null && !rbxOn()) {   // (Rum Bowl mode needs the room for the player)
       var st = [[207, 54, 54], [232, 112, 58], [233, 160, 60], [140, 190, 70], [79, 174, 67]], t = Math.max(0, Math.min(1, (g[4] - 16) / 12)), x = t * 4, i = Math.min(3, Math.floor(x)), f = x - i, a = st[i], b = st[i + 1];
       out += ' <span style="color:rgb(' + [0, 1, 2].map(function (q) { return Math.round(a[q] + (b[q] - a[q]) * f); }).join(",") + ')" title="Implied team score">' + Number(g[4]).toFixed(1).replace(/\.0$/, "") + "</span>";
     }
@@ -11787,9 +11802,10 @@
     var finTxt = st === "complete" && p.game_final && !p.replacement ? p.game_final : "";
     var shortNm = p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "));
     var cls = (finTxt ? " fin" : "") + (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
-    return '<div class="mu-p ' + side + cls + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
+    var rbx = rbxOn() && !bench && p.player_id, ic = rbx ? '<span class="mu-ic" data-sid="' + escapeHtml(String(p.player_id)) + '" data-st="' + escapeHtml(String(st || "")) + '" data-w="' + week + '" data-side="' + side + '" data-rid="' + ((muCur[side] || {}).rid != null ? muCur[side].rid : "") + '" data-out="' + (out ? 1 : 0) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '" data-n="' + escapeHtml(p.name || "") + '" data-a="' + num(p.actual).toFixed(2) + '" data-k="' + escapeHtml(kind || "") + '"></span>' : "";
+    return '<div class="mu-p ' + side + cls + (rbx ? " rbx" : "") + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
       (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm">' + (when ? (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) + (wxs ? " " + wxs : "") + (sub ? " · " : "") : (wxs ? wxs + " " : "")) + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + (p.game_opp && st !== "complete" ? muLineHtml(p, week) : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
-      stat + "</div>";
+      stat + ic + "</div>";
   }
 
   // names on a line that also carries a finished game's result shrink to fit instead of clipping
@@ -11819,7 +11835,117 @@
     }
     return '<span class="pos-badge mu-slot' + (known[raw] ? " pos-" + raw : "") + (rep ? " mu-repl" : "") + '">' + escapeHtml(lab) + "</span>";
   }
+
+  // ---------------------------------------------------------------------------
+  // Rum Bowl mode (Matchups): each starter is a pixel player. Lying flat until his game starts (and once it is over), getting up at kickoff,
+  // standing, and acting out each play that scores him points, bigger for a longer gain, a first-down-sized gain or a touchdown, with the points popping up.
+  // ---------------------------------------------------------------------------
+  var muCur = {};
+  var rbx = { reg: {}, on: false };
+  try { rbx.on = localStorage.getItem("dtf.rbx") === "1"; } catch (e) { /* off */ }
+  function rbxOn() { return rbx.on && !ARCHIVE && !OTHER; }
+  var rbxCvs = null;
+  function rbxHex(c) {   // any CSS colour (a var(--x), hsl(...)) as #rrggbb
+    c = wpResolve(c) || "#888888"; if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+    try { rbxCvs = rbxCvs || document.createElement("canvas").getContext("2d"); rbxCvs.fillStyle = "#888888"; rbxCvs.fillStyle = c; var v = rbxCvs.fillStyle; if (/^#[0-9a-f]{6}$/i.test(v)) return v; var m = /(\d+)\D+(\d+)\D+(\d+)/.exec(v); if (m) return "#" + [1, 2, 3].map(function (i) { return ("0" + (+m[i]).toString(16)).slice(-2); }).join(""); } catch (e) { /* grey */ }
+    return "#888888";
+  }
+  var RBX_CEL = { QB: ["point", "pump", "salute"], RB: ["dance", "flex", "griddy"], WR: ["dab", "griddy", "archer", "pump"], TE: ["flex", "chest", "pump"], K: ["pump", "cheer"], DEF: ["flex", "cheer", "chest"] };
+  // a scoring line from the play-by-play ("34 yd TD catch", "sack (T.J. Watt)", "20 yd field goal"...) as a short routine: [[pose, seconds, from, to, ball?], ...] and how many times it loops
+  function rbxPlan(lb, pos, pts) {
+    lb = String(lb || ""); pos = pos || "";
+    var ym = /(-?\d+)\s*yd/.exec(lb), yd = ym ? +ym[1] : null, td = /\bTD\b|touchdown/i.test(lb) || /-pt (run|pass|catch)/i.test(lb);
+    var cel = (RBX_CEL[pos] || ["cheer", "pump"]), c1 = cel[Math.floor(Math.random() * cel.length)], c2 = cel[Math.floor(Math.random() * cel.length)];
+    var big = yd != null && yd >= 20, chain = yd != null && yd >= 10, mid = yd != null && yd >= 5;
+    if (pts < 0 && !/yd (run|catch|pass)/.test(lb) || /sacked/i.test(lb)) {
+      if (/sacked/i.test(lb)) return { seq: [["stand", 0.3, 0.5, 0.5], ["stumble", 0.45, 0.5, 0.6], ["laid", 0.9, 0.6, 0.6]], reps: 1 };
+      if (/interception/i.test(lb)) return { seq: [["throw", 0.45, 0.5, 0.5], ["nono", 0.9, 0.5, 0.5]], reps: 1 };
+      return { seq: [["run", 0.35, 0.2, 0.55, true], ["stumble", 0.4, 0.55, 0.65], ["laid", 0.9, 0.65, 0.65]], reps: 1 };   // a fumble, a safety...
+    }
+    if (pos === "DEF") {
+      if (/interception|pick/i.test(lb)) return { seq: [["catch", 0.45, 0.2, 0.25], ["run", 0.55, 0.25, 1, true], [c1, 0.9, 1, 1]], reps: td ? 2 : 1 };
+      if (/sack/i.test(lb)) return { seq: [["swim", 0.4, 0.3, 0.6], ["lunge", 0.35, 0.6, 0.7], [c1, 0.9, 0.7, 0.7]], reps: 2 };
+      if (/fumble/i.test(lb)) return { seq: [["dive", 0.45, 0.4, 0.5], [c1, 0.9, 0.5, 0.5]], reps: 2 };
+      if (/safety/i.test(lb)) return { seq: [["swim", 0.4, 0.3, 0.6], [c1, 0.8, 0.6, 0.6], [c2, 0.8, 0.6, 0.6]], reps: 2 };
+      return { seq: [["stand", 0.2, 0.5, 0.5], [c1, 0.9, 0.5, 0.5]], reps: 1 };   // a stop, a three-and-out, tackles for loss
+    }
+    if (pos === "K") {
+      var made = !/missed|blocked/i.test(lb);
+      return { seq: [["kick", 0.8, 0.5, 0.5], made ? [yd != null && yd >= 50 ? "pump" : "cheer", 0.9, 0.5, 0.5] : ["nono", 0.9, 0.5, 0.5]], reps: made && yd != null && yd >= 50 ? 2 : 1 };
+    }
+    if (/pass/i.test(lb) && pos === "QB") {
+      if (td) return { seq: [["throw", 0.5, 0.5, 0.5], ["point", 0.7, 0.5, 0.5], [c1, 0.9, 0.5, 0.5], [c2, 0.9, 0.5, 0.5]], reps: 2 };
+      var q = [["throw", 0.45, 0.5, 0.5]]; if (big) q.push(["point", 0.7, 0.5, 0.5], ["pump", 0.7, 0.5, 0.5]); else if (chain) q.push(["pump", 0.7, 0.5, 0.5]); else q.push(["stand", 0.25, 0.5, 0.5]);
+      return { seq: q, reps: big ? 3 : chain ? 2 : 1 };
+    }
+    if (/catch|rec/i.test(lb)) {
+      var c = [["catch", 0.45, 0.2, 0.25], ["run", td || big ? 0.9 : mid ? 0.6 : 0.35, 0.25, td || big ? 1 : mid ? 0.8 : 0.5, true]];
+      if (td) c.push([c1, 0.9, 1, 1], [c2, 0.9, 1, 1]); else if (chain) c.push(["pump", 0.7, 0.8, 0.8]);
+      return { seq: c, reps: td ? 2 : big ? 2 : 1 };
+    }
+    if (/run|rush|scramble/i.test(lb) || (yd != null)) {
+      var r = [["run", td || big ? 1.0 : mid ? 0.65 : 0.4, 0.05, td || big ? 1 : mid ? 0.8 : 0.45, true]];
+      if (mid && !big && !td) r.splice(1, 0, ["spin", 0.35, 0.8, 0.85]);
+      if (td) r.push([c1, 0.9, 1, 1], [c2, 0.9, 1, 1]); else if (chain) r.push(["pump", 0.7, 0.9, 0.9]);
+      return { seq: r, reps: td ? 2 : big ? 2 : 1 };
+    }
+    return { seq: [["stand", 0.2, 0.5, 0.5], [c1, 0.9, 0.5, 0.5]], reps: 1 };
+  }
+  function rbxPop(host, v) {
+    var n = document.createElement("span"); n.className = "mu-pop" + (v < 0 ? " neg" : ""); n.textContent = (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2).replace(/0$/, ""); host.appendChild(n); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 2100);
+  }
+  function rbxNext(r, host) {
+    if (!r.it || r.playing || !r.q.length) return;
+    var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
+    rbxPop(host, e.pts);
+    r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); });
+  }
+  function rbxMount(root) {
+    if (!rbxOn()) return;
+    var nodes = [].slice.call((root || document).querySelectorAll(".mu-ic[data-sid]:not([data-done])")); if (!nodes.length) return;
+    var wk = Number(nodes[0].getAttribute("data-w"));
+    wpPxLoad(wpSeasonOf(), wk).then(function () {
+      var R = window.DTFRetro; if (!R || !R.icon || !wpPx.D.num) return;
+      var live = nodes.some(function (n) { return n.getAttribute("data-st") === "in_progress"; }), doc = live ? wpGet(wk, true) : null, now = doc ? Math.round((Date.now() - doc.t0) / 1000) : 0;
+      nodes.forEach(function (n) {
+        if (!n.isConnected) return;
+        n.setAttribute("data-done", "1");
+        var sid = n.getAttribute("data-sid"), st = n.getAttribute("data-st"), side = n.getAttribute("data-side"), rid = n.getAttribute("data-rid"), pos = n.getAttribute("data-pos"), key = wk + ":" + sid + ":" + rid, D = wpPx.D;
+        var col = rbxHex(rbColor(Number(rid))), code = "M" + rid; try { R.fbTeam(code, { colors: [col, "#ffffff"], ini: "" }); } catch (e) { /* default colours */ }
+        var nm = D.nm[sid] || n.getAttribute("data-n") || "", b = D.bld[sid] || [];
+        var cv = document.createElement("canvas"); n.appendChild(cv);
+        var it = R.icon(cv, { team: code, name: nm, no: D.num[sid], skin: D.skin[sid], ht: b[0], wt: b[1], pos: pos.toLowerCase(), look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1 });
+        var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
+        r.it = it; r.playing = false;
+        var act = num(n.getAttribute("data-a")), playing = st === "in_progress" && n.getAttribute("data-out") !== "1";
+        if (playing) {
+          if (r.st === "pre_game") it.rise(); else it.stand();
+          // what he did since we last looked: the play-by-play lines for him, else just the change in points
+          var evs = doc ? (doc.ev || []).filter(function (e) { return String(e[1]) === sid && (r.lastT == null ? e[0] >= now - 45 : e[0] > r.lastT) && Math.abs(e[2]) >= 0.005 && !/scoring adjustment|stat correction|allowed|^latest$/i.test(e[3] || ""); }) : [];
+          evs.forEach(function (e) { r.q.push({ label: e[3], pts: e[2], pos: pos }); });
+          if (!evs.length && r.pts != null && Math.abs(act - r.pts) >= 0.05) r.q.push({ label: act > r.pts ? "gain" : "loss", pts: round2(act - r.pts), pos: pos });
+          if (doc && doc.ev.length) { var mx = r.lastT == null ? now : r.lastT; doc.ev.forEach(function (e) { if (String(e[1]) === sid && e[0] > mx) mx = e[0]; }); r.lastT = Math.max(mx, now - 60 > mx ? now - 60 : mx); }
+          if (r.q.length > 3) r.q = r.q.slice(-3);
+          if (r.q.length) setTimeout(function () { rbxNext(r, n); }, r.st === "pre_game" ? 1200 : 150);
+        } else it.lie();
+        r.st = st; r.pts = act;
+      });
+      Object.keys(rbx.reg).forEach(function (k) { if (k.split(":")[0] !== String(wk)) delete rbx.reg[k]; });
+    });
+  }
+  // Rows get only as tall as the sprites need, and no taller than keeps every starter on the first screen
+  function rbxFit() {
+    [].forEach.call(document.querySelectorAll(".mu-card.open"), function (card) {
+      if (!rbxOn()) { card.style.removeProperty("--rbs"); card.style.removeProperty("--rbw"); return; }
+      var n = card.querySelectorAll(".mu-row .mu-p.l.rbx, .mu-row .mu-p.r.rbx").length / 2 || 1, hd = card.querySelector(".mu-hd"), nav = 74, chrome = 150;
+      var avail = window.innerHeight - nav - chrome - (hd ? hd.offsetHeight : 90), per = avail / Math.max(1, Math.ceil(n)), h = Math.max(30, Math.min(40, Math.floor(per - 13)));
+      card.style.setProperty("--rbs", h + "px"); card.style.setProperty("--rbw", Math.round(h * 44 / 46) + "px");
+    });
+  }
+  window.addEventListener("resize", function () { rbxFit(); });
+
   function muRowsHtml(L, R, kind, week) {
+    muCur = { l: L, r: R };
     var stats = muStatsFor(kind, week), h = "";
     var split = function (t) {
       if (!t) return { st: [], rp: [], bn: [], ir: [], inj: null };
@@ -11960,8 +12086,12 @@
       if (R && R.rid < L.rid) { var tmp = L; L = R; R = tmp; }   // lower roster id on the left (away), as on Sleeper
       grid.appendChild(muCardEl(L, R, ms.kind, ms.week, !!rb.open[L.rid]));
     });
-    bar.innerHTML = meT ? '<span><b>' + escapeHtml(meT.name) + '</b>’s matchup is first.</span><button type="button" id="mu-change">Change</button>' : '<span>Pick your team to put your matchup first.</span><button type="button" id="mu-change">Pick</button>';
+    var rbBtn = ARCHIVE || OTHER ? "" : '<button type="button" id="mu-rb" aria-pressed="' + (rbxOn() ? "true" : "false") + '" title="Show each starter as a pixel player">Rum Bowl</button>';
+    bar.innerHTML = meT ? '<span><b>' + escapeHtml(meT.name) + '</b>’s matchup is first.</span><span class="mu-btns">' + rbBtn + '<button type="button" id="mu-change">Change</button></span>' : '<span>Pick your team to put your matchup first.</span><span class="mu-btns">' + rbBtn + '<button type="button" id="mu-change">Pick</button></span>';
     document.getElementById("mu-change").onclick = function () { openWhoPicker(); };
+    var rbb = document.getElementById("mu-rb"); if (rbb) rbb.onclick = function () { rbx.on = !rbx.on; try { localStorage.setItem("dtf.rbx", rbx.on ? "1" : "0"); } catch (e) { /* session only */ } rbx.reg = {}; renderRumblin(); };
+    document.body.classList.toggle("rbx", rbxOn());
+    rbxFit(); rbxMount(grid);
   }
   function renderRumblin() {
     var rb = state.rb;
