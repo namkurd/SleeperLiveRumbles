@@ -165,6 +165,8 @@ def _components(row: dict, scoring: dict, g2s: dict[str, str], pos_of: dict[str,
         if sid:
             if fd and row.get("touchdown") != "1":
                 pts += fd_points(scoring, pos_of.get(sid, ""), fd)
+                if label:   # the league pays a bonus for a first down: say so, so the page can show it
+                    label += ", 1st down"
             if bonus:   # a position-keyed per-play bonus, e.g. bonus_rec_te
                 pts += sc(scoring, bonus + pos_of.get(sid, "").lower())
             if pts:

@@ -1453,6 +1453,7 @@
   .mu-p.rbx.r .mu-pnw { grid-column: 3; } .mu-p.rbx.r .mu-ps { grid-column: 1; text-align: left; } .mu-p.rbx.r .mu-pm { grid-column: 3; } .mu-p.rbx.r .mu-pj { grid-column: 1; text-align: left; }
   .mu-p.rbx .mu-st { grid-column: 1 / -1; grid-row: 3; }
   .mu-ic { grid-column: 2; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
+  .mu-p.rbx.bn .mu-ic { height: calc(var(--rbs, 34px) * 0.8); width: calc(var(--rbw, 36px) * 0.8); }
   .mu-ic canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   .mu-pop { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font-size: 0.78rem; font-weight: 900; color: var(--good); text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; animation: mu-pop 1.9s ease-out forwards; white-space: nowrap; z-index: 3; } .mu-pop.neg { color: var(--bad); }
   @keyframes mu-pop { 0% { opacity: 0; transform: translate(-50%, 8px) scale(0.7); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.25); } 25% { transform: translate(-50%, -2px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -22px) scale(1); } }
@@ -10812,7 +10813,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=6").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=7").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11802,8 +11803,8 @@
     var finTxt = st === "complete" && p.game_final && !p.replacement ? p.game_final : "";
     var shortNm = p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "));
     var cls = (finTxt ? " fin" : "") + (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
-    var rbx = rbxOn() && !bench && p.player_id, ic = rbx ? '<span class="mu-ic" data-sid="' + escapeHtml(String(p.player_id)) + '" data-st="' + escapeHtml(String(st || "")) + '" data-w="' + week + '" data-side="' + side + '" data-rid="' + ((muCur[side] || {}).rid != null ? muCur[side].rid : "") + '" data-out="' + (out ? 1 : 0) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '" data-n="' + escapeHtml(p.name || "") + '" data-a="' + num(p.actual).toFixed(2) + '" data-k="' + escapeHtml(kind || "") + '"></span>' : "";
-    return '<div class="mu-p ' + side + cls + (rbx ? " rbx" : "") + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
+    var rbx = rbxOn() && p.player_id, ic = rbx ? '<span class="mu-ic" data-sid="' + escapeHtml(String(p.player_id)) + '" data-st="' + escapeHtml(String(st || "")) + '" data-w="' + week + '" data-side="' + side + '" data-rid="' + ((muCur[side] || {}).rid != null ? muCur[side].rid : "") + '" data-out="' + (out ? 1 : 0) + '" data-r="' + (bench ? (muSlotCtx === "IR" ? "ir" : "bn") : "st") + '" data-f="' + escapeHtml(String(p.field || "")) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '" data-n="' + escapeHtml(p.name || "") + '" data-a="' + num(p.actual).toFixed(2) + '" data-k="' + escapeHtml(kind || "") + '"></span>' : "";
+    return '<div class="mu-p ' + side + cls + (rbx ? " rbx" + (bench ? " bn" : "") : "") + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
       (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm">' + (when ? (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) + (wxs ? " " + wxs : "") + (sub ? " · " : "") : (wxs ? wxs + " " : "")) + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + (p.game_opp && st !== "complete" ? muLineHtml(p, week) : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + ic + "</div>";
   }
@@ -11840,7 +11841,7 @@
   // Rum Bowl mode (Matchups): each starter is a pixel player. Lying flat until his game starts (and once it is over), getting up at kickoff,
   // standing, and acting out each play that scores him points, bigger for a longer gain, a first-down-sized gain or a touchdown, with the points popping up.
   // ---------------------------------------------------------------------------
-  var muCur = {};
+  var muCur = {}, muSlotCtx = "";
   var rbx = { reg: {}, on: false };
   try { rbx.on = localStorage.getItem("dtf.rbx") === "1"; } catch (e) { /* off */ }
   function rbxOn() { return rbx.on && !ARCHIVE && !OTHER; }
@@ -11856,7 +11857,7 @@
     lb = String(lb || ""); pos = pos || "";
     var ym = /(-?\d+)\s*yd/.exec(lb), yd = ym ? +ym[1] : null, td = /\bTD\b|touchdown/i.test(lb) || /-pt (run|pass|catch)/i.test(lb);
     var cel = (RBX_CEL[pos] || ["cheer", "pump"]), c1 = cel[Math.floor(Math.random() * cel.length)], c2 = cel[Math.floor(Math.random() * cel.length)];
-    var big = yd != null && yd >= 20, chain = yd != null && yd >= 10, mid = yd != null && yd >= 5;
+    var big = yd != null && yd >= 20, chain = yd != null && yd >= 10, mid = yd != null && yd >= 5, fd = /1st down/i.test(lb);   // (the league pays a bonus per first down, so the play-by-play says which plays were one)
     if (pts < 0 && !/yd (run|catch|pass)/.test(lb) || /sacked/i.test(lb)) {
       if (/sacked/i.test(lb)) return { seq: [["stand", 0.3, 0.5, 0.5], ["stumble", 0.45, 0.5, 0.6], ["laid", 0.9, 0.6, 0.6]], reps: 1 };
       if (/interception/i.test(lb)) return { seq: [["throw", 0.45, 0.5, 0.5], ["nono", 0.9, 0.5, 0.5]], reps: 1 };
@@ -11875,18 +11876,18 @@
     }
     if (/pass/i.test(lb) && pos === "QB") {
       if (td) return { seq: [["throw", 0.5, 0.5, 0.5], ["point", 0.7, 0.5, 0.5], [c1, 0.9, 0.5, 0.5], [c2, 0.9, 0.5, 0.5]], reps: 2 };
-      var q = [["throw", 0.45, 0.5, 0.5]]; if (big) q.push(["point", 0.7, 0.5, 0.5], ["pump", 0.7, 0.5, 0.5]); else if (chain) q.push(["pump", 0.7, 0.5, 0.5]); else q.push(["stand", 0.25, 0.5, 0.5]);
+      var q = [["throw", 0.45, 0.5, 0.5]]; if (big) q.push(["point", 0.7, 0.5, 0.5]); else if (!fd && chain) q.push(["pump", 0.7, 0.5, 0.5]); else if (!fd) q.push(["stand", 0.25, 0.5, 0.5]); if (fd) q.push(["fd", 1.5, 0.5, 0.5]);
       return { seq: q, reps: big ? 3 : chain ? 2 : 1 };
     }
     if (/catch|rec/i.test(lb)) {
       var c = [["catch", 0.45, 0.2, 0.25], ["run", td || big ? 0.9 : mid ? 0.6 : 0.35, 0.25, td || big ? 1 : mid ? 0.8 : 0.5, true]];
-      if (td) c.push([c1, 0.9, 1, 1], [c2, 0.9, 1, 1]); else if (chain) c.push(["pump", 0.7, 0.8, 0.8]);
+      if (td) c.push([c1, 0.9, 1, 1], [c2, 0.9, 1, 1]); else if (fd) c.push(["fd", 1.5, td || big ? 1 : mid ? 0.8 : 0.5, td || big ? 1 : mid ? 0.8 : 0.5]); else if (chain) c.push(["pump", 0.7, 0.8, 0.8]);
       return { seq: c, reps: td ? 2 : big ? 2 : 1 };
     }
     if (/run|rush|scramble/i.test(lb) || (yd != null)) {
       var r = [["run", td || big ? 1.0 : mid ? 0.65 : 0.4, 0.05, td || big ? 1 : mid ? 0.8 : 0.45, true]];
       if (mid && !big && !td) r.splice(1, 0, ["spin", 0.35, 0.8, 0.85]);
-      if (td) r.push([c1, 0.9, 1, 1], [c2, 0.9, 1, 1]); else if (chain) r.push(["pump", 0.7, 0.9, 0.9]);
+      if (td) r.push([c1, 0.9, 1, 1], [c2, 0.9, 1, 1]); else if (fd) r.push(["fd", 1.5, td || big ? 1 : mid ? 0.8 : 0.45, td || big ? 1 : mid ? 0.8 : 0.45]); else if (chain) r.push(["pump", 0.7, 0.9, 0.9]);
       return { seq: r, reps: td ? 2 : big ? 2 : 1 };
     }
     return { seq: [["stand", 0.2, 0.5, 0.5], [c1, 0.9, 0.5, 0.5]], reps: 1 };
@@ -11898,7 +11899,7 @@
     if (!r.it || r.playing || !r.q.length) return;
     var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
     rbxPop(host, e.pts);
-    r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); });
+    r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); }, r.base);
   }
   function rbxMount(root) {
     if (!rbxOn()) return;
@@ -11917,9 +11918,12 @@
         var it = R.icon(cv, { team: code, name: nm, no: D.num[sid], skin: D.skin[sid], ht: b[0], wt: b[1], pos: pos.toLowerCase(), look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1 });
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
-        var act = num(n.getAttribute("data-a")), playing = st === "in_progress" && n.getAttribute("data-out") !== "1";
+        var act = num(n.getAttribute("data-a")), slot = n.getAttribute("data-r"), hurt = n.getAttribute("data-out") === "1", fld = n.getAttribute("data-f") === "off";
+        // injured: on his back; on the bench: on the sideline; not playing: down on a knee; in a game: standing, or standing with the ball in his hand when his team has it
+        var base = slot === "ir" || hurt ? "lie" : slot === "bn" ? "bench" : st === "in_progress" ? (fld ? "field" : "stand") : "kneel", playing = slot === "st" && base !== "lie" && st === "in_progress";
+        r.base = base === "field" ? "field" : "stand";
         if (playing) {
-          if (r.st === "pre_game") it.rise(); else it.stand();
+          if (r.st === "pre_game") it.rise(base); else it[base]();
           // what he did since we last looked: the play-by-play lines for him, else just the change in points
           var evs = doc ? (doc.ev || []).filter(function (e) { return String(e[1]) === sid && (r.lastT == null ? e[0] >= now - 45 : e[0] > r.lastT) && Math.abs(e[2]) >= 0.005 && !/scoring adjustment|stat correction|allowed|^latest$/i.test(e[3] || ""); }) : [];
           evs.forEach(function (e) { r.q.push({ label: e[3], pts: e[2], pos: pos }); });
@@ -11927,7 +11931,7 @@
           if (doc && doc.ev.length) { var mx = r.lastT == null ? now : r.lastT; doc.ev.forEach(function (e) { if (String(e[1]) === sid && e[0] > mx) mx = e[0]; }); r.lastT = Math.max(mx, now - 60 > mx ? now - 60 : mx); }
           if (r.q.length > 3) r.q = r.q.slice(-3);
           if (r.q.length) setTimeout(function () { rbxNext(r, n); }, r.st === "pre_game" ? 1200 : 150);
-        } else it.lie();
+        } else it[base]();
         r.st = st; r.pts = act;
       });
       Object.keys(rbx.reg).forEach(function (k) { if (k.split(":")[0] !== String(wk)) delete rbx.reg[k]; });
@@ -11937,7 +11941,7 @@
   function rbxFit() {
     [].forEach.call(document.querySelectorAll(".mu-card.open"), function (card) {
       if (!rbxOn()) { card.style.removeProperty("--rbs"); card.style.removeProperty("--rbw"); return; }
-      var n = card.querySelectorAll(".mu-row .mu-p.l.rbx, .mu-row .mu-p.r.rbx").length / 2 || 1, hd = card.querySelector(".mu-hd"), nav = 74, chrome = 150;
+      var n = card.querySelectorAll(".mu-row .mu-p.l.rbx:not(.bn), .mu-row .mu-p.r.rbx:not(.bn)").length / 2 || 1, hd = card.querySelector(".mu-hd"), nav = 74, chrome = 150;
       var avail = window.innerHeight - nav - chrome - (hd ? hd.offsetHeight : 90), per = avail / Math.max(1, Math.ceil(n)), h = Math.max(30, Math.min(40, Math.floor(per - 13)));
       card.style.setProperty("--rbs", h + "px"); card.style.setProperty("--rbw", Math.round(h * 44 / 46) + "px");
     });
@@ -11955,7 +11959,7 @@
     var byPts = function (x, y) { return num(y.actual) - num(x.actual) || num(y.proj) - num(x.proj); };
     a.bn = a.bn.slice().sort(byPts); b.bn = b.bn.slice().sort(byPts); a.ir = a.ir.slice().sort(byPts); b.ir = b.ir.slice().sort(byPts);
     function rows(la, lb, slotOf, struckA, struckB) {
-      var bn = slotOf === "BN" || slotOf === "IR";
+      var bn = slotOf === "BN" || slotOf === "IR"; muSlotCtx = bn ? slotOf : "";
       for (var i = 0; i < Math.max(la.length, lb.length); i++) {
         var pa = la[i], pb = lb[i];
         h += '<div class="mu-row">' + muPlayerHtml(pa, "l", kind, stats, struckA && pa && struckA(pa), bn, week) + (bn ? '<span class="mu-slot-sp"></span>' : muSlotBadge(slotOf, pa, pb)) + muPlayerHtml(pb, "r", kind, stats, struckB && pb && struckB(pb), bn, week) + "</div>";
@@ -11980,6 +11984,7 @@
     if (a.bn.length || b.bn.length) { h += '<div class="mu-sec">BENCH</div>'; rows(a.bn, b.bn, "BN"); }
     else if (kind === "past") h += '<div class="mu-sec">' + ((state.muBenchErr || {})[week] ? "BENCH \u00b7 couldn\u2019t load, retrying\u2026" : "BENCH \u00b7 loading\u2026") + "</div>";
     if (a.ir.length || b.ir.length) { h += '<div class="mu-sec">IR</div>'; rows(a.ir, b.ir, "IR"); }
+    muSlotCtx = "";
     return h;
   }
   function muWinPct(L, R, kind) {
