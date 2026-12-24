@@ -1468,6 +1468,12 @@
   .mu-p.rbx.r .mu-pnw { grid-column: 3; } .mu-p.rbx.r .mu-ps { grid-column: 1; text-align: right; } .mu-p.rbx.r .mu-pm { grid-column: 3; } .mu-p.rbx.r .mu-pj { grid-column: 1; text-align: right; }
   .mu-p.rbx .mu-st { grid-column: 1 / -1; grid-row: 3; }
   .mu-wxn svg { width: 12px; height: 8px; } .mu-wxn { flex: none; font-size: 0.7rem; line-height: 1; }   /* right beside the name */
+  /* Rum Bowl rows: score, slot badge and name block centred on the sprite's height */
+  body.rbx .mu-row:not(.bn) .mu-slot, body.rbx .mu-row .mu-slot { align-self: center; margin: 0; }
+  .mu-p.rbx { --rbsw: 3.7em; } .mu-p.rbx .mu-ps { font-size: 1.2rem; line-height: 1; }
+  .mu-p.rbx .mu-pnw { align-self: end; } .mu-p.rbx .mu-pm { align-self: start; } .mu-p.rbx .mu-ps { align-self: end; } .mu-p.rbx .mu-pj { align-self: start; }
+  .mu-p.rbx:not(:has(.mu-pj)) .mu-ps { grid-row: 1 / span 2; align-self: center; }
+  .mu-p.rbx:not(:has(.mu-pm)) .mu-pnw { grid-row: 1 / span 2; align-self: center; }
   .mu-ic { grid-column: 2; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
   .mu-p.rbx.bn .mu-pnw { flex-wrap: wrap; row-gap: 1px; align-items: center; } .mu-p.rbx.bn .mu-pnw > .mu-bp { order: 0; } .mu-p.rbx.bn .mu-pnw > .mu-wxn { order: 1; } .mu-p.rbx.bn .mu-pnw > .mu-pn { order: 2; flex: 1 0 100%; max-width: 100%; }   /* a benched man has the room: his position and the weather on a line of their own, then his whole name, then the game line */
   .mu-p.rbx.bn .mu-pnw > .mu-out, .mu-p.rbx.bn .mu-pnw > .mu-inj { order: 1; } .mu-p.rbx.bn .mu-ps, .mu-p.rbx.bn .mu-pj { align-self: center; }
