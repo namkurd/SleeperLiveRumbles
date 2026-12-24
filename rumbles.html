@@ -1453,7 +1453,7 @@
   .mu-pn[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
   .mu-pm { min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; } .mu-p.r .mu-pm { justify-content: flex-end; } .mu-pm > * { flex: none; } body:not(.rbx) .mu-pm { display: block; } body:not(.rbx) .mu-ln1, body:not(.rbx) .mu-ln2 { display: inline; margin: 0; } body:not(.rbx) .mu-ln2 { display: inline-flex; flex-direction: row-reverse; gap: 4px; margin-left: 4px; vertical-align: baseline; } body:not(.rbx) .mu-ln2 .mu-imp, body:not(.rbx) .mu-ln2 .mu-sp { font-size: inherit; font-weight: inherit; }
-  .mu-ln1 { flex: 1 0 100%; white-space: nowrap; overflow: hidden; } .mu-p.r .mu-ln1 { text-align: right; } .mu-p.rbx .mu-pm { font-size: 0.54rem; } .mu-ln2 { flex: 1 0 100%; display: flex; align-items: baseline; gap: 5px; margin-top: 1px; } .mu-p.r .mu-ln2 { justify-content: flex-end; } .mu-imp { font-weight: 800; font-size: 0.74rem; font-variant-numeric: tabular-nums; } .mu-sp { font-variant-numeric: tabular-nums; font-size: 0.58rem; } font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .mu-ln1 { flex: 1 0 100%; white-space: nowrap; overflow: hidden; } .mu-p.r .mu-ln1 { text-align: right; } .mu-p.rbx .mu-pm { font-size: 0.54rem; } .mu-ln2 { flex: 1 0 100%; display: flex; align-items: baseline; gap: 5px; margin-top: 1px; } .mu-p.r .mu-ln2 { justify-content: flex-end; } .mu-imp { font-weight: 800; font-size: 0.74rem; font-variant-numeric: tabular-nums; } .mu-sp { font-variant-numeric: tabular-nums; font-size: 0.58rem; } .mu-pm { font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .mu-st { display: flex; flex-wrap: nowrap; gap: 0 8px; margin-top: 2px; font-size: 0.58rem; line-height: 1.25; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow: hidden; } .mu-p.r .mu-st { justify-content: flex-end; }
   .mu-sg { display: inline-flex; flex-direction: column; align-items: center; white-space: nowrap; flex: none; } .mu-sgp { font-size: 0.92em; font-weight: 700; } .mu-sgp.pos, .mu-sgp.neg { color: var(--text-dim); } .mu-sgp.zero { opacity: 0.6; }
   .mu-inj { font-style: normal; font-weight: 800; font-size: 0.85em; padding: 0 3px; border-radius: 3px; margin-left: 2px; } .mu-inj.q { color: #f4c542; background: rgba(244,197,66,.15); } .mu-inj.d { color: #ff9a3c; background: rgba(255,154,60,.15); } .mu-inj.o { color: var(--bad); background: none; font-weight: 400; font-size: 0.6em; padding: 0; letter-spacing: 0.02em; }
@@ -5721,7 +5721,7 @@
       els.weekSelectWrap.classList.toggle("is-disabled", sel.disabled);
       els.weekSelectWrap.title = "";
       if (sel.getAttribute("data-weeks") !== msig) {
-        sel.innerHTML = (lv ? '<option value="c">Current</option>' : "") + mf.map(function (w) { return '<option value="f' + w + '">' + wpWeekName(w) + "</option>"; }).join("") + mw.map(function (w) { return '<option value="' + w + '">' + wpWeekName(w) + "</option>"; }).join("");
+        sel.innerHTML = mf.slice().reverse().map(function (w) { return '<option value="f' + w + '">' + wpWeekName(w) + "</option>"; }).join("") + (lv ? '<option value="c">Current \u00b7 ' + wpWeekName(Number(state.live.week)) + "</option>" : "") + mw.map(function (w) { return '<option value="' + w + '">' + wpWeekName(w) + "</option>"; }).join("");
         sel.setAttribute("data-weeks", msig);
       }
       var ms0 = muSel() || { kind: "past", week: null };
@@ -11827,7 +11827,7 @@
 
   // names on a line that also carries a finished game's result shrink to fit instead of clipping
   function muFitFinNames() {
-    [].forEach.call(document.querySelectorAll(".mu-ln1, .mu-pm"), function (n) {   // the info line shrinks to fit instead of ending in an ellipsis
+    [].forEach.call(document.querySelectorAll(".mu-pm"), function (n) {   // the info line shrinks to fit instead of ending in an ellipsis
       n.style.fontSize = ""; var fs = parseFloat(getComputedStyle(n).fontSize);
       while (n.scrollWidth > n.clientWidth + 0.5 && fs > 7) { fs -= 0.25; n.style.fontSize = fs + "px"; }
     });
@@ -11936,6 +11936,29 @@
     var home = p.game_home === false ? String(p.game_opp || "") : String(p.team || (p.position === "DEF" ? p.player_id : "") || "");
     return JSON.stringify({ roof: w.dome ? 1 : 0, rain: w.rl || 0, snow: w.sl || 0, wind: w.mph || 0, sky: w.sky || "clear", ms: p.game_start_ms || 0, venue: home });
   }
+  // a finished game: the sprite acts out how his day went, on a loop. Nothing at all and he is down; a bad day shakes his head; a decent one gets a short play, a big one a long play, a huge one a touchdown and a celebration.
+  function rbxDayPlan(pos, pts) {
+    var k = pos === "K" || pos === "DEF" ? 0.55 : 1, v = pts / k, big = v >= 20, good = v >= 12, ok = v >= 6, lab;
+    if (pos === "QB") lab = big ? "42 yd TD pass" : good ? "26 yd pass" : ok ? "9 yd pass" : "sacked";
+    else if (pos === "K") lab = big ? "54 yd field goal" : good ? "38 yd field goal" : ok ? "25 yd field goal" : "missed field goal";
+    else if (pos === "DEF") lab = big ? "interception returned for a TD" : good ? "sack" : ok ? "fumble recovery" : "stop";
+    else if (pos === "RB") lab = big ? "48 yd TD run" : good ? "17 yd run" : ok ? "7 yd run" : "2 yd run";
+    else lab = big ? "46 yd TD catch" : good ? "21 yd catch" : ok ? "8 yd catch" : "3 yd catch";
+    var pl = rbxPlan(lab, pos, v >= 6 ? 1 : 0.2);
+    if (v < 3) pl = { seq: [["stand", 0.6, 0.5, 0.5], ["nono", 0.9, 0.5, 0.5]], reps: 1 };   // a day to forget
+    return pl;
+  }
+  function rbxDayLoop(n, it, pos) {   // (his points are read each time: the row can be filled in after the sprite is made)
+    var down = null, go = function () {
+      if (!n.isConnected || n._it !== it) return;
+      var pts = parseFloat(n.getAttribute("data-a")) || 0;
+      if (pts <= 0) { if (down !== true) { down = true; it.lie(); } n._dayT = setTimeout(go, 1200); return; }
+      if (down !== false) { down = false; it.stand(); }
+      var pl = rbxDayPlan(pos, pts);
+      it.act(pl.seq, Math.min(pl.reps || 1, 2), function () { n._dayT = setTimeout(go, 900 + Math.random() * 2200); }, "stand");
+    };
+    n._dayT = setTimeout(go, Math.random() * 1500);
+  }
   function rbxMount(root) {
     if (!rbxOn()) return;
     var nodes = [].slice.call((root || document).querySelectorAll(".mu-ic[data-sid]:not([data-done])")); if (!nodes.length) return;
@@ -11970,6 +11993,8 @@
           if (doc && doc.ev.length) { var mx = r.lastT == null ? now : r.lastT; doc.ev.forEach(function (e) { if (String(e[1]) === sid && e[0] > mx) mx = e[0]; }); r.lastT = Math.max(mx, now - 60 > mx ? now - 60 : mx); }
           if (r.q.length > 3) r.q = r.q.slice(-3);
           if (r.q.length) setTimeout(function () { rbxNext(r, n); }, r.st === "pre_game" ? 1200 : 150);
+        } else if (slot === "st" && !hurt && !nir && (st === "complete" || n.getAttribute("data-k") === "past")) {   // his game is over: dead if he scored nothing, else acting out his day by how well it went
+          rbxDayLoop(n, it, pos);
         } else it[base]();
         r.st = st; r.pts = act;
       });
