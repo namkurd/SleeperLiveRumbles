@@ -2088,6 +2088,17 @@
   .sc-sc.proj b { font-size: 1.6rem; font-weight: 800; }
   .sc-sc.act b { font-size: 0.92rem; font-weight: 700; color: var(--text-dim); }
   .sc-bar { position: relative; height: 6px; background: color-mix(in srgb, var(--text-dim) 22%, transparent); border-radius: 99px; margin: 19px 6px 21px; }
+  /* Rum Bowl: the win-chance line is a football field, end zone in each manager's colour, and the favored manager's best player runs for his end zone on it (the quarter / CBC coin still marks a toss-up) */
+  .sc-bar.fb { height: 34px; border-radius: 4px; background: none; margin: 40px 6px 8px; }
+  .mu-wpw .sc-bar.fb, body.rbx .mu-wpw .sc-bar.fb { margin: 40px 6px 8px; }
+  .fb-turf { position: absolute; inset: 0; border-radius: 4px; overflow: hidden; background: repeating-linear-gradient(90deg, #2f7a35 0 4.2%, #36863c 4.2% 8.4%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28), 0 2px 5px rgba(0,0,0,0.35); }
+  .fb-turf::before { content: ""; position: absolute; left: 8%; right: 8%; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.42) 0 1px, transparent 1px 8.4%); }
+  .fb-ez { position: absolute; top: 0; bottom: 0; width: 8%; background: color-mix(in srgb, var(--c, #888) 74%, #000); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28); z-index: 0; }
+  .fb-ez.l { left: 0; border-radius: 4px 0 0 4px; } .fb-ez.r { right: 0; border-radius: 0 4px 4px 0; }
+  .fb-mid { position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; margin-left: -1px; background: rgba(255,255,255,0.55); z-index: 0; }
+  .fb-run { position: absolute; bottom: 3px; width: 62px; height: 65px; margin-left: -31px; z-index: 2; transition: left 1.6s cubic-bezier(.3,.7,.2,1); pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
+  .fb-run canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .sc-bar.fb .sc-av.coin { width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 2; }
   /* The manager who is ahead (their Sleeper picture), or a quarter for a coin flip; glides along the bar with their win chance. */
   .sc-av { position: absolute; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--c, var(--text-dim)); background: color-mix(in srgb, var(--c, #888) 30%, var(--panel)); box-shadow: 0 0 0 2px var(--panel), 0 2px 6px rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; overflow: hidden; transition: left 0.9s cubic-bezier(.3,.7,.2,1); }
   .sc-av b { font-size: 0.85rem; color: var(--text); } .sc-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -9614,6 +9625,65 @@
     return '<div class="sc-bar"><i class="sc-mid"></i><span class="sc-av' + (d.coin ? " coin" : "") + '" style="left:' + from.toFixed(1) + "%;--c:" + col + '" data-to="' + d.pos.toFixed(1) + '" title="' +
       escapeHtml(d.coin ? "A coin flip: " + winPct + "% to win" : who.name + " is ahead: " + (d.lead > 0 ? winPct : 100 - winPct) + "% to win") + '">' + face + "</span></div>";
   }
+
+  // ---- Rum Bowl: the win-chance bar as a football field with the favored manager's best player running for his end zone.
+  var fbPrev = {};   // per matchup: the last win chance seen, when it last moved and which way
+  function fbCol(t) { return rbIsOpponent(t.rid) ? "var(--bad)" : rbColor(t.rid); }
+  // no game on yet: the best projection still to play; any game on: the best player in a live game; otherwise (week over, or some games done) whoever has scored the most
+  function fbPick(t) {
+    var ps = (t.players || []).filter(function (p) { return p.player_id && !rbRuledOut(p) && !(isOutStatus(p.injury_status) && !p.replacement); });
+    if (!ps.length) return null;
+    var best = function (a, f) { return a.reduce(function (m, p) { return !m || f(p) > f(m) ? p : m; }, null); };
+    var live = ps.filter(function (p) { return p.game_status === "in_progress"; });
+    if (live.length) return best(live, function (p) { return num(p.actual) + 0.001 * num(p.proj); });
+    if (ps.every(function (p) { return p.game_status === "pre_game"; })) return best(ps, function (p) { return num(p.proj); });
+    return best(ps, function (p) { return num(p.actual) + 0.001 * num(p.proj); });
+  }
+  function fbBarHtml(L, R, wp, done, week) {
+    var d = wpDot(wp), key = L.rid + ":" + R.rid, runL = wp >= 50, win = runL ? L : R, lead = runL ? wp : 100 - wp, pr = fbPrev[key] || (fbPrev[key] = { wp: wp, at: 0, up: false, pos: null });
+    if (pr.wp !== wp) { pr.at = Date.now(); pr.up = runL ? wp > pr.wp : wp < pr.wp; pr.mag = Math.abs(wp - pr.wp); pr.wp = wp; }
+    var ev = !done && Date.now() - pr.at < 7000 ? (pr.up ? "up" : "down") : "", fin = done || lead >= 99;
+    var pos = done ? (wp > 50 ? 4 : wp < 50 ? 96 : 50) : fin ? (runL ? 4 : 96) : d.pos, from = pr.pos != null ? pr.pos : pos; pr.pos = pos;
+    var cL = fbCol(L), cR = fbCol(R), body = '<div class="fb-turf"></div><i class="fb-ez l" style="--c:' + cL + '"></i><i class="fb-ez r" style="--c:' + cR + '"></i><i class="fb-mid"></i>';
+    var p = d.coin && !done ? null : fbPick(win);
+    if (!p) return '<div class="sc-bar fb">' + body + '<span class="sc-av coin" style="left:' + from.toFixed(1) + "%;--c:" + (runL ? cL : cR) + '" data-to="' + pos.toFixed(1) + '" title="' + escapeHtml("A coin flip: " + wp + "% to win") + '">' + scCoin() + "</span></div>";
+    var nm = p.position === "DEF" ? String(p.name || "") : p.name;
+    return '<div class="sc-bar fb">' + body + '<span class="fb-run fb-sp" style="left:' + from.toFixed(1) + '%" data-to="' + pos.toFixed(1) + '" data-sid="' + escapeHtml(String(p.player_id)) + '" data-w="' + week + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || (p.position === "DEF" ? String(p.player_id) : "")) + '" data-home="' + (p.game_home === false ? 0 : 1) + '" data-opp="' + escapeHtml(p.game_opp || "") + '" data-n="' + escapeHtml(nm) + '" data-dir="' + (runL ? -1 : 1) + '" data-ev="' + ev + '" data-mag="' + (pr.mag || 0) + '" data-fin="' + (fin ? 1 : 0) + '" title="' + escapeHtml(win.name + "'s " + nm + " is carrying it: " + lead + "% to win") + '"></span></div>';
+  }
+  function fbMount(root) {
+    if (!rbxOn()) return;
+    var nodes = [].slice.call((root || document).querySelectorAll(".fb-sp[data-sid]:not([data-done])")); if (!nodes.length) return;
+    var wk = Number(nodes[0].getAttribute("data-w"));
+    Promise.all([wpPxLoad(wpSeasonOf(), wk), rbxDefLoad()]).then(function (res) {
+      var DT = res[1], R = window.DTFRetro; if (!R || !R.icon || !wpPx.D.num) return;
+      nodes.forEach(function (n) {
+        if (!n.isConnected || n.getAttribute("data-done")) return;
+        n.setAttribute("data-done", "1");
+        var sid = n.getAttribute("data-sid"), pos = n.getAttribute("data-pos"), D = wpPx.D, dir = Number(n.getAttribute("data-dir")) || 1;
+        var nm = D.nm[sid] || n.getAttribute("data-n") || "", b = D.bld[sid] || [], dno = D.num[sid], dsk = D.skin[sid], dpos = (pos || "").toLowerCase();
+        if (pos === "DEF") {
+          var bd = rbxBestDef(DT, n.getAttribute("data-team"));
+          if (bd) { nm = bd[12] || bd[0]; dno = bd[2]; b = [bd[10], bd[11]]; dpos = bd[1] === "db" ? "cb" : bd[1]; dsk = [0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][String(nm).split("").reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7) % 11]; }
+        }
+        var cv = document.createElement("canvas"); n.appendChild(cv);
+        var it = R.icon(cv, { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, look: D.lk[String(nm).toLowerCase()], dir: dir, bare: true });
+        n._it = it; fbPlay(n, it, pos);
+      });
+    });
+  }
+  // a runner: carrying it with the ball; a gain in his team's chance is answered with a move (juke, stiff arm, truck, spin, hurdle); a drop gets him tackled, then back up and running; at 100% he cycles through celebrations
+  function fbPlay(n, it, pos) {
+    var ev = n.getAttribute("data-ev"), fin = n.getAttribute("data-fin") === "1", mag = Number(n.getAttribute("data-mag")) || 0, last = "";
+    var pool = (RBX_CEL[pos] || ["cheer", "pump"]).concat(["dab", "griddy", "flex", "pump", "dance", "cheer", "archer", "salute", "chest"]);
+    var alive = function () { if (n.isConnected) return true; it.stop(); return false; };
+    function cel() { if (!alive()) return; var c; do { c = pool[Math.floor(Math.random() * pool.length)]; } while (c === last && pool.length > 1); last = c; it.act([[c, 1.7, 0.5, 0.5]], 1, cel, "stand"); }
+    function run() { if (!alive()) return; it.act([["run", 1.4, 0.5, 0.5, true]], 1, run, "stand"); }
+    var mv = ["juke", "stiff", "bull", "spin", "leap"], m1 = mv[Math.floor(Math.random() * mv.length)], m2 = mv[Math.floor(Math.random() * mv.length)];
+    if (fin) { cel(); return; }
+    if (ev === "down") it.act([["run", 0.35, 0.5, 0.5, true], ["stumble", 0.4, 0.5, 0.5, true], ["laid", 1.0, 0.5, 0.5], ["rise", 0.9, 0.5, 0.5, true]], 1, run, "stand");
+    else if (ev === "up") it.act([["run", 0.3, 0.5, 0.5, true], [m1, 0.75, 0.5, 0.5, true]].concat(mag >= 6 ? [["run", 0.3, 0.5, 0.5, true], [m2, 0.75, 0.5, 0.5, true]] : []), 1, run, "stand");
+    else run();
+  }
   var poLgT = null;
   function wpDirty() { wpLinkTry(); if (!document.getElementById("rumblin-view").hidden) renderRumblin(); if (document.getElementById("po-view") && !document.getElementById("po-view").hidden && poUi.rid === "league") { clearTimeout(poLgT); poLgT = setTimeout(function () { renderPlayoffs(true); }, 250); } }
   // ?wp=WEEK.ME.THEM (made by "Share link") opens that chart straight away, this week's or a past one, with no manager picked.
@@ -10820,7 +10890,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=32").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=33").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -12070,10 +12140,10 @@
     el.className = "mu-card" + (mine ? " mine" : "") + (open ? " open" : "") + (R ? "" : " solo");
     el.style.setProperty("--c", col);
     scAvatars();
-    var bar = wp == null ? "" : '<div class="mu-wpw">' + muBarEnd(scBarHtml(L, R, wp, col, col), done, wp) + "</div>";
+    var bar = wp == null ? "" : '<div class="mu-wpw">' + (rbxOn() && R ? fbBarHtml(L, R, wp, done, week) : muBarEnd(scBarHtml(L, R, wp, col, col), done, wp)) + "</div>";
     el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">' + (R ? "VS" : L.poNoGame || "VS") + '</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" + (kind === "live" && !done ? muLiveHtml(L, R, open) : "") +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
-    requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
+    requestAnimationFrame(function () { [].forEach.call(el.querySelectorAll(".sc-av[data-to], .fb-run[data-to]"), function (n) { n.style.left = n.getAttribute("data-to") + "%"; }); });
     var toggle = function () {
       var o = state.rb.open, key = L.rid, y0 = el.getBoundingClientRect().top;   // keep the tapped matchup where it is on screen while the page re-lays out
       o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin();
@@ -12128,7 +12198,7 @@
     document.getElementById("mu-change").onclick = function () { openWhoPicker(); };
     var rbb = document.getElementById("mu-rb"); if (rbb) rbb.onclick = function () { rbx.on = !rbx.on; try { localStorage.setItem("dtf.rbx", rbx.on ? "1" : "0"); } catch (e) { /* session only */ } rbx.reg = {}; renderRumblin(); };
     document.body.classList.toggle("rbx", rbxOn());
-    rbxFit(); rbxMount(grid);
+    rbxFit(); rbxMount(grid); fbMount(grid);
   }
   function renderRumblin() {
     var rb = state.rb;
