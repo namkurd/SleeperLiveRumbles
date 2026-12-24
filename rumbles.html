@@ -2203,7 +2203,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=17"></script>
+<script src="/shell/wpbar.js?v=18"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -8099,7 +8099,7 @@
       var h = '<div class="po-m' + (rival ? " rival" : "") + '" data-w="' + wk + '"><div class="po-mh"><span>Wk ' + wk + "</span><b>" + (o ? "vs " + escapeHtml(o.name) : "bye") + "</b><em>" + (o ? poOrd(o.rank) + " · " + o.R : "") + '</em><i class="po-wc">' + (!set && o ? Math.round(sim.winN[wi] / sim.trials * 100) + "% to win" : "") + "</i></div>";
       if (!o) return h + "</div>";
       var lm = Number(state.live && state.live.week) === wk ? liveT[me.rid] : null, lo2 = lm ? liveT[o.rid] : null;
-      if (lm && lo2) h += '<div class="po-live"><b>Live:</b> ' + escapeHtml(me.name) + " " + lm.act.toFixed(1) + " (proj " + lm.proj.toFixed(1) + ") vs " + escapeHtml(o.name) + " " + lo2.act.toFixed(1) + " (proj " + lo2.proj.toFixed(1) + ") \u2192 projected " + (lm.h2hWin ? "win" : "loss") + ", " + lm.rumbles + " Rumbles</div>";
+      if (lm && lo2) h += '<div class="po-live"><b>Live:</b> ' + escapeHtml(me.name) + " " + lm.act.toFixed(2) + " (proj " + lm.proj.toFixed(2) + ") vs " + escapeHtml(o.name) + " " + lo2.act.toFixed(2) + " (proj " + lo2.proj.toFixed(2) + ") \u2192 projected " + (lm.h2hWin ? "win" : "loss") + ", " + lm.rumbles + " Rumbles</div>";
       h += '<div class="po-mc">' + [["auto", wi === 0 && lm ? "Projected" : "Auto"], ["W", "Win"], ["L", "Loss"]].map(function (m) { var on = m[0] === "auto" ? !set : set && set.res === m[0]; return '<button type="button" data-m="' + m[0] + '"' + (on ? ' class="on"' : "") + ">" + m[1] + "</button>"; }).join("") + "</div>";
       if (set) {
         var lo = set.res === "W" ? 10 : 0, hi = set.res === "W" ? mx : 10, w = poOppWindow(N, set.res, set.r);
@@ -10687,7 +10687,7 @@
       : '<div class="wp-proj-av"><i></i><i></i>' + (url ? '<img alt="" src="' + escapeHtml(url) + '">' : '<div class="wp-proj-i">' + escapeHtml(String(who.name || "?").charAt(0)) + "</div>") + "</div>";
     el.innerHTML = "<b>Before kickoff</b>" + avHtml +
       (close ? '<div class="wp-proj-n">Too close to call</div><div class="wp-proj-d">' + escapeHtml(pm.me.name) + " vs. " + escapeHtml(pm.t.name) + " \u00b7 " + wpPct(p) + "% / " + wpPct(1 - p) + "%</div>"
-             : '<div class="wp-proj-n">' + escapeHtml(who.name || "") + '</div><div class="wp-proj-d">projected to win \u00b7 <strong>' + wpPct(p) + "%</strong> \u00b7 by " + Math.abs(a.proj).toFixed(1) + " pts</div>");
+             : '<div class="wp-proj-n">' + escapeHtml(who.name || "") + '</div><div class="wp-proj-d">projected to win \u00b7 <strong>' + wpPct(p) + "%</strong> \u00b7 by " + Math.abs(a.proj).toFixed(2) + " pts</div>");
     el.hidden = false;
     var wrap = document.getElementById("wp-chartwrap"); wrap.style.setProperty("--c", col); wrap.classList.remove("wp-flash"); void wrap.offsetWidth; wrap.classList.add("wp-flash");
   }
@@ -10825,7 +10825,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=43").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=44").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -12294,7 +12294,7 @@
       // (11 for the top projection, 0 for the bottom).
       var outscored = t.vsField;
       el.title = (ARCHIVE ? "Outscored " : "Projected to outscore ") + outscored + (outscored === 1 ? " team" : " teams");
-      el.innerHTML = '<span class="rb-rank">' + outscored + "</span>" + '<span class="rb-cn">' + escapeHtml(t.name) + '</span><span class="rb-proj"><span class="rb-pl">' + t.proj.toFixed(1) + '</span><span class="rb-ps">' + t.proj.toFixed(0) + "</span></span>";
+      el.innerHTML = '<span class="rb-rank">' + outscored + "</span>" + '<span class="rb-cn">' + escapeHtml(t.name) + '</span><span class="rb-proj"><span class="rb-pl">' + t.proj.toFixed(2) + '</span><span class="rb-ps">' + t.proj.toFixed(0) + "</span></span>";
       strip.appendChild(el);
     });
     rbFlip(rb.chipEls, chipBefore);
