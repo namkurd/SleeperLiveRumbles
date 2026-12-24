@@ -1452,6 +1452,7 @@
   .sc-n[data-news], .rb-n[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-pn[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
+  .mu-trail { position: absolute; z-index: 6; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; }
   .mu-ball { position: absolute; z-index: 7; width: 14px; height: 8px; border-radius: 50%; background: linear-gradient(90deg, transparent 38%, #f3e9d8 38%, #f3e9d8 44%, transparent 44%, transparent 56%, #f3e9d8 56%, #f3e9d8 62%, transparent 62%), #8a4b1f; box-shadow: 0 1px 2px rgba(0,0,0,.5); pointer-events: none; }
   @keyframes muLitG { 0% { box-shadow: 0 0 0 0 rgba(63,191,120,.9); transform: scale(1); filter: brightness(1); } 25% { box-shadow: 0 0 16px 7px rgba(63,191,120,.9); transform: scale(1.35); filter: brightness(1.6); } 100% { box-shadow: 0 0 0 0 rgba(63,191,120,0); transform: scale(1); filter: brightness(1); } }
   @keyframes muLitR { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.9); transform: scale(1); filter: brightness(1); } 25% { box-shadow: 0 0 16px 7px rgba(229,72,77,.9); transform: scale(1.35); filter: brightness(1.6); } 100% { box-shadow: 0 0 0 0 rgba(229,72,77,0); transform: scale(1); filter: brightness(1); } }
@@ -11943,22 +11944,30 @@
     if (rid !== "" && rbIsOpponent(Number(rid))) return "r";
     return n.getAttribute("data-side") === "r" ? "r" : "g";
   }
-  function rbxFx(n, e) {
-    var kind = rbxFxKind(e && e.label, e && e.pos); if (!kind || n._fx || !n._R || !n._io || !n.isConnected) return;
+  function rbxFx(n, e, hit) {   // hit(): called when the position box is struck (at once when there is no flight), so the score and the play pop up then
+    var kind = rbxFxKind(e && e.label, e && e.pos); if (!kind || n._fx || !n._R || !n._io || !n.isConnected) { if (hit) hit(); return; }
     var row = n.closest(".mu-row"), badge = row && row.querySelector(".mu-slot"), cvs = n.querySelector("canvas"); if (!row || !badge || !cvs) return;
     if (getComputedStyle(row).position === "static") row.style.position = "relative";
     var rr = row.getBoundingClientRect(), nr = n.getBoundingClientRect(), br = badge.getBoundingClientRect();
-    if (!nr.width || !br.width) return;
+    if (!nr.width || !br.width) { if (hit) hit(); return; }
     n._fx = true;
     var col = rbxFxColor(n), sx = nr.left - rr.left, sy = nr.top - rr.top, bx = br.left - rr.left + br.width / 2, by = br.top - rr.top + br.height / 2;
     var cx = sx + nr.width / 2, dx = bx - cx, T = 0, timers = [];
     var later = function (f, ms) { timers.push(setTimeout(f, ms)); };
-    var ball = function (x0, y0, x1, y1, lift, ms, then) {   // a pixel football on an arc
+    var ball = function (x0, y0, x1, y1, lift, ms, then) {   // a glowing football on a high arc that leaves a fading trail of sparks
       var b = document.createElement("i"); b.className = "mu-ball"; b.style.gridColumn = "1 / -1"; b.style.gridRow = "1 / -1"; b.style.left = x0 - 7 + "px"; b.style.top = y0 - 4 + "px"; row.appendChild(b);
-      var a = b.animate([{ transform: "translate(0,0) rotate(-20deg)" }, { transform: "translate(" + (x1 - x0) / 2 + "px," + ((y1 - y0) / 2 - lift) + "px) rotate(200deg)" }, { transform: "translate(" + (x1 - x0) + "px," + (y1 - y0) + "px) rotate(380deg)" }], { duration: ms, easing: "ease-in-out", fill: "forwards" });
-      a.onfinish = function () { if (b.parentNode) b.parentNode.removeChild(b); if (then) then(); };
+      var gc = col === "g" ? "63,191,120" : "229,72,77", rrr = row.getBoundingClientRect(), tr = 0, lastT = 0;
+      b.style.filter = "drop-shadow(0 0 4px rgba(" + gc + ",.95)) drop-shadow(0 0 9px rgba(255,214,64,.7))";
+      var spark = function () {
+        var q = b.getBoundingClientRect(), r0 = row.getBoundingClientRect(), d = document.createElement("i"); d.className = "mu-trail";
+        d.style.gridColumn = "1 / -1"; d.style.gridRow = "1 / -1"; d.style.left = q.left - r0.left + q.width / 2 - 3 + "px"; d.style.top = q.top - r0.top + q.height / 2 - 3 + "px"; d.style.background = "rgba(" + gc + ",.9)"; d.style.boxShadow = "0 0 6px rgba(" + gc + ",.9)"; row.appendChild(d);
+        var fa = d.animate([{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(.2)" }], { duration: 520, easing: "ease-out", fill: "forwards" }); fa.onfinish = function () { if (d.parentNode) d.parentNode.removeChild(d); };
+      };
+      var a = b.animate([{ transform: "translate(0,0) rotate(-20deg)", offset: 0 }, { transform: "translate(" + (x1 - x0) / 2 + "px," + ((y1 - y0) / 2 - lift) + "px) rotate(200deg)", offset: 0.5, easing: "ease-out" }, { transform: "translate(" + (x1 - x0) + "px," + (y1 - y0) + "px) rotate(380deg)", offset: 1 }], { duration: ms, easing: "ease-in-out", fill: "forwards" });
+      var tick = function (ts) { if (!b.parentNode) return; if (ts - lastT > 28) { lastT = ts; spark(); } tr = requestAnimationFrame(tick); }; tr = requestAnimationFrame(tick);
+      a.onfinish = function () { cancelAnimationFrame(tr); if (b.parentNode) b.parentNode.removeChild(b); if (then) then(); };
     };
-    var light = function () { badge.classList.remove("lit-g", "lit-r"); void badge.offsetWidth; badge.classList.add("lit-" + col); later(function () { badge.classList.remove("lit-g", "lit-r"); }, 1700); };
+    var light = function () { if (hit) { var h = hit; hit = null; h(); } badge.classList.remove("lit-g", "lit-r"); void badge.offsetWidth; badge.classList.add("lit-" + col); later(function () { badge.classList.remove("lit-g", "lit-r"); }, 1700); };
     var runner = function (seq, ms) {   // the player himself leaves his box and runs to the position box; the real sprite is back when he arrives
       var fc = document.createElement("span"); fc.className = "mu-ic mu-fc"; fc.style.cssText = "grid-column:1/-1;grid-row:1/-1;position:absolute;left:" + sx + "px;top:" + sy + "px;width:" + nr.width + "px;height:" + nr.height + "px;z-index:6;pointer-events:none";
       var c2 = document.createElement("canvas"); c2.style.cssText = cvs.style.cssText; c2.className = cvs.className; fc.appendChild(c2); row.appendChild(fc);
@@ -11968,20 +11977,20 @@
       a.onfinish = function () { light(); if (n._it) { n._it.away = false; n._it.dirty = true; } if (fc.parentNode) fc.parentNode.removeChild(fc); };
       return fc;
     };
-    if (kind === "qb") { T = 1500; later(function () { ball(cx + (dx > 0 ? 6 : -6), sy + nr.height * 0.35, bx, by, 26, 850, light); }, 450); }
-    else if (kind === "k") { T = 1900; later(function () { ball(cx + (dx > 0 ? 8 : -8), sy + nr.height * 0.8, bx, by, 44, 1050, light); }, 750); }
+    if (kind === "qb") { T = 1500; later(function () { ball(cx + (dx > 0 ? 6 : -6), sy + nr.height * 0.35, bx, by, 46, 900, light); }, 450); }
+    else if (kind === "k") { T = 1900; later(function () { ball(cx + (dx > 0 ? 8 : -8), sy + nr.height * 0.8, bx, by, 70, 1100, light); }, 750); }
     else if (kind === "rb") { T = 1900; runner([["run", 1.5, 0.5, 0.5, true]], 1500); }
     else {   // a long throw: he runs without the ball, it comes down over his shoulder about half way, and he takes it in
       T = 2900; var tc = 1250, frac = tc / 2400;
       runner([["run", 1.2, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], ["run", 0.85, 0.5, 0.5, true]], 2500);
-      later(function () { ball(cx - (dx > 0 ? 18 : -18), sy - 14, cx + dx * frac * 0.94, sy + nr.height * 0.3, 30, 560); }, tc - 560);
+      later(function () { ball(cx - (dx > 0 ? 18 : -18), sy - 14, cx + dx * frac * 0.94, sy + nr.height * 0.3, 44, 560); }, tc - 560);
     }
-    later(function () { n._fx = false; }, T + 400);
+    later(function () { n._fx = false; if (hit) { var h2 = hit; hit = null; h2(); } }, T + 400);
   }
   function rbxNext(r, host) {
     if (!r.it || r.playing || !r.q.length) return;
     var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
-    rbxPop(host, e.pts, e.label); rbxFx(host, e);
+    rbxFx(host, e, function () { rbxPop(host, e.pts, e.label); });   // the pop waits for the box to be hit on a kick, pass or touchdown run
     if (window.DTFWP && DTFWP.defer) DTFWP.defer(host.closest(".mu-card"), 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0));   // his action first, then the win bar moves
     if (e.pts > 0) [].forEach.call(document.querySelectorAll('.mu-ic[data-r="bn"][data-rid="' + host.getAttribute("data-rid") + '"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // his manager's bench cheers the score
     r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); }, r.base);
