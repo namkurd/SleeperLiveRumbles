@@ -2208,7 +2208,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=28"></script>
+<script src="/shell/wpbar.js?v=29"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -12171,7 +12171,7 @@
         if (playing) {
           if (r.st === "pre_game") it.rise(base); else it[base]();
           // what he did since we last looked: the play-by-play lines for him, else just the change in points
-          var evs = doc ? (doc.ev || []).filter(function (e) { return String(e[1]) === sid && (r.lastT == null ? e[0] >= now - 45 : e[0] > r.lastT) && Math.abs(e[2]) >= RBX_MIN && !/scoring adjustment|stat correction|allowed|^latest$/i.test(e[3] || ""); }) : [];
+          var evs = doc ? (doc.ev || []).filter(function (e) { return String(e[1]) === sid && (r.lastT != null && e[0] > r.lastT) && Math.abs(e[2]) >= RBX_MIN && !/scoring adjustment|stat correction|allowed|^latest$/i.test(e[3] || ""); }) : [];
           evs.forEach(function (e) { r.q.push({ label: e[3], pts: e[2], pos: pos }); });
           if (!evs.length && r.pts != null && Math.abs(act - r.pts) >= RBX_MIN) r.q.push({ label: act > r.pts ? "gain" : "loss", pts: round2(act - r.pts), pos: pos });
           if (doc && doc.ev.length) { var mx = r.lastT == null ? now : r.lastT; doc.ev.forEach(function (e) { if (String(e[1]) === sid && e[0] > mx) mx = e[0]; }); r.lastT = Math.max(mx, now - 60 > mx ? now - 60 : mx); }
