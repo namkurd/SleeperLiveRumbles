@@ -1452,9 +1452,22 @@
   .sc-n[data-news], .rb-n[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-pn[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
-  @keyframes muLitG { 0% { box-shadow: 0 0 0 0 rgba(63,191,120,.9); transform: scale(1); filter: brightness(1); } 25% { box-shadow: 0 0 16px 7px rgba(63,191,120,.9); transform: scale(1.35); filter: brightness(1.6); } 100% { box-shadow: 0 0 0 0 rgba(63,191,120,0); transform: scale(1); filter: brightness(1); } }
-  @keyframes muLitR { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.9); transform: scale(1); filter: brightness(1); } 25% { box-shadow: 0 0 16px 7px rgba(229,72,77,.9); transform: scale(1.35); filter: brightness(1.6); } 100% { box-shadow: 0 0 0 0 rgba(229,72,77,0); transform: scale(1); filter: brightness(1); } }
-  .mu-slot.lit-g { animation: muLitG 1.6s ease-out; position: relative; z-index: 5; } .mu-slot.lit-r { animation: muLitR 1.6s ease-out; position: relative; z-index: 5; }
+  /* the position box rung like a gong: the hit shoves it away from the ball, it swings back past centre and rings down, a shock ring spreads from it and the glow fades slowly like the tone */
+  @keyframes muGong {
+    0% { transform: translateX(0) scale(1); filter: brightness(1); box-shadow: 0 0 0 0 rgba(var(--lc), 0); }
+    7% { transform: translateX(calc(var(--kx, 1) * 4px)) scale(.8, .92); filter: brightness(2.3); box-shadow: 0 0 20px 6px rgba(var(--lc), .95); }
+    20% { transform: translateX(calc(var(--kx, 1) * -3px)) scale(1.22, 1.1); filter: brightness(1.7); box-shadow: 0 0 22px 8px rgba(var(--lc), .8); }
+    34% { transform: translateX(calc(var(--kx, 1) * 2px)) scale(.94, .98); filter: brightness(1.4); box-shadow: 0 0 18px 6px rgba(var(--lc), .6); }
+    48% { transform: translateX(calc(var(--kx, 1) * -1.4px)) scale(1.08, 1.03); filter: brightness(1.25); box-shadow: 0 0 15px 5px rgba(var(--lc), .45); }
+    64% { transform: translateX(calc(var(--kx, 1) * .8px)) scale(.98); filter: brightness(1.12); box-shadow: 0 0 11px 4px rgba(var(--lc), .3); }
+    80% { transform: translateX(0) scale(1.02); filter: brightness(1.05); box-shadow: 0 0 7px 2px rgba(var(--lc), .15); }
+    100% { transform: translateX(0) scale(1); filter: brightness(1); box-shadow: 0 0 0 0 rgba(var(--lc), 0); }
+  }
+  @keyframes muGongRing { 0% { transform: scale(1); opacity: .95; } 100% { transform: scale(2.7, 2.2); opacity: 0; } }
+  .mu-slot.lit-g, .mu-slot.lit-r { animation: muGong 1.9s cubic-bezier(.2, .7, .3, 1); position: relative; z-index: 5; }
+  .mu-slot.lit-g::before, .mu-slot.lit-r::before, .mu-slot.lit-g::after, .mu-slot.lit-r::after { content: ""; position: absolute; inset: -1px; border-radius: 8px; border: 2px solid rgba(var(--lc), .85); pointer-events: none; animation: muGongRing 1.1s ease-out both; }
+  .mu-slot.lit-g::after, .mu-slot.lit-r::after { animation-delay: .22s; border-width: 1px; }
+  .mu-slot.lit-g { --lc: 63, 191, 120; } .mu-slot.lit-r { --lc: 229, 72, 77; }
   .mu-pj.pg { color: var(--good); } .mu-pj.py { color: #e9a03c; } .mu-pj.pr { color: var(--bad); }
   .mu-pm { min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; } .mu-p.r .mu-pm { justify-content: flex-end; } .mu-pm > * { flex: none; } body:not(.rbx) .mu-pm { display: block; } body:not(.rbx) .mu-ln1, body:not(.rbx) .mu-ln2 { display: inline; margin: 0; } body:not(.rbx) .mu-ln2 { display: inline-flex; flex-direction: row-reverse; gap: 4px; margin-left: 4px; vertical-align: baseline; } body:not(.rbx) .mu-ln2 .mu-imp, body:not(.rbx) .mu-ln2 .mu-sp { font-size: inherit; font-weight: inherit; }
   .mu-ln1 { flex: 1 0 100%; white-space: nowrap; overflow: hidden; } .mu-p.r .mu-ln1 { text-align: right; } .mu-p.rbx .mu-pm { font-size: 0.54rem; } .mu-ln2 { flex: 1 0 100%; display: flex; align-items: baseline; gap: 5px; margin-top: 1px; } .mu-p.r .mu-ln2 { justify-content: flex-end; } .mu-imp { font-weight: 800; font-size: 0.74rem; font-variant-numeric: tabular-nums; } .mu-sp { font-variant-numeric: tabular-nums; font-size: 0.58rem; } .mu-pm { font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
@@ -11955,7 +11968,7 @@
     var ball = function (x0, y0, x1, y1, lift, ms, then, kick) {   // the Rum Bowl's own football, flight, trail and shadow (retro.js flyBall)
       n._R.flyBall(row, { x0: x0, y0: y0, x1: x1, y1: y1, lift: lift, ms: ms, kick: !!kick, then: then });
     };
-    var light = function () { if (hit) { var h = hit; hit = null; h(); } badge.classList.remove("lit-g", "lit-r"); void badge.offsetWidth; badge.classList.add("lit-" + col); later(function () { badge.classList.remove("lit-g", "lit-r"); }, 1700); };
+    var light = function () { if (hit) { var h = hit; hit = null; h(); } badge.classList.remove("lit-g", "lit-r"); void badge.offsetWidth; badge.style.setProperty("--kx", dx > 0 ? 1 : -1); badge.classList.add("lit-" + col); later(function () { badge.classList.remove("lit-g", "lit-r"); }, 2000); };
     var runner = function (seq, ms) {   // the player himself leaves his box and runs to the position box; the real sprite is back when he arrives
       var fc = document.createElement("span"); fc.className = "mu-ic mu-fc"; fc.style.cssText = "grid-column:1/-1;grid-row:1/-1;position:absolute;left:" + sx + "px;top:" + sy + "px;width:" + nr.width + "px;height:" + nr.height + "px;z-index:6;pointer-events:none";
       var c2 = document.createElement("canvas"); c2.style.cssText = cvs.style.cssText; c2.className = cvs.className; fc.appendChild(c2); row.appendChild(fc);
