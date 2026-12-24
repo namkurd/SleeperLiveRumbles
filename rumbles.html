@@ -1408,11 +1408,11 @@
   .mu-wpw .wpf { margin-top: calc(var(--rh) * .4); }
   .mu-hd { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: start; padding: 9px 10px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .mu-hd:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
-  .mu-hs { min-width: 0; } .mu-hs.r { text-align: right; }
+  .mu-hs .mu-tn { flex: 0 1 auto; } .mu-hs { min-width: 0; } .mu-hs.r { text-align: right; }
   .mu-ht { display: flex; align-items: baseline; gap: 5px; } .mu-hs.r .mu-ht, .mu-hs.r .mu-hb { flex-direction: row-reverse; }
   .mu-tn { color: var(--c); font-weight: 800; font-size: 0.98rem; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mu-ts { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; flex: none; }
-  .mu-st, .mu-wk { display: block; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.25; } .mu-st b, .mu-wk b { color: var(--text); } .mu-hs.r .mu-st, .mu-hs.r .mu-wk { text-align: right; } .mu-srw { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .mu-hs.r .mu-srw { flex-direction: row-reverse; } .mu-rc { display: inline-flex; flex-direction: column; gap: 2px; flex: none; } .mu-hs.l .mu-rc { align-items: flex-end; } .mu-hs.r .mu-rc { align-items: flex-start; }
+  .mu-hst, .mu-hwk { display: block; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.25; } .mu-hst b, .mu-hwk b { color: var(--text); } .mu-hs.r .mu-hst, .mu-hs.r .mu-hwk { text-align: right; } .mu-srw { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .mu-hs.r .mu-srw { flex-direction: row-reverse; } .mu-rc { display: inline-flex; flex-direction: column; gap: 2px; flex: none; } .mu-hs.l .mu-rc { align-items: flex-end; } .mu-hs.r .mu-rc { align-items: flex-start; }
   .mu-rc .rk { font-style: normal; font-weight: 800; font-size: 0.56rem; line-height: 1; padding: 2px 5px; border-radius: 999px; font-variant-numeric: tabular-nums; }
   .mu-rc .rk.r { color: #ffd45a; background: rgba(255,196,60,0.14); border: 1px solid rgba(255,196,60,0.4); } .mu-rc .rk.h { color: #8fc7ff; background: rgba(80,160,255,0.14); border: 1px solid rgba(80,160,255,0.4); } .mu-rc .rk.w { color: #7fe0a8; background: rgba(60,200,120,0.12); border: 1px solid rgba(60,200,120,0.38); }
   .mu-sr { display: flex; flex-direction: column; line-height: 1; margin-top: 1px; } .mu-hs.r .mu-sr { align-items: flex-end; } .mu-sr .mu-ts { font-size: 1.7rem; letter-spacing: -0.02em; } .mu-sr .mu-pj { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); margin-top: 2px; } .mu-sr .mu-pj b { font-size: 0.74rem; color: var(--text); }
@@ -12038,8 +12038,8 @@
   function muHeadSide(t, side, kind, pct) {
     if (!t) return '<div class="mu-hs ' + side + '"></div>';
     var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid), rpl = t.players.filter(function (x) { return x.replacement; });
-    var stat = '<span class="mu-st"><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H <b>" + t.seasonW + "-" + t.seasonL + "</b></span>";
-    var wk = '<span class="mu-wk">' + (kind === "fut" || kind === "past" ? "" : "proj <b>" + t.proj.toFixed(2) + "</b> \u00b7 ") + "wk <b>" + t.rumbles + "</b> \u00b7 vs Field <b>" + t.vsField + "</b></span>";
+    var stat = '<span class="mu-hst"><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H <b>" + t.seasonW + "-" + t.seasonL + "</b></span>";
+    var wk = '<span class="mu-hwk">' + (kind === "fut" || kind === "past" ? "" : "proj <b>" + t.proj.toFixed(2) + "</b> \u00b7 ") + "wk <b>" + t.rumbles + "</b> \u00b7 vs Field <b>" + t.vsField + "</b></span>";
     return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") + "</div>" + stat +
       '<div class="mu-sr"><span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + t.act.toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + "</span></div>" + wk + "</div>";   // (the win chance is on the field bar's chip now)
   }
