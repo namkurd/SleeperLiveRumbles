@@ -2207,7 +2207,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=24"></script>
+<script src="/shell/wpbar.js?v=25"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -11979,7 +11979,7 @@
     if (getComputedStyle(row).position === "static") row.style.position = "relative";
     var rr = rbxOrigin(row), nr = n.getBoundingClientRect(), br = badge.getBoundingClientRect();
     if (!nr.width || !br.width) { if (hit) hit(); return 0; }
-    n._fx = true;
+    n._fx = true; e.kind = kind;
     var col = rbxFxColor(n), sx = nr.left - rr.left, sy = nr.top - rr.top, bx = br.left - rr.left + br.width / 2, by = br.top - rr.top + br.height / 2;
     var cx = sx + nr.width / 2, dx = bx - cx, sg = dx > 0 ? 1 : -1, T = 0, when = 0, pos = e.pos;
     var later = function (f, ms) { setTimeout(f, ms); };
@@ -11988,11 +11988,11 @@
     };
     var light = function () { if (hit) { var h = hit; hit = null; h(); } badge.classList.remove("lit-g", "lit-r"); void badge.offsetWidth; badge.style.setProperty("--kx", sg); badge.classList.add("lit-" + col); later(function () { badge.classList.remove("lit-g", "lit-r"); }, 2000); };
     var pop = function () { if (hit) { var h = hit; hit = null; h(); } };
-    var sprite = function (io, seq, x0, dxp, ms, from) {   // a free copy of a player on the row (no sky behind him): it runs from x0 by dxp px over ms, doing seq; the sprite keeps running as it goes
+    var sprite = function (io, seq, x0, dxp, ms, kf) {   // a free copy of a player on the row (no sky behind him): it runs from x0 by dxp px over ms, doing seq; the sprite keeps running as it goes
       var fc = document.createElement("span"); fc.className = "mu-ic mu-fc"; fc.style.cssText = "grid-column:1/-1;grid-row:1/-1;position:absolute;left:" + x0 + "px;top:" + sy + "px;width:" + nr.width + "px;height:" + nr.height + "px;z-index:6;pointer-events:none";
       var c2 = document.createElement("canvas"); c2.style.cssText = cvs.style.cssText; c2.className = cvs.className; fc.appendChild(c2); row.appendChild(fc);
       var it2 = n._R.icon(c2, io); it2.stand(); it2.act(seq, 1, function () {}, "stand");
-      var a = fc.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + dxp + "px)" }], { duration: ms, easing: "linear", fill: "forwards" });
+      var a = fc.animate(kf || [{ transform: "translateX(0)" }, { transform: "translateX(" + dxp + "px)" }], { duration: ms, easing: "linear", fill: "forwards" });
       return { fc: fc, anim: a, kill: function () { if (fc.parentNode) fc.parentNode.removeChild(fc); }, fade: function (d) { var fo = fc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d || 420, easing: "ease-out", fill: "forwards" }); fo.onfinish = function () { if (fc.parentNode) fc.parentNode.removeChild(fc); }; } };
     };
     var mine = function () { var io2 = {}; for (var k in n._io) io2[k] = n._io[k]; io2.env = null; io2.bare = true; return io2; };
@@ -12031,11 +12031,15 @@
         later(function () { sp.fade(700); }, runMs - 600);
       }, spawn);
       later(function () { n._fx = false; }, 3000);
-    } else if (kind === "qbfum") {   // a lost fumble: he stands in the pocket with the ball; the best lineman of the defense he faces comes running out of the box and puts him on the ground; the ball squirts loose
-      T = 4200; var dl = rbxFoe(n, "dl"), tc2 = 900; when = tc2; var hitX = cx + sg * 10;
-      var sp2 = sprite(dl, [["run", tc2 / 1000 - 0.1, 0.5, 0.5], ["lunge", 0.45, 0.5, 0.5], ["stand", 0.8, 0.5, 0.5]], bx - nr.width / 2, hitX - bx, tc2);
-      sp2.anim.onfinish = function () { pop(); var lo = ball(cx + sg * 6, hand + 6, cx + sg * 26, foot, 12, 650, null, "kick"); later(function () { sp2.fade(500); }, 1000); };
-      later(function () { n._fx = false; }, 2800);
+    } else if (kind === "qbfum") {   // a lost fumble, the replay's sack: the best lineman of the defense he faces runs out of the box and hits him, the two lock together and tip over as one, the ball jars loose, the lineman rolls off and celebrates
+      T = 6000; var dl = rbxFoe(n, "dl"), tc2 = 1000, DT2 = 3400, d1 = cx + sg * 5 - bx, rl = function (px) { return "translateX(" + px + "px)"; }; when = tc2;
+      if (n._it) { n._it.away = true; n._it.dirty = true; }
+      var qs = sprite(mine(), [["stand", (tc2 - 100) / 1000, 0.5, 0.5, true], ["hit", 0.2, 0.5, 0.5], ["fall", 0.4, 0.5, 0.5], ["laid", 8, 0.5, 0.5]], sx, 0, DT2, [{ transform: rl(0), offset: 0 }, { transform: rl(0), offset: tc2 / DT2 }, { transform: rl(-sg * 5), offset: (tc2 + 500) / DT2 }, { transform: rl(-sg * 5), offset: 1 }]);
+      var ds = sprite(dl, [["run", (tc2 - 300) / 1000, 0.5, 0.5], ["lunge", 0.4, 0.5, 0.5], ["fallf", 0.4, 0.5, 0.5], ["laidf", 0.45, 0.5, 0.5], ["rise", 0.45, 0.5, 0.5], ["pump", 1.3, 0.5, 0.5], ["stand", 4, 0.5, 0.5]], bx - nr.width / 2, 0, DT2, [{ transform: rl(0), offset: 0 }, { transform: rl(d1), offset: tc2 / DT2 }, { transform: rl(d1 - sg * 5), offset: (tc2 + 500) / DT2 }, { transform: rl(d1 - sg * 5), offset: 1 }]);
+      ds.fc.style.zIndex = 7; later(pop, tc2);
+      var loose = null; later(function () { ball(cx - sg * 2, hand + 8, cx - sg * 16, foot, 16, 380, function () { loose = n._R.flyBall(row, { x0: cx - sg * 16, y0: foot, x1: cx - sg * 16, y1: foot, lift: 0, ms: 100, hold: 60000 }); }, "kick"); }, tc2 + 550);
+      later(function () { ds.fade(500); qs.fade(500); if (loose) loose.stop(); }, tc2 + 2500);
+      later(function () { if (loose) loose.stop(); if (n._it) { n._it.away = false; n._it.dirty = true; } try { cvs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-in" }); } catch (x) {} n._fx = false; }, tc2 + 3200);
     }
     later(function () { n._fx = false; if (hit) { var h2 = hit; hit = null; h2(); } }, T + 400);
     return when;
@@ -12044,6 +12048,10 @@
     if (!r.it || r.playing || !r.q.length) return;
     var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
     var hitMs = rbxFx(host, e, function () { rbxPop(host, e.pts, e.label); });   // the pop waits for the box to be hit (or the ball picked off, the tackle made)
+    if (hitMs && (e.kind === "qb" || e.kind === "k" || e.kind === "qbint")) {   // he throws or kicks and follow through, watches it go, and only reacts when it lands: celebrates a score, sulks at a pick
+      var tail = pl.seq.slice(e.kind === "k" ? 2 : 1), lead = e.kind === "k" ? pl.seq.slice(0, 2) : [["throw", 0.5, 0.5, 0.5]], used = e.kind === "k" ? 1300 : 500;
+      pl = { seq: lead.concat([["stand", Math.max(0.2, (hitMs - used) / 1000), 0.5, 0.5]], e.kind === "qbint" ? [["nono", 1.3, 0.5, 0.5], ["stand", 0.5, 0.5, 0.5]] : tail), reps: 1 };
+    }
     var actMs = 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0);
     if (window.DTFWP && DTFWP.defer) DTFWP.defer(host.closest(".mu-card"), hitMs ? hitMs + 1900 : actMs, e.pts > 0 ? 1 : e.pts < 0 ? -1 : 0);   // his action, then the pop, then the win-chance runner glows (green for a gain, red for a loss) and moves with the marker
     if (e.pts > 0) [].forEach.call(document.querySelectorAll('.mu-ic[data-r="bn"][data-rid="' + host.getAttribute("data-rid") + '"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // his manager's bench cheers the score
