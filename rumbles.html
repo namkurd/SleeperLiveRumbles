@@ -655,6 +655,7 @@
     .qb-scroll-hint { display: block; }
     /* One tight block above the matchups: title, week, chips and the pick bar take the least room. */
     header { margin-bottom: 6px; gap: 6px; }
+    header h1 { display: none; } header > div:first-child { flex: 1 1 auto; min-width: 0; } header #mu-bar { margin: 0 0 0 auto; flex: none; } header #mu-bar .mu-btns { gap: 5px; } header #mu-bar .mu-who { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
     header > div:first-child { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } header > div:first-child .subtitle { margin: 0; }
     header h1 { font-size: 1.12rem; margin: 0; }
     header .subtitle { font-size: 0.74rem; line-height: 1.35; }
@@ -1411,7 +1412,7 @@
   .mu-ht { display: flex; align-items: baseline; gap: 5px; } .mu-hs.r .mu-ht, .mu-hs.r .mu-hb { flex-direction: row-reverse; }
   .mu-tn { color: var(--c); font-weight: 800; font-size: 0.98rem; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mu-ts { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; flex: none; }
-  .mu-srw { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .mu-hs.r .mu-srw { flex-direction: row-reverse; } .mu-rc { display: inline-flex; flex-direction: column; gap: 2px; flex: none; } .mu-hs.l .mu-rc { align-items: flex-end; } .mu-hs.r .mu-rc { align-items: flex-start; }
+  .mu-st, .mu-wk { display: block; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.25; } .mu-st b, .mu-wk b { color: var(--text); } .mu-hs.r .mu-st, .mu-hs.r .mu-wk { text-align: right; } .mu-srw { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .mu-hs.r .mu-srw { flex-direction: row-reverse; } .mu-rc { display: inline-flex; flex-direction: column; gap: 2px; flex: none; } .mu-hs.l .mu-rc { align-items: flex-end; } .mu-hs.r .mu-rc { align-items: flex-start; }
   .mu-rc .rk { font-style: normal; font-weight: 800; font-size: 0.56rem; line-height: 1; padding: 2px 5px; border-radius: 999px; font-variant-numeric: tabular-nums; }
   .mu-rc .rk.r { color: #ffd45a; background: rgba(255,196,60,0.14); border: 1px solid rgba(255,196,60,0.4); } .mu-rc .rk.h { color: #8fc7ff; background: rgba(80,160,255,0.14); border: 1px solid rgba(80,160,255,0.4); } .mu-rc .rk.w { color: #7fe0a8; background: rgba(60,200,120,0.12); border: 1px solid rgba(60,200,120,0.38); }
   .mu-sr { display: flex; flex-direction: column; line-height: 1; margin-top: 1px; } .mu-hs.r .mu-sr { align-items: flex-end; } .mu-sr .mu-ts { font-size: 1.7rem; letter-spacing: -0.02em; } .mu-sr .mu-pj { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); margin-top: 2px; } .mu-sr .mu-pj b { font-size: 0.74rem; color: var(--text); }
@@ -11967,7 +11968,7 @@
   function rbxFit() {
     [].forEach.call(document.querySelectorAll(".mu-card.open"), function (card) {
       if (!rbxOn()) { card.style.removeProperty("--rbs"); card.style.removeProperty("--rbw"); return; }
-      var n = card.querySelectorAll(".mu-row .mu-p.l.rbx:not(.bn), .mu-row .mu-p.r.rbx:not(.bn)").length / 2 || 1, hd = card.querySelector(".mu-hd"), nav = 74, chrome = 150;
+      var n = card.querySelectorAll(".mu-row .mu-p.l.rbx:not(.bn), .mu-row .mu-p.r.rbx:not(.bn)").length / 2 || 1, hd = card.querySelector(".mu-hd"), nav = 74, chrome = Math.max(40, Math.round(card.getBoundingClientRect().top + (window.pageYOffset || 0))) + 10;   // what sits above the card, measured, so every starter (the defense too) fits on the first screen
       var avail = window.innerHeight - nav - chrome - (hd ? hd.offsetHeight : 90), per = avail / Math.max(1, Math.ceil(n)), h = Math.max(30, Math.min(40, Math.floor(per - 13)));
       card.style.setProperty("--rbs", h + "px"); card.style.setProperty("--rbw", Math.round(h * 44 / 46) + "px");
     });
@@ -12028,9 +12029,10 @@
   function muHeadSide(t, side, kind, pct) {
     if (!t) return '<div class="mu-hs ' + side + '"></div>';
     var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid), rpl = t.players.filter(function (x) { return x.replacement; });
-    var chips = '<span class="mu-rc"><i class="rk r" title="Season Rumbles">' + t.seasonRumbles + '</i><i class="rk h" title="Season head-to-head record">' + t.seasonW + "-" + t.seasonL + '</i><i class="rk w" title="This week: ' + t.rumbles + " Rumbles, " + t.vsField + ' vs. the field">' + t.rumbles + "\u00b7F" + t.vsField + "</i></span>";
-    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") + "</div>" +
-      '<div class="mu-srw"><div class="mu-sr"><span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + t.act.toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + "</span>" + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">proj <b>' + t.proj.toFixed(2) + "</b></span>") + "</div>" + chips + "</div></div>";   // (the win chance is on the field bar's chip now)
+    var stat = '<span class="mu-st"><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H <b>" + t.seasonW + "-" + t.seasonL + "</b></span>";
+    var wk = '<span class="mu-wk">' + (kind === "fut" || kind === "past" ? "" : "proj <b>" + t.proj.toFixed(2) + "</b> \u00b7 ") + "wk <b>" + t.rumbles + "</b> \u00b7 vs Field <b>" + t.vsField + "</b></span>";
+    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") + "</div>" + stat +
+      '<div class="mu-sr"><span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + t.act.toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + "</span></div>" + wk + "</div>";   // (the win chance is on the field bar's chip now)
   }
   // A decided matchup: the winner's picture sits at the very end of the bar.
   // Live games: this matchup's started players and its latest scoring plays, like Rumblin''s Live Players and Score Feed.
@@ -12115,12 +12117,17 @@
       grid.appendChild(muCardEl(L, R, ms.kind, ms.week, !!rb.open[L.rid]));
     });
     var rbBtn = ARCHIVE || OTHER ? "" : '<button type="button" id="mu-rb" aria-pressed="' + (rbxOn() ? "true" : "false") + '" title="Show each starter as a pixel player">Rum Bowl</button>';
-    bar.innerHTML = meT ? '<span><b>' + escapeHtml(meT.name) + '</b>’s matchup is first.</span><span class="mu-btns">' + rbBtn + '<button type="button" id="mu-change">Change</button></span>' : '<span>Pick your team to put your matchup first.</span><span class="mu-btns">' + rbBtn + '<button type="button" id="mu-change">Pick</button></span>';
+    bar.innerHTML = '<span class="mu-btns"><button type="button" id="mu-change" class="mu-who" title="' + (meT ? "Change your team" : "Pick your team") + '">' + (meT ? escapeHtml(meT.name) : "Pick your team") + ' \u25BE</button>' + rbBtn + "</span>";
     document.getElementById("mu-change").onclick = function () { openWhoPicker(); };
     var rbb = document.getElementById("mu-rb"); if (rbb) rbb.onclick = function () { rbx.on = !rbx.on; try { localStorage.setItem("dtf.rbx", rbx.on ? "1" : "0"); } catch (e) { /* session only */ } rbx.reg = {}; renderRumblin(); };
     document.body.classList.toggle("rbx", rbxOn());
     rbxFit(); rbxMount(grid); if (window.DTFWP) DTFWP.mount(grid);
   }
+  (function () {   // on a phone the manager + Rum Bowl buttons ride in the header row, beside the league and season
+    var mq = window.matchMedia ? matchMedia("(max-width: 640px)") : { matches: false };
+    function place() { var bar = document.getElementById("mu-bar"), hd = document.querySelector("header"), home = document.getElementById("rumblin-view"); if (!bar || !hd || !home) return; if (mq.matches) { if (bar.parentNode !== hd) hd.appendChild(bar); } else if (bar.parentNode === hd) home.insertBefore(bar, home.firstChild); }
+    place(); if (mq.addEventListener) mq.addEventListener("change", place);
+  })();
   function renderRumblin() {
     var rb = state.rb;
     // Best matchups needs no manager and no live cards: it has the page to itself.
