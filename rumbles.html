@@ -12026,21 +12026,26 @@
     };
     var run = function (sec) { return ["run", sec, 0.5, 0.5, true]; }, hand = sy + nr.height * 0.3, foot = sy + nr.height * 0.82;
     if (kind === "qb") {   // a deep-ball throw, but the ball itself is a bullet: low, direct, a little slower, straight into the box
-      T = 2300; when = 300 + 1000; later(function () { ball(cx + sg * 8, hand, bx, by, 7, 1000, light); }, 300);
+      var vq = e.v || {}, pq = vq.pre || 0, fq = vq.fl || 1000;   // (a tap varies the drop back, the flight and the arc)
+      T = 2300 + pq; when = pq + 300 + fq; later(function () { ball(cx + sg * 8, hand, bx, by, vq.lf != null ? vq.lf : 7, fq, light, vq.deep ? "deep" : null); }, pq + 300);
     } else if (kind === "k") {   // he runs up, the ball waits on the grass in his picture, he kicks it and it carries into the box on a shallow arc, tumbling
-      T = 2600; var kh = 750; when = kh + 1500; ball(cx + sg * 7, foot, bx, by, 20, 1500, light, "kick", kh);
+      var vk = e.v || {}, kh = vk.kh || 750, kf = vk.fl || 1500; T = 1100 + kh + kf; when = kh + kf; ball(cx + sg * 7, foot, bx, by, vk.lf != null ? vk.lf : 20, kf, light, "kick", kh);
     } else if (kind === "rb") {   // a run: a move or two on the way, by who he is
-      var mv = rbxMoves(n, pos, Math.random() < 0.5 ? 2 : 1), sq = [run(0.5)]; mv.forEach(function (m) { sq = sq.concat(m, [run(0.4)]); }); sq.push(run(8));
-      T = 7000; when = 2400; runner(sq, 2400);
+      var vr = e.v || {}, mv = rbxMoves(n, pos, vr.mv != null ? vr.mv : Math.random() < 0.5 ? 2 : 1), sq = vr.pocket ? [["stand", 0.5, 0.5, 0.5, true], ["back", 0.3, 0.5, 0.5, true], ["spin", 0.4, 0.5, 0.5, true], run(0.3)] : [run(0.5)], rms = Math.round(2400 * (vr.f || 1));   // (a scrambler sets up in the pocket and spins out of it)
+      mv.forEach(function (m) { sq = sq.concat(m, [run(0.4)]); }); sq.push(run(8));
+      T = 7000; when = rms; runner(sq, rms);
     } else if (kind === "wr") {   // he runs without the ball, it comes in on a low throw about half way, he catches it, maybe makes a move, and takes it in
-      var mw = rbxMoves(n, pos === "RB" ? "RB" : pos, Math.random() < 0.4 ? 1 : 0), sw = [["run", 1.1, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.4)]; mw.forEach(function (m) { sw = sw.concat(m, [run(0.4)]); }); sw.push(run(8));
-      T = 7000; when = 2700; runner(sw, 2700); later(function () { ball(cx - sg * 20, sy + nr.height * 0.1, cx + dx * 0.47, sy + nr.height * 0.3, 12, 700, null, "deep"); }, 1250 - 700);
+      var vw = e.v || {}, tw = vw.tc || 1.1, wms = Math.round(2700 * (vw.f || 1)), arr = Math.round((tw + 0.15) * 1000), fl = Math.min(700, arr - 60), cty = vw.ct === "leap" ? 0.1 : vw.ct === "low" ? 0.5 : 0.3;   // when he catches it, how, and how high the ball is all vary
+      var mw = rbxMoves(n, pos === "RB" ? "RB" : pos, vw.mv != null ? vw.mv : Math.random() < 0.4 ? 1 : 0), sw = vw.ct === "leap" ? [["run", tw - 0.1, 0.5, 0.5], ["leap", 0.5, 0.5, 0.5], ["catch", 0.25, 0.5, 0.5], run(0.4)] : vw.ct === "hitch" ? [["run", tw * 0.55, 0.5, 0.5], ["stand", 0.2, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.4)] : [["run", tw, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.4)]; mw.forEach(function (m) { sw = sw.concat(m, [run(0.4)]); }); sw.push(run(8));
+      T = 7000; when = wms; runner(sw, wms); later(function () { ball(cx - sg * 20, sy + nr.height * 0.1, cx + dx * 0.94 * (arr / wms), sy + nr.height * cty, 12 + (vw.ct === "leap" ? 6 : 0), fl, null, "deep"); }, arr - fl);
     } else if (kind === "fum") {   // a fumble return: a loose ball on the grass between his box and the position box; he runs out, scoops it up and carries it in
-      T = 7000; when = 2700; var lb = n._R.flyBall(row, { x0: cx + dx * 0.43, y0: foot, x1: cx + dx * 0.43, y1: foot, lift: 0, ms: 100, hold: 60000 });
-      runner([["run", 1.0, 0.5, 0.5], ["lunge", 0.35, 0.5, 0.5], run(0.5), run(8)], 2700); later(function () { lb.stop(); }, 1150);
+      var vf = e.v || {}, lfp = vf.lf || 0.43, tpk = vf.tp || 1.0, fms = Math.round(0.94 * (tpk + 0.17) * 1000 / lfp);   // the loose ball lies where he will have run to when he scoops it
+      T = 7000; when = fms; var lb = n._R.flyBall(row, { x0: cx + dx * lfp, y0: foot, x1: cx + dx * lfp, y1: foot, lift: 0, ms: 100, hold: 60000 });
+      runner([["run", tpk, 0.5, 0.5], ["lunge", 0.35, 0.5, 0.5], run(0.5), run(8)], fms); later(function () { lb.stop(); }, Math.round((tpk + 0.15) * 1000));
     } else if (kind === "pick") {   // a pick-six: he runs out toward the offence's box, the throw comes from the position box, he picks it off half way and carries it in
-      T = 7000; when = 2700; runner([["run", 1.0, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.5), run(8)], 2700);
-      later(function () { ball(bx, by, cx + dx * 0.47, sy + nr.height * 0.3, 10, 650, null, "deep"); }, 1300 - 650);
+      var vp = e.v || {}, tcp = vp.tc || 1.0, pms = Math.round(2700 * (vp.f || 1)), pa = Math.round((tcp + 0.2) * 1000);   // he reads it and breaks on it earlier or later
+      T = 7000; when = pms; runner([["run", tcp, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.5), run(8)], pms);
+      later(function () { ball(bx, by, cx + dx * 0.94 * (pa / pms), sy + nr.height * 0.3, 10, 650, null, "deep"); }, pa - 650);
     } else if (kind === "qbint") {   // his pass is picked: a bullet toward the box; a corner of the defense he is facing spawns running out of the box, takes it half way, and runs it all the way back past the quarterback
       T = 4200; var cb = rbxFoe(n, "db"), tcatch = 1150, runMs = 2300, endX = cx - sg * 80, distAll = Math.abs(bx - endX), catchX = cx + dx * 0.55, spawn = Math.max(0, tcatch - runMs * Math.abs(bx - catchX) / distAll);
       when = tcatch; later(function () { ball(cx + sg * 8, hand, catchX, sy + nr.height * 0.3, 4, tcatch - 300, pop); }, 300);
@@ -12067,15 +12072,15 @@
   function rbxNext(r, host) {
     if (!r.it || r.playing || !r.q.length) return;
     var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
-    var hitMs = rbxFx(host, e, function () { rbxPop(host, e.pts, e.label); });   // the pop waits for the box to be hit (or the ball picked off, the tackle made)
+    var hitMs = rbxFx(host, e, function () { if (!e.demo) rbxPop(host, e.pts, e.label); });   // (a tap plays the whole thing without the score or the pop)   // the pop waits for the box to be hit (or the ball picked off, the tackle made)
     if (hitMs && (e.kind === "qb" || e.kind === "k" || e.kind === "qbint")) {   // he throws or kicks and follow through, watches it go, and only reacts when it lands: celebrates a score, sulks at a pick
-      var tail = pl.seq.slice(e.kind === "k" ? 2 : 1), lead = e.kind === "k" ? pl.seq.slice(0, 2) : [["throw", 0.5, 0.5, 0.5]], used = e.kind === "k" ? 1300 : 500;
+      var pre = (e.v && e.v.preSeq) || [], px = pre.length ? pre[pre.length - 1][3] : 0.5, tail = pl.seq.slice(e.kind === "k" ? 2 : 1), lead = e.kind === "k" ? pl.seq.slice(0, 2) : pre.concat([["throw", 0.5, px, px]]), used = e.kind === "k" ? 1300 : 500 + (e.v && e.v.pre || 0);
       pl = { seq: lead.concat([["stand", Math.max(0.2, (hitMs - used) / 1000), 0.5, 0.5]], e.kind === "qbint" ? [["nono", 1.3, 0.5, 0.5], ["stand", 0.5, 0.5, 0.5]] : tail), reps: 1 };
     }
     var actMs = 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0);
-    if (window.DTFWP && DTFWP.defer) DTFWP.defer(host.closest(".mu-card"), hitMs ? hitMs + 1900 : actMs, e.pts > 0 ? 1 : e.pts < 0 ? -1 : 0);   // his action, then the pop, then the win-chance runner glows (green for a gain, red for a loss) and moves with the marker
-    if (e.pts > 0 && e.kind && e.kind !== "k") [].forEach.call(document.querySelectorAll('.mu-ic[data-r="bn"][data-rid="' + host.getAttribute("data-rid") + '"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // his manager's bench cheers the score
-    r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); }, r.base);
+    if (!e.demo && window.DTFWP && DTFWP.defer) DTFWP.defer(host.closest(".mu-card"), hitMs ? hitMs + 1900 : actMs, e.pts > 0 ? 1 : e.pts < 0 ? -1 : 0);   // his action, then the pop, then the win-chance runner glows (green for a gain, red for a loss) and moves with the marker
+    if (!e.demo && e.pts > 0 && e.kind && e.kind !== "k") [].forEach.call(document.querySelectorAll('.mu-ic[data-r="bn"][data-rid="' + host.getAttribute("data-rid") + '"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // his manager's bench cheers the score
+    r.it.act(pl.seq, pl.reps, function () { r.playing = false; if (e.after) e.after(); rbxNext(r, host); }, e.back || r.base);
   }
   // A defense is shown as its best player (EA's overall rating), with his own number, build and look: he is that team's mascot.
   var rbxDefP = null;
@@ -12130,14 +12135,35 @@
     };
     rbxBarsLoad(); n._dayT = setTimeout(go, Math.random() * 1500);
   }
-  // tap a sprite and he does his position's move (a bench player cheers); he goes back to what he was doing
+  // tap a sprite and he plays a touchdown of his position, a different one each time, into his position box (no score, no pop); a bench player cheers
+  function rbxTapEvent(n, pos) {
+    var sid = n.getAttribute("data-sid"), D = wpPx.D, rt = D.rat && D.rat[sid] || {}, R = Math.random, ri = function (a, z) { return Math.round(a + R() * (z - a)); }, pick = function (a) { return a[Math.floor(R() * a.length)]; }, v = {}, lab;
+    if (pos === "QB") {
+      var scr = /scramb|mobile|dual/i.test(rt.arch || "") ? 0.5 : (rt.spd || 65) >= 80 ? 0.3 : 0.1;   // a scrambling quarterback keeps it himself more often
+      if (R() < scr) { lab = ri(2, 15) + " yd TD run"; v.pocket = R() < 0.7; v.mv = ri(0, 2); v.f = 0.85 + R() * 0.3; }
+      else {
+        var yd = ri(8, 60), drop = pick(["back", "up", "roll", "none"]); lab = yd + " yd TD pass"; v.deep = yd >= 35; v.fl = v.deep ? ri(1200, 1500) : ri(750, 1050); v.lf = v.deep ? ri(14, 22) : ri(3, 8);
+        v.preSeq = drop === "back" ? [["back", 0.5, 0.55, 0.42]] : drop === "up" ? [["run", 0.4, 0.42, 0.55]] : drop === "roll" ? [["run", 0.55, 0.35, 0.62], ["stand", 0.12, 0.62, 0.62]] : []; v.pre = v.preSeq.reduce(function (t, x) { return t + x[1] * 1000; }, 0);
+      }
+    } else if (pos === "RB") { lab = ri(3, 70) + " yd TD run"; v.mv = ri(1, 3); v.f = 0.85 + R() * 0.3; }
+    else if (pos === "WR" || pos === "TE") {
+      var acr = ((rt.spc || 60) + (rt.cth || 60) + (rt.jmp || 60)) / 3, ct = R() < 0.15 + Math.max(0, (acr - 65) / 60) ? "leap" : R() < 0.3 ? "hitch" : R() < 0.25 ? "low" : "mid";   // the better his hands and hops, the more often it is a leaping grab
+      lab = ri(6, 70) + " yd TD catch"; v.ct = ct; v.tc = 0.8 + R() * 0.8; v.f = 0.9 + R() * 0.25; v.mv = ri(0, 1);
+    } else if (pos === "K") { lab = ri(24, 58) + " yd field goal"; v.kh = ri(680, 880); v.fl = ri(1250, 1750); v.lf = ri(12, 28); }
+    else if (pos === "DEF") {
+      if (R() < 0.5) { lab = "interception return TD"; v.tc = 0.8 + R() * 0.7; v.f = 0.9 + R() * 0.25; } else { lab = "fumble return TD"; v.lf = 0.3 + R() * 0.22; v.tp = 0.8 + R() * 0.5; }
+    } else return null;
+    return { label: lab, pos: pos, pts: 1, demo: true, v: v };
+  }
   function rbxPoke(n) {
     var it = n._it; if (!it || n._poke || n._fx) return;
-    if (n.getAttribute("data-r") === "bn") { it.cheer(2.4); return; }
+    if (n.getAttribute("data-r") === "bn") { var cl = RBX_CEL[n.getAttribute("data-pos")] || ["cheer", "pump"]; it.cheer(2.4, cl[Math.floor(Math.random() * cl.length)]); return; }
     var base = it.mode; if (!/^(stand|snap|kneel)$/.test(base)) return;
-    var pos = n.getAttribute("data-pos") || "", b = rbx.bars && rbx.bars[pos], pl = rbxDayPlan(pos, (b ? b.g : 12) * 1.05);
-    n._poke = true; if (pl.lab) rbxFx(n, { label: pl.lab, pos: pos });
-    it.act(pl.seq, 1, function () { n._poke = false; }, base);
+    var key = n.getAttribute("data-w") + ":" + n.getAttribute("data-sid") + ":" + n.getAttribute("data-rid"), r = rbx.reg[key]; if (!r || r.playing || r.q.length) return;
+    var e = rbxTapEvent(n, n.getAttribute("data-pos") || ""); if (!e) return;
+    var wasDay = !!n._dayT; if (wasDay) { clearTimeout(n._dayT); n._dayT = null; }
+    n._poke = true; e.back = base; e.after = function () { n._poke = false; if (wasDay && n.isConnected) rbxDayLoop(n, it, n.getAttribute("data-pos")); };
+    r.q.push(e); rbxNext(r, n);
   }
   document.addEventListener("click", function (ev) {
     var n = ev.target && ev.target.closest && ev.target.closest(".mu-ic[data-sid]"); if (!n || !n._it || !rbxOn()) return;
