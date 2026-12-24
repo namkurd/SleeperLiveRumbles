@@ -1405,7 +1405,7 @@
   /* Matchups: one Sleeper-style card per head-to-head */
   .mu-card { --c: var(--accent-2); width: 100%; box-sizing: border-box; position: relative; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px; overflow: hidden; background-image: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, transparent), transparent 90px); }
   .mu-card.mine { border-color: color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 0 0 1px var(--c), 0 0 22px color-mix(in srgb, var(--c) 30%, transparent); }
-  .mu-wpw .wpf { margin-top: calc(var(--rh) * .5); margin-bottom: 11px; }
+  .mu-wpw .wpf { margin-top: calc(var(--rh) * .34); margin-bottom: 11px; }
   .mu-hd { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: start; padding: 9px 10px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .mu-hd:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
   .mu-hs .mu-tn { flex: 0 1 auto; } .mu-hs { min-width: 0; } .mu-hs.r { text-align: right; }
@@ -2208,7 +2208,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=19"></script>
+<script src="/shell/wpbar.js?v=20"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -5727,7 +5727,7 @@
       els.weekSelectWrap.title = "";
       if (sel.getAttribute("data-weeks") !== msig) {
         var fin = !!(state.live && state.live.weekFinal);   // a finished live week is just a played week: the next one is the current week
-        sel.innerHTML = mf.slice().reverse().map(function (w, i, a) { return '<option value="f' + w + '">' + (fin && i === a.length - 1 ? "Current \u00b7 " : "") + wpWeekName(w) + "</option>"; }).join("") + (lv ? '<option value="c">' + (fin ? "" : "Current \u00b7 ") + wpWeekName(Number(state.live.week)) + "</option>" : "") + mw.map(function (w) { return '<option value="' + w + '">' + wpWeekName(w) + "</option>"; }).join("");
+        sel.innerHTML = mf.slice().reverse().map(function (w, i, a) { return '<option value="f' + w + '">' + (fin && i === a.length - 1 ? "Now \u00b7 " : "") + wpWeekName(w) + "</option>"; }).join("") + (lv ? '<option value="c">' + (fin ? "" : "Now \u00b7 ") + wpWeekName(Number(state.live.week)) + "</option>" : "") + mw.map(function (w) { return '<option value="' + w + '">' + wpWeekName(w) + "</option>"; }).join("");
         sel.setAttribute("data-weeks", msig);
       }
       var ms0 = muSel() || { kind: "past", week: null };
