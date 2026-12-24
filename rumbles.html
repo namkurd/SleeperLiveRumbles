@@ -5140,6 +5140,7 @@
     });
   }
 
+  function regSeasonLastWeek() { var m = state.futureMeta; return m && Number(m.lastRegWeek) ? Number(m.lastRegWeek) : 14; }
   function buildCombinedStandings() {
     var histStandings = (state.history && state.history.standings) || [];
     var weeksCompleted = (state.history && state.history.weeks_completed) || [];
@@ -5168,7 +5169,8 @@
     // Once every game of the week is final, Actual folds it in too: the
     // week is over, so its results are official (see loadLive's weekFinal).
     var weekFinal = !!(liveActive && live.weekFinal);
-    var foldCurrentWeekIntoTotals = (state.mode !== "actual" && kickoffStarted) || weekFinal;
+    var regOver = liveActive && Number(live.week) > regSeasonLastWeek();   // the standings are the regular season: a playoff week is never folded into them
+    var foldCurrentWeekIntoTotals = !regOver && ((state.mode !== "actual" && kickoffStarted) || weekFinal);
     // for the clinch markers: whether the week in progress is already inside the totals shown (as projected, or as final)
     state.poFold = (foldCurrentWeekIntoTotals && liveActive && state.history && (state.history.weeks_completed || []).indexOf(Number(live.week)) < 0) ? 1 : 0;
 
@@ -5722,7 +5724,7 @@
     sel.disabled = !on;
     els.weekSelectWrap.classList.toggle("is-disabled", !on);
     els.weekSelectWrap.title = on ? "" : "Past weeks are in the Actual tab";
-    var weeks = inActual ? ((state.history && state.history.weeks_completed) || []).slice().sort(function (a, b) { return b - a; }) : [];
+    var weeks = inActual ? ((state.history && state.history.weeks_completed) || []).filter(function (w) { return w <= regSeasonLastWeek(); }).slice().sort(function (a, b) { return b - a; }) : [];
     var sig = (inActual ? "a:" : "p:") + weeks.join(",") + "|" + fut.join(",");
     if (sel.getAttribute("data-weeks") !== sig) {
       sel.innerHTML = '<option value="">' + (ARCHIVE ? "Final" : "Current") + "</option>" + weeks.map(function (w) {
@@ -8656,7 +8658,7 @@
     var teams = Object.keys(live.byRoster).map(function (rid) {
       var b = live.byRoster[rid];
       var players = b.players || [];
-      var se = rbSeasonTotals(season[rid], b, live.weekFinal);
+      var se = rbSeasonTotals(season[rid], b, live.weekFinal && Number(live.week) <= regSeasonLastWeek());
       return {
         rid: Number(rid),
         name: managers[rid] || ("Roster " + rid),
@@ -12450,7 +12452,7 @@
     var extras = [], live = state.live, rows = state.trendRows;
     if (state.trendFuture && state.trendFuture.length && state.mode === "custom" && selectedHistoricalWeek() == null) {
       extras = state.trendFuture.slice();
-    } else if (rows && live && live.isLive && live.week != null && weeks.indexOf(Number(live.week)) < 0 && selectedHistoricalWeek() == null &&
+    } else if (rows && live && live.isLive && live.week != null && weeks.indexOf(Number(live.week)) < 0 && selectedHistoricalWeek() == null && Number(live.week) <= regSeasonLastWeek() &&
         ((state.mode === "custom" && live.hasKickedOff) || live.weekFinal)) {
       var ex = {};
       rows.forEach(function (r) { ex[r.roster_id] = { rumbles: num(r.this_week), points: num(r.this_week_points) }; });
