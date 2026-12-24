@@ -655,12 +655,15 @@
     .qb-scroll-hint { display: block; }
     /* One tight block above the matchups: title, week, chips and the pick bar take the least room. */
     header { margin-bottom: 6px; gap: 6px; }
+    header > div:first-child { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; } header > div:first-child .subtitle { margin: 0; }
     header h1 { font-size: 1.12rem; margin: 0; }
     header .subtitle { font-size: 0.74rem; line-height: 1.35; }
     header .week-select { padding-top: 5px; padding-bottom: 5px; }
     .status-row { margin-bottom: 6px !important; }
     .status-pill { padding-top: 3px; padding-bottom: 3px; }
     #status-actions .refresh-btn { height: 26px; }
+    .status-row #week-select-wrap { order: -1; flex: none; } .status-row .week-select { width: 5.1rem; padding: 4px 18px 4px 8px; font-size: 0.72rem; } .status-row .upd-next { display: none !important; } .status-row { gap: 5px; } .status-pill { font-size: 0.7rem; padding: 3px 7px 3px 6px; }
+    header .controls:not(:has(*)) { display: none; }
     .mu-bar { margin-bottom: 6px; font-size: 0.74rem; flex-wrap: nowrap; }
     .mu-bar > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mu-bar button { white-space: nowrap; padding: 2px 9px; }
@@ -1401,12 +1404,17 @@
   /* Matchups: one Sleeper-style card per head-to-head */
   .mu-card { --c: var(--accent-2); width: 100%; box-sizing: border-box; position: relative; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px; overflow: hidden; background-image: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, transparent), transparent 90px); }
   .mu-card.mine { border-color: color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 0 0 1px var(--c), 0 0 22px color-mix(in srgb, var(--c) 30%, transparent); }
+  .mu-wpw .wpf { margin-top: calc(var(--rh) * .4); }
   .mu-hd { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: start; padding: 9px 10px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .mu-hd:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
   .mu-hs { min-width: 0; } .mu-hs.r { text-align: right; }
   .mu-ht { display: flex; align-items: baseline; gap: 5px; } .mu-hs.r .mu-ht, .mu-hs.r .mu-hb { flex-direction: row-reverse; }
   .mu-tn { color: var(--c); font-weight: 800; font-size: 0.98rem; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mu-ts { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; flex: none; }
+  .mu-srw { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .mu-hs.r .mu-srw { flex-direction: row-reverse; } .mu-rc { display: inline-flex; flex-direction: column; gap: 2px; flex: none; } .mu-hs.l .mu-rc { align-items: flex-end; } .mu-hs.r .mu-rc { align-items: flex-start; }
+  .mu-rc .rk { font-style: normal; font-weight: 800; font-size: 0.56rem; line-height: 1; padding: 2px 5px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .mu-rc .rk.r { color: #ffd45a; background: rgba(255,196,60,0.14); border: 1px solid rgba(255,196,60,0.4); } .mu-rc .rk.h { color: #8fc7ff; background: rgba(80,160,255,0.14); border: 1px solid rgba(80,160,255,0.4); } .mu-rc .rk.w { color: #7fe0a8; background: rgba(60,200,120,0.12); border: 1px solid rgba(60,200,120,0.38); }
+  .mu-sr { display: flex; flex-direction: column; line-height: 1; margin-top: 1px; } .mu-hs.r .mu-sr { align-items: flex-end; } .mu-sr .mu-ts { font-size: 1.7rem; letter-spacing: -0.02em; } .mu-sr .mu-pj { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); margin-top: 2px; } .mu-sr .mu-pj b { font-size: 0.74rem; color: var(--text); }
   .mu-hb { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .mu-hb b { color: var(--text); font-size: 0.72rem; } .mu-hv { font-size: 0.6rem; color: var(--text-dim); white-space: nowrap; } .mu-hv b { color: var(--c); font-size: 0.72rem; }
   .mu-hd .rb-you { font-size: 0.5rem; padding: 1px 4px; align-self: center; }
@@ -2185,7 +2193,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=12"></script>
+<script src="/shell/wpbar.js?v=13"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -8500,7 +8508,9 @@
     if (!wrap || !ctl || !row) return;
     function place() {
       var join = mq.matches && document.body.classList.contains("dtf-has-nav") && !row.hidden;
+      var sr = document.querySelector(".status-row");
       if (join && wrap.parentNode !== row) row.insertBefore(wrap, row.firstChild);
+      else if (!join && mq.matches && sr) { if (wrap.parentNode !== sr) sr.insertBefore(wrap, sr.firstChild); }   // otherwise it rides with the status chips and the refresh button
       else if (!join && wrap.parentNode !== ctl) ctl.insertBefore(wrap, ctl.firstChild);
     }
     new MutationObserver(place).observe(row, { attributes: true, attributeFilter: ["hidden"] });
@@ -11891,6 +11901,7 @@
     if (!r.it || r.playing || !r.q.length) return;
     var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
     rbxPop(host, e.pts, e.label);
+    if (window.DTFWP && DTFWP.defer) DTFWP.defer(host.closest(".mu-card"), 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0));   // his action first, then the win bar moves
     if (e.pts > 0) [].forEach.call(document.querySelectorAll('.mu-ic[data-r="bn"][data-rid="' + host.getAttribute("data-rid") + '"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // his manager's bench cheers the score
     r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); }, r.base);
   }
@@ -12015,9 +12026,9 @@
   function muHeadSide(t, side, kind, pct) {
     if (!t) return '<div class="mu-hs ' + side + '"></div>';
     var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid), rpl = t.players.filter(function (x) { return x.replacement; });
-    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") +
-      '<span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + t.act.toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + '</span></div><div class="mu-hb"><span><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H " + t.seasonW + "-" + t.seasonL + "</span>" + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">proj ' + t.proj.toFixed(2) + "</span>") + "</div>" +
-      '<div class="mu-hb"><span class="mu-hv"><b>' + t.rumbles + "</b> \u00b7 vs. Field " + t.vsField + "</span>" + "</div></div>";   // (the win chance is on the field bar's chip now)
+    var chips = '<span class="mu-rc"><i class="rk r" title="Season Rumbles">' + t.seasonRumbles + '</i><i class="rk h" title="Season head-to-head record">' + t.seasonW + "-" + t.seasonL + '</i><i class="rk w" title="This week: ' + t.rumbles + " Rumbles, " + t.vsField + ' vs. the field">' + t.rumbles + "\u00b7F" + t.vsField + "</i></span>";
+    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") + "</div>" +
+      '<div class="mu-srw"><div class="mu-sr"><span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + t.act.toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + "</span>" + (kind === "fut" || kind === "past" ? "" : '<span class="mu-pj">proj <b>' + t.proj.toFixed(2) + "</b></span>") + "</div>" + chips + "</div></div>";   // (the win chance is on the field bar's chip now)
   }
   // A decided matchup: the winner's picture sits at the very end of the bar.
   // Live games: this matchup's started players and its latest scoring plays, like Rumblin''s Live Players and Score Feed.
