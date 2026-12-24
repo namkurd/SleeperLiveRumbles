@@ -1478,6 +1478,7 @@
   /* Rum Bowl rows: score, slot badge and name block centred on the sprite's height */
   body.rbx .mu-row:not(.bn) .mu-slot, body.rbx .mu-row .mu-slot { align-self: center; margin: 0; }
   .mu-p.rbx { --rbsw: 3.7em; } .mu-p.rbx .mu-ps { font-size: 1.2rem; line-height: 1; }
+  .mu-p.rbx .mu-ps, .mu-p.rbx .mu-pj, .mu-p.rbx.r .mu-ps, .mu-p.rbx.r .mu-pj { text-align: center; }   /* the points and the projection sit midway between the sprite and the position block, on both sides */
   .mu-p.rbx .mu-pnw { align-self: end; } .mu-p.rbx .mu-pm { align-self: start; } .mu-p.rbx .mu-ps { align-self: end; } .mu-p.rbx .mu-pj { align-self: start; }
   .mu-p.rbx:not(:has(.mu-pj)) .mu-ps { grid-row: 1 / span 2; align-self: center; }
   .mu-p.rbx:not(:has(.mu-pm)) .mu-pnw { grid-row: 1 / span 2; align-self: center; }
