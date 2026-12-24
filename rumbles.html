@@ -1450,7 +1450,7 @@
   .sc-n[data-news], .rb-n[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-pn[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
-  .mu-pm { min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .mu-pm { min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; } .mu-p.r .mu-pm { justify-content: flex-end; } .mu-pm > * { flex: none; } .mu-ln1 { flex: 1 0 100%; white-space: nowrap; overflow: hidden; } .mu-p.r .mu-ln1 { text-align: right; } .mu-p.rbx .mu-pm { font-size: 0.54rem; } .mu-ln2 { flex: 1 0 100%; display: flex; align-items: baseline; gap: 5px; margin-top: 1px; } .mu-p.r .mu-ln2 { justify-content: flex-end; } .mu-imp { font-weight: 800; font-size: 0.74rem; font-variant-numeric: tabular-nums; } .mu-sp { font-variant-numeric: tabular-nums; font-size: 0.58rem; } font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .mu-st { display: flex; flex-wrap: nowrap; gap: 0 8px; margin-top: 2px; font-size: 0.58rem; line-height: 1.25; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow: hidden; } .mu-p.r .mu-st { justify-content: flex-end; }
   .mu-sg { display: inline-flex; flex-direction: column; align-items: center; white-space: nowrap; flex: none; } .mu-sgp { font-size: 0.92em; font-weight: 700; } .mu-sgp.pos, .mu-sgp.neg { color: var(--text-dim); } .mu-sgp.zero { opacity: 0.6; }
   .mu-inj { font-style: normal; font-weight: 800; font-size: 0.85em; padding: 0 3px; border-radius: 3px; margin-left: 2px; } .mu-inj.q { color: #f4c542; background: rgba(244,197,66,.15); } .mu-inj.d { color: #ff9a3c; background: rgba(255,154,60,.15); } .mu-inj.o { color: var(--bad); background: none; font-weight: 400; font-size: 0.6em; padding: 0; letter-spacing: 0.02em; }
@@ -2200,7 +2200,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=16"></script>
+<script src="/shell/wpbar.js?v=17"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -10822,7 +10822,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=42").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=43").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11785,22 +11785,25 @@
   }
   function muLineHtml(p, week) {
     var L = muLines(); if (!L || ARCHIVE || !p.team || !week) return "";
-    var g = L.g[String(week)]; g = g && g[p.team]; if (!g || g[2] == null) return "";
-    var v = g[2], tt = Math.min(1, Math.abs(v) / 14), A = [138, 147, 170], B = v < 0 ? [63, 191, 120] : [229, 72, 77], k = 0.3 + 0.7 * tt;
-    var sc = v === 0 ? "var(--text-dim)" : "rgb(" + [0, 1, 2].map(function (i) { return Math.round(A[i] + (B[i] - A[i]) * k); }).join(",") + ")";
-    var out = ' <span style="color:' + sc + '" title="Point spread (minus = favorite)">' + (v === 0 ? "PK" : (v > 0 ? "+" : "\u2212") + Math.abs(v)) + "</span>";
-    if (g[4] != null) {   // (the implied team score always has its place: Rum Bowl moves the weather out of its way)
+    var g = L.g[String(week)]; g = g && g[p.team]; if (!g) return "";
+    var out = "";
+    if (g[4] != null) {   // the implied team score comes first and always shows
       var st = [[207, 54, 54], [232, 112, 58], [233, 160, 60], [140, 190, 70], [79, 174, 67]], t = Math.max(0, Math.min(1, (g[4] - 16) / 12)), x = t * 4, i = Math.min(3, Math.floor(x)), f = x - i, a = st[i], b = st[i + 1];
-      out += ' <span style="color:rgb(' + [0, 1, 2].map(function (q) { return Math.round(a[q] + (b[q] - a[q]) * f); }).join(",") + ')" title="Implied team score">' + Number(g[4]).toFixed(1).replace(/\.0$/, "") + "</span>";
+      out += '<span class="mu-imp" style="color:rgb(' + [0, 1, 2].map(function (q) { return Math.round(a[q] + (b[q] - a[q]) * f); }).join(",") + ')" title="Implied team score">' + Number(g[4]).toFixed(1).replace(/\.0$/, "") + "</span>";
     }
-    return out;
+    if (g[2] != null) {   // then the spread, which is what gives way when the line is short of room
+      var v = g[2], tt = Math.min(1, Math.abs(v) / 14), A = [138, 147, 170], B = v < 0 ? [63, 191, 120] : [229, 72, 77], k = 0.3 + 0.7 * tt;
+      var sc = v === 0 ? "var(--text-dim)" : "rgb(" + [0, 1, 2].map(function (q) { return Math.round(A[q] + (B[q] - A[q]) * k); }).join(",") + ")";
+      out += '<span class="mu-sp" style="color:' + sc + '" title="Point spread (minus = favorite)">' + (v === 0 ? "PK" : (v > 0 ? "+" : "\u2212") + Math.abs(v)) + "</span>";
+    }
+    return out ? '<span class="mu-ln2">' + out + "</span>" : "";
   }
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
     var sub = p.game_opp ? (p.game_home ? "vs " : "@") + p.game_opp : (p.team || ""), when = "";
     var wxDome = !!(p.game_wx && p.game_wx.dome), wxs = weatherEmoji(p.game_wx, st === "complete"), wxN = "";
-    if (wxs && rbxOn() && p.player_id) { wxN = '<span class="mu-wxn">' + wxs + "</span>"; wxs = ""; }   // Rum Bowl: the weather rides on the name line, between the name and the sprite
+    if (rbxOn() && p.player_id) { wxs = ""; }   // Rum Bowl: no weather or dome icons, the sprite shows the conditions itself
     if (true) {
       if (st === "in_progress") when = p.game_minutes_left != null ? p.game_minutes_left + "m left" : "live";
       else if (st === "pre_game") when = rbShortStart(p.game_start_ms);
@@ -11815,13 +11818,13 @@
     var cls = (finTxt ? " fin" : "") + (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
     var rbx = rbxOn() && p.player_id, ic = rbx ? '<span class="mu-ic" data-sid="' + escapeHtml(String(p.player_id)) + '" data-st="' + escapeHtml(String(st || "")) + '" data-w="' + week + '" data-side="' + side + '" data-rid="' + ((muCur[side] || {}).rid != null ? muCur[side].rid : "") + '" data-out="' + (out || (!p.replacement && String(p.injury_status || "").toLowerCase() === "out") ? 1 : 0) + '" data-nir="' + (/^(ir|pup)$/i.test(String(p.injury_status || "")) ? 1 : 0) + '" data-r="' + (bench ? (muSlotCtx === "IR" ? "ir" : "bn") : "st") + '" data-f="' + escapeHtml(String(p.field || "")) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || (p.position === "DEF" ? String(p.player_id) : "")) + '" data-home="' + (p.game_home === false ? 0 : 1) + '" data-opp="' + escapeHtml(p.game_opp || "") + '" data-env="' + escapeHtml(rbxEnvOf(p)) + '" data-n="' + escapeHtml(p.name || "") + '" data-a="' + num(p.actual).toFixed(2) + '" data-k="' + escapeHtml(kind || "") + '"></span>' : "";
     return '<div class="mu-p ' + side + cls + (rbx ? " rbx" + (bench ? " bn" : "") : "") + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + wxN + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
-      (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm">' + (when ? (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) + (wxs ? " " + wxs : "") + (sub ? " · " : "") : (wxs ? wxs + " " : "")) + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + (p.game_opp && st !== "complete" ? muLineHtml(p, week) : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
+      (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm"><span class="mu-ln1">' + (when ? (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) + (wxs ? " " + wxs : "") + (sub ? " · " : "") : (wxs ? wxs + " " : "")) + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week) : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + ic + "</div>";
   }
 
   // names on a line that also carries a finished game's result shrink to fit instead of clipping
   function muFitFinNames() {
-    [].forEach.call(document.querySelectorAll(".mu-pm"), function (n) {   // the info line shrinks to fit instead of ending in an ellipsis
+    [].forEach.call(document.querySelectorAll(".mu-ln1, .mu-pm"), function (n) {   // the info line shrinks to fit instead of ending in an ellipsis
       n.style.fontSize = ""; var fs = parseFloat(getComputedStyle(n).fontSize);
       while (n.scrollWidth > n.clientWidth + 0.5 && fs > 7) { fs -= 0.25; n.style.fontSize = fs + "px"; }
     });
