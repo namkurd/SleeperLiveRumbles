@@ -1413,7 +1413,7 @@
   .mu-tn { color: var(--c); font-weight: 800; font-size: 0.98rem; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mu-ts { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; flex: none; }
   .mu-hpj { margin-left: auto; flex: none; font-size: 0.56rem; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; } .mu-hpj b { color: var(--text); font-size: 0.64rem; } .mu-hs.r .mu-hpj { margin-left: 0; margin-right: auto; }
-  .mu-hrow { display: flex; align-items: center; gap: 5px; } .mu-hs.r .mu-hrow { flex-direction: row-reverse; } .mu-hinf { min-width: 0; flex: 1 1 0; overflow: hidden; } .mu-hinf .mu-hst, .mu-hinf .mu-hwk { font-size: 0.54rem; } .mu-hrow .mu-sr { flex: none; }
+  .mu-hrow { display: flex; align-items: center; gap: 5px; } .mu-hs:not(.r) .mu-hrow { flex-direction: row-reverse; } .mu-hrow { justify-content: space-between; }   /* the two scores sit side by side in the middle, the stats at the outer edges */ .mu-hinf { min-width: 0; flex: 1 1 0; overflow: hidden; } .mu-hinf .mu-hst, .mu-hinf .mu-hwk { font-size: 0.54rem; } .mu-hrow .mu-sr { flex: none; }
   .mu-hst, .mu-hwk { display: block; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.25; } .mu-hst b, .mu-hwk b { color: var(--text); } .mu-hs.r .mu-hst, .mu-hs.r .mu-hwk { text-align: right; } .mu-srw { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .mu-hs.r .mu-srw { flex-direction: row-reverse; } .mu-rc { display: inline-flex; flex-direction: column; gap: 2px; flex: none; } .mu-hs.l .mu-rc { align-items: flex-end; } .mu-hs.r .mu-rc { align-items: flex-start; }
   .mu-rc .rk { font-style: normal; font-weight: 800; font-size: 0.56rem; line-height: 1; padding: 2px 5px; border-radius: 999px; font-variant-numeric: tabular-nums; }
   .mu-rc .rk.r { color: #ffd45a; background: rgba(255,196,60,0.14); border: 1px solid rgba(255,196,60,0.4); } .mu-rc .rk.h { color: #8fc7ff; background: rgba(80,160,255,0.14); border: 1px solid rgba(80,160,255,0.4); } .mu-rc .rk.w { color: #7fe0a8; background: rgba(60,200,120,0.12); border: 1px solid rgba(60,200,120,0.38); }
@@ -11937,16 +11937,29 @@
     return JSON.stringify({ roof: w.dome ? 1 : 0, rain: w.rl || 0, snow: w.sl || 0, wind: w.mph || 0, sky: w.sky || "clear", ms: p.game_start_ms || 0, venue: home });
   }
   // a finished game: the sprite acts out how his day went, on a loop. Nothing at all and he is down; a bad day shakes his head; a decent one gets a short play, a big one a long play, a huge one a touchdown and a celebration.
+  // the player card's own colour bars for this league (green: a strong week for his position, yellow: usable, red: weak); loaded once from the Hub's game log module
+  var rbxBarsP = null;
+  function rbxBarsLoad() {
+    if (rbxBarsP) return rbxBarsP;
+    var lid = state.history && state.history.league_id;
+    rbxBarsP = new Promise(function (res) {
+      var go = function () { try { window.DTFLog.bars(lid).then(function (b) { rbx.bars = b || null; res(); }, function () { res(); }); } catch (e) { res(); } };
+      if (window.DTFLog && window.DTFLog.bars) return go();
+      var sc = document.createElement("script"); sc.src = "/shell/player-log.js?v=119"; sc.onload = go; sc.onerror = function () { res(); }; document.head.appendChild(sc);
+    });
+    return rbxBarsP;
+  }
+  // a finished game: the sprite acts out how his day went, on a loop. Nothing at all and he is down; red (weak) shakes his head; yellow gets a short play, green a long one, well past green a touchdown and celebration. The cut-offs are the player card's.
   function rbxDayPlan(pos, pts) {
-    var k = pos === "K" || pos === "DEF" ? 0.55 : 1, v = pts / k, big = v >= 20, good = v >= 12, ok = v >= 6, lab;
+    var b = rbx.bars && rbx.bars[pos], k = pos === "K" || pos === "DEF" ? 0.55 : 1;
+    var g = b ? b.g : 12 * k, y = b ? b.y : 6 * k, big = pts >= g * 1.6, good = pts >= g, ok = pts >= y, lab;
     if (pos === "QB") lab = big ? "42 yd TD pass" : good ? "26 yd pass" : ok ? "9 yd pass" : "sacked";
     else if (pos === "K") lab = big ? "54 yd field goal" : good ? "38 yd field goal" : ok ? "25 yd field goal" : "missed field goal";
     else if (pos === "DEF") lab = big ? "interception returned for a TD" : good ? "sack" : ok ? "fumble recovery" : "stop";
     else if (pos === "RB") lab = big ? "48 yd TD run" : good ? "17 yd run" : ok ? "7 yd run" : "2 yd run";
     else lab = big ? "46 yd TD catch" : good ? "21 yd catch" : ok ? "8 yd catch" : "3 yd catch";
-    var pl = rbxPlan(lab, pos, v >= 6 ? 1 : 0.2);
-    if (v < 3) pl = { seq: [["stand", 0.6, 0.5, 0.5], ["nono", 0.9, 0.5, 0.5]], reps: 1 };   // a day to forget
-    return pl;
+    if (!ok) return { seq: [["stand", 0.6, 0.5, 0.5], ["nono", 0.9, 0.5, 0.5]], reps: 1 };   // a red day
+    return rbxPlan(lab, pos, 1);
   }
   function rbxDayLoop(n, it, pos) {   // (his points are read each time: the row can be filled in after the sprite is made)
     var down = null, go = function () {
@@ -11957,7 +11970,7 @@
       var pl = rbxDayPlan(pos, pts);
       it.act(pl.seq, Math.min(pl.reps || 1, 2), function () { n._dayT = setTimeout(go, 900 + Math.random() * 2200); }, "stand");
     };
-    n._dayT = setTimeout(go, Math.random() * 1500);
+    rbxBarsLoad(); n._dayT = setTimeout(go, Math.random() * 1500);
   }
   function rbxMount(root) {
     if (!rbxOn()) return;
