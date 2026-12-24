@@ -653,6 +653,17 @@
     #status-actions .howto-btn { text-decoration: none; }
     .status-pill { font-size: 0.74rem; padding: 4px 9px 4px 7px; white-space: nowrap; }
     .qb-scroll-hint { display: block; }
+    /* One tight block above the matchups: title, week, chips and the pick bar take the least room. */
+    header { margin-bottom: 6px; gap: 6px; }
+    header h1 { font-size: 1.12rem; margin: 0; }
+    header .subtitle { font-size: 0.74rem; line-height: 1.35; }
+    header .week-select { padding-top: 5px; padding-bottom: 5px; }
+    .status-row { margin-bottom: 6px !important; }
+    .status-pill { padding-top: 3px; padding-bottom: 3px; }
+    #status-actions .refresh-btn { height: 26px; }
+    .mu-bar { margin-bottom: 6px; font-size: 0.74rem; flex-wrap: nowrap; }
+    .mu-bar > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mu-bar button { white-space: nowrap; padding: 2px 9px; }
     /* Rumble %, PF, PA, H2H and Vs. Field stay reachable by scrolling right
        in portrait, same as landscape -- they're NOT removed from the table.
        #, Manager, Rumbles, This Week and Points This Week are just the
