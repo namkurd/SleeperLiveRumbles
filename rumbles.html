@@ -12043,8 +12043,8 @@
     var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid), rpl = t.players.filter(function (x) { return x.replacement; });
     var stat = '<span class="mu-hst"><b>' + t.seasonRumbles + "</b> Rmbls \u00b7 H2H <b>" + t.seasonW + "-" + t.seasonL + "</b></span>";
     var wk = '<span class="mu-hwk">' + "wk <b>" + t.rumbles + "</b> \u00b7 vs Field <b>" + t.vsField + "</b></span>";
-    var sc = '<div class="mu-sr"><span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + t.act.toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + "</span></div>";
-    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") + (kind === "fut" || kind === "past" ? "" : '<span class="mu-hpj">proj <b>' + t.proj.toFixed(2) + "</b></span>") + "</div>" +
+    var sc = '<div class="mu-sr"><span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + (kind === "fut" ? 0 : t.act).toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + "</span></div>";
+    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (opp ? '<span class="rb-you rb-opp">OPP</span>' : "") + (kind === "past" ? "" : '<span class="mu-hpj">proj <b>' + t.proj.toFixed(2) + "</b></span>") + "</div>" +
       '<div class="mu-hrow">' + sc + '<div class="mu-hinf">' + stat + wk + "</div></div></div>";   // (the win chance is on the field bar's chip now)
   }
   // A decided matchup: the winner's picture sits at the very end of the bar.
