@@ -11836,13 +11836,20 @@
 
   // names on a line that also carries a finished game's result shrink to fit instead of clipping
   // projected points under each score: green / yellow / red by the player card's bars for his position in this league (loaded once; plain until then)
+  // projections coloured by where each ranks among the rostered players at his position in the league this week (top third green, middle yellow, bottom red; deeper the further out)
+  var muLeague = [], muPlP = null;
+  function muProjPools() {
+    var by = {}; muLeague.forEach(function (t) { [].concat(t.players || [], t.bench || [], t.ir || []).forEach(function (p) { var v = num(p.proj); if (!(v > 0) || p.replacement || !p.position) return; (by[p.position] = by[p.position] || []).push(v); }); });
+    return by;
+  }
   function muPaintProj() {
-    var b = rbx.bars, nodes = document.querySelectorAll(".mu-pj[data-pos]:not([data-c])");
-    if (!b) { if (nodes.length) rbxBarsLoad().then(function () { if (rbx.bars) muPaintProj(); }); return; }
-    [].forEach.call(nodes, function (n) {
-      var t = b[n.getAttribute("data-pos")]; if (!t) return;
-      var v = parseFloat(n.getAttribute("data-v")) || 0; n.className = "mu-pj " + (v >= t.g ? "pg" : v >= t.y ? "py" : "pr"); n.setAttribute("data-c", "1");
-    });
+    var nodes = document.querySelectorAll(".mu-pj[data-pos]:not([data-c])"); if (!nodes.length) return;
+    if (!(window.DTFLog && window.DTFLog.projColor)) {
+      if (!muPlP) muPlP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/shell/player-log.js?v=120"; sc.onload = function () { res(); }; sc.onerror = function () { res(); }; document.head.appendChild(sc); });
+      muPlP.then(function () { if (window.DTFLog && window.DTFLog.projColor) muPaintProj(); }); return;
+    }
+    var by = muProjPools();
+    [].forEach.call(nodes, function (n) { var c = window.DTFLog.projColor(parseFloat(n.getAttribute("data-v")), by[n.getAttribute("data-pos")]); if (c) n.style.color = c; n.setAttribute("data-c", "1"); });
   }
   function muFitFinNames() {
     muPaintProj();
@@ -12086,7 +12093,7 @@
     rbxBarsP = new Promise(function (res) {
       var go = function () { try { window.DTFLog.bars(lid).then(function (b) { rbx.bars = b || null; res(); }, function () { res(); }); } catch (e) { res(); } };
       if (window.DTFLog && window.DTFLog.bars) return go();
-      var sc = document.createElement("script"); sc.src = "/shell/player-log.js?v=119"; sc.onload = go; sc.onerror = function () { res(); }; document.head.appendChild(sc);
+      var sc = document.createElement("script"); sc.src = "/shell/player-log.js?v=120"; sc.onload = go; sc.onerror = function () { res(); }; document.head.appendChild(sc);
     });
     return rbxBarsP;
   }
@@ -12289,7 +12296,7 @@
     if (!rb.mu) return;
     Object.keys(rb.cardEls).forEach(function (k) { rb.cardEls[k].remove(); });   // Matchups draws its own combined cards
     rbResolveMe(teams);
-    var by = {}; teams.forEach(function (t) { by[t.rid] = t; });
+    var by = {}; teams.forEach(function (t) { by[t.rid] = t; }); muLeague = teams;
     var seen = {}, pairs = [];
     teams.slice().sort(function (a, b) { return a.rid - b.rid; }).forEach(function (t) {
       if (seen[t.rid]) return;
