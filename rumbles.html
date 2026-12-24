@@ -2207,7 +2207,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=22"></script>
+<script src="/shell/wpbar.js?v=23"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -10830,7 +10830,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=46").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=47").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11928,13 +11928,14 @@
     if (label && !/^(gain|loss)$/.test(label)) { var sm = document.createElement("small"); sm.textContent = String(label).replace(/, 1st down/, " \u00b7 1st down").slice(0, 24); n.appendChild(sm); } host.appendChild(n); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 2100);
   }
   // ---- scoring plays leave the sprite's box: the ball (or the runner himself) travels to the position box of his row, which lights up green (my / the left manager) or red (the opponent / the right manager)
-  function rbxFxKind(lab, pos) {
-    lab = String(lab || ""); var td = /\bTD\b|touchdown/i.test(lab);
-    if (pos === "K") return /field goal|\bFG\b/i.test(lab) && !/missed|blocked/i.test(lab) ? "k" : "";
-    if (!td || /return|interception|fumble|sack|safety|block/i.test(lab) || pos === "DEF") return "";
-    if (pos === "QB") return /pass/i.test(lab) ? "qb" : "";
-    if (pos === "RB" && !/catch|rec/i.test(lab)) return "rb";
-    return /catch|rec|pass/i.test(lab) || pos === "WR" || pos === "TE" ? "wr" : "rb";
+  function rbxFxKind(lab, pos) {   // by the kind of score, not the position: any made kick; a thrown touchdown; a caught one (a back too); a run (a quarterback too)
+    lab = String(lab || ""); if (pos === "K") return /missed|blocked/i.test(lab) ? "" : "k";
+    if (pos === "DEF") return (/\bTD\b|touchdown|pick.?6|scoop/i.test(lab)) ? (/interception|pick/i.test(lab) ? "pick" : /fumble/i.test(lab) ? "fum" : "") : "";
+    if (!(/\bTD\b|touchdown/i.test(lab) || /-pt (run|pass|catch)/i.test(lab)) || /return|interception|fumble|sack|safety|block/i.test(lab)) return "";
+    if (pos === "QB" && /pass/i.test(lab) && !/catch|rec/i.test(lab)) return "qb";
+    if (/catch|rec/i.test(lab)) return "wr";
+    if (/run|rush|scramble/i.test(lab)) return "rb";
+    return pos === "WR" || pos === "TE" ? "wr" : "rb";
   }
   function rbxFxColor(n) {
     var rid = n.getAttribute("data-rid"), me = state.rb && state.rb.me;
@@ -11946,14 +11947,14 @@
     var kind = rbxFxKind(e && e.label, e && e.pos); if (!kind || n._fx || !n._R || !n._io || !n.isConnected) { if (hit) hit(); return; }
     var row = n.closest(".mu-row"), badge = row && row.querySelector(".mu-slot"), cvs = n.querySelector("canvas"); if (!row || !badge || !cvs) return;
     if (getComputedStyle(row).position === "static") row.style.position = "relative";
-    var rr = row.getBoundingClientRect(), nr = n.getBoundingClientRect(), br = badge.getBoundingClientRect();
+    var rr0 = row.getBoundingClientRect(), rcs = getComputedStyle(row), rr = { left: rr0.left + row.clientLeft + (parseFloat(rcs.paddingLeft) || 0), top: rr0.top + row.clientTop + (parseFloat(rcs.paddingTop) || 0) }, nr = n.getBoundingClientRect(), br = badge.getBoundingClientRect();   // (effects sit in the row's content box)
     if (!nr.width || !br.width) { if (hit) hit(); return; }
     n._fx = true;
     var col = rbxFxColor(n), sx = nr.left - rr.left, sy = nr.top - rr.top, bx = br.left - rr.left + br.width / 2, by = br.top - rr.top + br.height / 2;
     var cx = sx + nr.width / 2, dx = bx - cx, T = 0, timers = [];
     var later = function (f, ms) { timers.push(setTimeout(f, ms)); };
-    var ball = function (x0, y0, x1, y1, lift, ms, then, kick) {   // the Rum Bowl's own football, flight, trail and shadow (retro.js flyBall)
-      n._R.flyBall(row, { x0: x0, y0: y0, x1: x1, y1: y1, lift: lift, ms: ms, kick: !!kick, then: then });
+    var ball = function (x0, y0, x1, y1, lift, ms, then, how, hold) {   // the Rum Bowl's own football, flight, trail and shadow (retro.js flyBall); how: "kick" or "deep"
+      n._R.flyBall(row, { x0: x0, y0: y0, x1: x1, y1: y1, lift: lift, ms: ms, kick: how === "kick", deep: how === "deep", hold: hold || 0, then: then });
     };
     var light = function () { if (hit) { var h = hit; hit = null; h(); } badge.classList.remove("lit-g", "lit-r"); void badge.offsetWidth; badge.classList.add("lit-" + col); later(function () { badge.classList.remove("lit-g", "lit-r"); }, 1700); };
     var runner = function (seq, ms) {   // the player himself leaves his box and runs to the position box; the real sprite is back when he arrives
@@ -11962,16 +11963,30 @@
       /* no sky behind him on the road: he runs out of his picture */
       var io2 = {}; for (var k in n._io) io2[k] = n._io[k]; io2.env = null; io2.bare = true; var it2 = n._R.icon(c2, io2); it2.stand(); it2.act(seq, 1, function () {}, "stand"); if (n._it) { n._it.away = true; n._it.dirty = true; }   // he leaves his picture; the sky, roof, weather and ground stay where they are
       var a = fc.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + (dx * 0.94) + "px)" }], { duration: ms, easing: "linear", fill: "forwards" });
-      a.onfinish = function () { light(); if (n._it) { n._it.away = false; n._it.dirty = true; } if (fc.parentNode) fc.parentNode.removeChild(fc); };
+      a.onfinish = function () {
+        light();   // he walks into the box and fades out; a second or two later he is back in his own picture
+        var fo = fc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: "ease-out", fill: "forwards" });
+        fo.onfinish = function () { if (fc.parentNode) fc.parentNode.removeChild(fc); };
+        later(function () { if (n._it) { n._it.away = false; n._it.dirty = true; } try { cvs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-in" }); } catch (e) {} n._fx = false; }, 1500 + (n._fxGap || 0));
+      };
       return fc;
     };
-    if (kind === "qb") { T = 1500; later(function () { ball(cx + (dx > 0 ? 6 : -6), sy + nr.height * 0.35, bx, by, 46, 900, light); }, 450); }
-    else if (kind === "k") { T = 1900; later(function () { ball(cx + (dx > 0 ? 8 : -8), sy + nr.height * 0.8, bx, by, 70, 1100, light, true); }, 750); }
-    else if (kind === "rb") { T = 1900; runner([["run", 1.5, 0.5, 0.5, true]], 1500); }
+    if (kind === "qb") { T = 1900; later(function () { ball(cx + (dx > 0 ? 8 : -8), sy + nr.height * 0.32, bx, by, 95, 1350, light, "deep"); }, 300); }   // a deep ball: out of his hand at the release, a high spiral into the box
+    else if (kind === "k") { T = 1900; ball(cx + (dx > 0 ? 7 : -7), sy + nr.height * 0.84, bx, by, 85, 1150, light, "kick", 420); }   // it waits on the grass in his picture; he kicks it and it sails out
+    else if (kind === "rb") { T = 6000; runner([["run", 1.5, 0.5, 0.5, true]], 1500); }
+    else if (kind === "fum") {   // a fumble return: a loose ball on the grass between his box and the position box; he runs out, scoops it up and carries it in
+      T = 6000; var lb = n._R.flyBall(row, { x0: cx + dx * 0.43, y0: sy + nr.height * 0.8, x1: cx + dx * 0.43, y1: sy + nr.height * 0.8, lift: 0, ms: 100, hold: 60000 });
+      runner([["run", 1.0, 0.5, 0.5], ["lunge", 0.35, 0.5, 0.5], ["run", 1.0, 0.5, 0.5, true]], 2700); later(function () { lb.stop(); }, 1150);
+    }
+    else if (kind === "pick") {   // a pick-six: he runs out toward the offence's box, the throw comes from the position box, he picks it off half way and carries it back in
+      T = 6000; var tp = 1300, fp = 0.5;
+      runner([["run", 1.0, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], ["run", 1.0, 0.5, 0.5, true]], 2700);
+      later(function () { ball(bx, by, cx + dx * fp * 0.94, sy + nr.height * 0.3, 40, 700, null, "deep"); }, tp - 700);
+    }
     else {   // a long throw: he runs without the ball, it comes down over his shoulder about half way, and he takes it in
-      T = 2900; var tc = 1250, frac = tc / 2400;
+      T = 6000; var tc = 1250, frac = tc / 2400;
       runner([["run", 1.2, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], ["run", 0.85, 0.5, 0.5, true]], 2500);
-      later(function () { ball(cx - (dx > 0 ? 18 : -18), sy - 14, cx + dx * frac * 0.94, sy + nr.height * 0.3, 44, 560); }, tc - 560);
+      later(function () { ball(cx - (dx > 0 ? 18 : -18), sy - 14, cx + dx * frac * 0.94, sy + nr.height * 0.3, 44, 560, null, "deep"); }, tc - 560);
     }
     later(function () { n._fx = false; if (hit) { var h2 = hit; hit = null; h2(); } }, T + 400);
   }
