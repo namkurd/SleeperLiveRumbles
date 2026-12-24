@@ -1477,7 +1477,7 @@
   .mu-wxn svg { width: 12px; height: 8px; } .mu-wxn { flex: none; font-size: 0.7rem; line-height: 1; }   /* right beside the name */
   /* Rum Bowl rows: score, slot badge and name block centred on the sprite's height */
   body.rbx .mu-row:not(.bn) .mu-slot, body.rbx .mu-row .mu-slot { align-self: center; margin: 0; }
-  .mu-p.rbx { --rbsw: 3.15em; } .mu-p.rbx .mu-ps { font-size: 1.2rem; line-height: 1; }
+  .mu-p.rbx { --rbsw: 3.15em; } .mu-ic[data-sid] { cursor: pointer; } .mu-p.rbx .mu-ps { font-size: 1.2rem; line-height: 1; }
   .mu-p.rbx .mu-ps, .mu-p.rbx .mu-pj, .mu-p.rbx.r .mu-ps, .mu-p.rbx.r .mu-pj { text-align: center; }   /* the points and the projection sit midway between the sprite and the position block, on both sides */
   .mu-p.rbx .mu-pnw { align-self: end; } .mu-p.rbx .mu-pm { align-self: start; } .mu-p.rbx .mu-ps { align-self: end; } .mu-p.rbx .mu-pj { align-self: start; }
   .mu-p.rbx:not(:has(.mu-pj)) .mu-ps { grid-row: 1 / span 2; align-self: center; }
@@ -2208,7 +2208,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=25"></script>
+<script src="/shell/wpbar.js?v=26"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -9618,12 +9618,19 @@
     var ps = (t.players || []).filter(function (p) { return p.player_id; }).map(function (p) {
       return { id: p.player_id, name: p.name, pos: p.position, team: p.team, home: p.game_home !== false, opp: p.game_opp || "", status: String(p.game_status || ""), proj: num(p.proj), actual: num(p.actual), out: rbRuledOut(p) || (isOutStatus(p.injury_status) && !p.replacement) };
     });
-    return DTFWP.pick(ps);
+    var r = DTFWP.pick(ps); if (!r) return r;
+    r.field = (t.players || []).some(function (p) { return p.player_id && !p.replacement && p.field && String(p.game_status || "") === "in_progress" && !rbRuledOut(p); });   // anyone of his on the field right now
+    return r;
+  }
+  var fbOwn = null;
+  function fbOwnLoad() {   // roster id -> owner id, so the win bar can dress a manager in his own kit
+    if (fbOwn !== null) return; fbOwn = {}; var lid = state.history && state.history.league_id; if (!lid) { fbOwn = null; return; }
+    fetchJson(API_V1 + "/league/" + lid + "/rosters").then(function (r) { (Array.isArray(r) ? r : []).forEach(function (ro) { fbOwn[ro.roster_id] = ro.owner_id; }); }).catch(function () { fbOwn = null; });
   }
   function fbBarHtml(L, R, wp, done, week, cL, cR) {
-    if (!window.DTFWP || !R) return "";
+    if (!window.DTFWP || !R) return ""; fbOwnLoad();
     var d = DTFWP.dot(wp), win = wp >= 50 ? L : R;
-    return DTFWP.html({ key: L.rid + ":" + R.rid, wp: wp, done: done, week: week, season: wpSeasonOf(), left: { name: L.name, color: cL || fbCol(L) }, right: { name: R.name, color: cR || fbCol(R) }, runner: d.coin && !done ? null : fbRunner(win) });
+    return DTFWP.html({ key: L.rid + ":" + R.rid, wp: wp, done: done, week: week, season: wpSeasonOf(), left: { name: L.name, color: cL || fbCol(L), rid: L.rid, get owner() { return fbOwn && fbOwn[L.rid]; } }, right: { name: R.name, color: cR || fbCol(R), rid: R.rid, get owner() { return fbOwn && fbOwn[R.rid]; } }, runner: d.coin && !done ? null : fbRunner(win) });
   }
   var poLgT = null;
   function wpDirty() { wpLinkTry(); if (!document.getElementById("rumblin-view").hidden) renderRumblin(); if (document.getElementById("po-view") && !document.getElementById("po-view").hidden && poUi.rid === "league") { clearTimeout(poLgT); poLgT = setTimeout(function () { renderPlayoffs(true); }, 250); } }
@@ -12056,6 +12063,7 @@
     later(function () { n._fx = false; if (hit) { var h2 = hit; hit = null; h2(); } }, T + 400);
     return when;
   }
+  var RBX_MIN = 0.5;   // a play worth less than half a point is a stat correction: the score updates quietly, no move, no pop
   function rbxNext(r, host) {
     if (!r.it || r.playing || !r.q.length) return;
     var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
@@ -12066,7 +12074,7 @@
     }
     var actMs = 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0);
     if (window.DTFWP && DTFWP.defer) DTFWP.defer(host.closest(".mu-card"), hitMs ? hitMs + 1900 : actMs, e.pts > 0 ? 1 : e.pts < 0 ? -1 : 0);   // his action, then the pop, then the win-chance runner glows (green for a gain, red for a loss) and moves with the marker
-    if (e.pts > 0) [].forEach.call(document.querySelectorAll('.mu-ic[data-r="bn"][data-rid="' + host.getAttribute("data-rid") + '"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // his manager's bench cheers the score
+    if (e.pts > 0 && e.kind && e.kind !== "k") [].forEach.call(document.querySelectorAll('.mu-ic[data-r="bn"][data-rid="' + host.getAttribute("data-rid") + '"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // his manager's bench cheers the score
     r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); }, r.base);
   }
   // A defense is shown as its best player (EA's overall rating), with his own number, build and look: he is that team's mascot.
@@ -12122,6 +12130,19 @@
     };
     rbxBarsLoad(); n._dayT = setTimeout(go, Math.random() * 1500);
   }
+  // tap a sprite and he does his position's move (a bench player cheers); he goes back to what he was doing
+  function rbxPoke(n) {
+    var it = n._it; if (!it || n._poke || n._fx) return;
+    if (n.getAttribute("data-r") === "bn") { it.cheer(2.4); return; }
+    var base = it.mode; if (!/^(stand|snap|kneel)$/.test(base)) return;
+    var pos = n.getAttribute("data-pos") || "", b = rbx.bars && rbx.bars[pos], pl = rbxDayPlan(pos, (b ? b.g : 12) * 1.05);
+    n._poke = true; if (pl.lab) rbxFx(n, { label: pl.lab, pos: pos });
+    it.act(pl.seq, 1, function () { n._poke = false; }, base);
+  }
+  document.addEventListener("click", function (ev) {
+    var n = ev.target && ev.target.closest && ev.target.closest(".mu-ic[data-sid]"); if (!n || !n._it || !rbxOn()) return;
+    ev.stopPropagation(); rbxBarsLoad().then(function () { rbxPoke(n); });
+  }, true);
   function rbxMount(root) {
     if (!rbxOn()) return;
     var nodes = [].slice.call((root || document).querySelectorAll(".mu-ic[data-sid]:not([data-done])")); if (!nodes.length) return;
@@ -12150,9 +12171,9 @@
         if (playing) {
           if (r.st === "pre_game") it.rise(base); else it[base]();
           // what he did since we last looked: the play-by-play lines for him, else just the change in points
-          var evs = doc ? (doc.ev || []).filter(function (e) { return String(e[1]) === sid && (r.lastT == null ? e[0] >= now - 45 : e[0] > r.lastT) && Math.abs(e[2]) >= 0.005 && !/scoring adjustment|stat correction|allowed|^latest$/i.test(e[3] || ""); }) : [];
+          var evs = doc ? (doc.ev || []).filter(function (e) { return String(e[1]) === sid && (r.lastT == null ? e[0] >= now - 45 : e[0] > r.lastT) && Math.abs(e[2]) >= RBX_MIN && !/scoring adjustment|stat correction|allowed|^latest$/i.test(e[3] || ""); }) : [];
           evs.forEach(function (e) { r.q.push({ label: e[3], pts: e[2], pos: pos }); });
-          if (!evs.length && r.pts != null && Math.abs(act - r.pts) >= 0.05) r.q.push({ label: act > r.pts ? "gain" : "loss", pts: round2(act - r.pts), pos: pos });
+          if (!evs.length && r.pts != null && Math.abs(act - r.pts) >= RBX_MIN) r.q.push({ label: act > r.pts ? "gain" : "loss", pts: round2(act - r.pts), pos: pos });
           if (doc && doc.ev.length) { var mx = r.lastT == null ? now : r.lastT; doc.ev.forEach(function (e) { if (String(e[1]) === sid && e[0] > mx) mx = e[0]; }); r.lastT = Math.max(mx, now - 60 > mx ? now - 60 : mx); }
           if (r.q.length > 3) r.q = r.q.slice(-3);
           if (r.q.length) setTimeout(function () { rbxNext(r, n); }, r.st === "pre_game" ? 1200 : 150);
