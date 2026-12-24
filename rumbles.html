@@ -2207,7 +2207,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=23"></script>
+<script src="/shell/wpbar.js?v=24"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -10830,7 +10830,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=47").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=48").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11892,6 +11892,7 @@
     if (pts < 0 && !/yd (run|catch|pass)/.test(lb) || /sacked/i.test(lb)) {
       if (/sacked/i.test(lb)) return { seq: [["stand", 0.3, 0.5, 0.5], ["stumble", 0.45, 0.5, 0.6], ["laid", 0.9, 0.6, 0.6]], reps: 1 };
       if (/interception/i.test(lb)) return { seq: [["throw", 0.45, 0.5, 0.5], ["nono", 0.9, 0.5, 0.5]], reps: 1 };
+      if (pos === "QB" && /fumble/i.test(lb)) return { seq: [["stand", 0.85, 0.5, 0.5, true], ["stumble", 0.45, 0.5, 0.6], ["laid", 0.9, 0.6, 0.6]], reps: 1 };   // in the pocket with the ball, then taken down
       return { seq: [["run", 0.35, 0.2, 0.55, true], ["stumble", 0.4, 0.55, 0.65], ["laid", 0.9, 0.65, 0.65]], reps: 1 };   // a fumble, a safety...
     }
     if (pos === "DEF") {
@@ -11903,7 +11904,7 @@
     }
     if (pos === "K") {
       var made = !/missed|blocked/i.test(lb);
-      return { seq: [["kick", 0.8, 0.5, 0.5], made ? [yd != null && yd >= 50 ? "pump" : "cheer", 0.9, 0.5, 0.5] : ["nono", 0.9, 0.5, 0.5]], reps: made && yd != null && yd >= 50 ? 2 : 1 };
+      return { seq: [["run", 0.5, 0.15, 0.45], ["kick", 0.8, 0.5, 0.5], made ? [yd != null && yd >= 50 ? "pump" : "cheer", 0.9, 0.5, 0.5] : ["nono", 0.9, 0.5, 0.5]], reps: made && yd != null && yd >= 50 ? 2 : 1 };
     }
     if (/pass/i.test(lb) && pos === "QB") {
       if (td) return { seq: [["throw", 0.5, 0.5, 0.5], ["point", 0.7, 0.5, 0.5], [c1, 0.9, 0.5, 0.5], [c2, 0.9, 0.5, 0.5]], reps: 2 };
@@ -11923,19 +11924,25 @@
     }
     return { seq: [["stand", 0.2, 0.5, 0.5], [c1, 0.9, 0.5, 0.5]], reps: 1 };
   }
+  function rbxOrigin(row) { var q = row.getBoundingClientRect(), c = getComputedStyle(row); return { left: q.left + row.clientLeft + (parseFloat(c.paddingLeft) || 0), top: q.top + row.clientTop + (parseFloat(c.paddingTop) || 0) }; }   // effects sit in the row's content box
+  // the points and the play pop up next to his score, between his name and the position box, so the eye does not have to travel
   function rbxPop(host, v, label) {
-    var n = document.createElement("span"); n.className = "mu-pop" + (v < 0 ? " neg" : ""); n.textContent = (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2).replace(/0$/, "");
-    if (label && !/^(gain|loss)$/.test(label)) { var sm = document.createElement("small"); sm.textContent = String(label).replace(/, 1st down/, " \u00b7 1st down").slice(0, 24); n.appendChild(sm); } host.appendChild(n); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 2100);
+    var row = host.closest(".mu-row"), ps = host.closest(".mu-p") && host.closest(".mu-p").querySelector(".mu-ps"), n = document.createElement("span"); n.className = "mu-pop" + (v < 0 ? " neg" : ""); n.textContent = (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2).replace(/0$/, "");
+    if (label && !/^(gain|loss)$/.test(label)) { var sm = document.createElement("small"); sm.textContent = String(label).replace(/, 1st down/, " \u00b7 1st down").slice(0, 24); n.appendChild(sm); }
+    var par = host;
+    if (row && ps) { if (getComputedStyle(row).position === "static") row.style.position = "relative"; var o = rbxOrigin(row), q = ps.getBoundingClientRect(); n.style.cssText = "grid-column:1/-1;grid-row:1/-1;left:" + (q.left - o.left + q.width / 2) + "px;top:" + (q.top - o.top - 6) + "px"; par = row; }
+    par.appendChild(n); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 2100);
   }
-  // ---- scoring plays leave the sprite's box: the ball (or the runner himself) travels to the position box of his row, which lights up green (my / the left manager) or red (the opponent / the right manager)
-  function rbxFxKind(lab, pos) {   // by the kind of score, not the position: any made kick; a thrown touchdown; a caught one (a back too); a run (a quarterback too)
+  // ---- scoring plays leave the sprite's box. What happens depends on the kind of play (the play-by-play's own wording, read by the replay's classifier), not the position:
+  // a made kick, a touchdown pass, a run, a catch, a pick-six or fumble return by a defense; and, for the bad ones, a quarterback's interception or lost fumble.
+  function rbxFxKind(lab, pos, pts) {
     lab = String(lab || ""); if (pos === "K") return /missed|blocked/i.test(lab) ? "" : "k";
-    if (pos === "DEF") return (/\bTD\b|touchdown|pick.?6|scoop/i.test(lab)) ? (/interception|pick/i.test(lab) ? "pick" : /fumble/i.test(lab) ? "fum" : "") : "";
-    if (!(/\bTD\b|touchdown/i.test(lab) || /-pt (run|pass|catch)/i.test(lab)) || /return|interception|fumble|sack|safety|block/i.test(lab)) return "";
-    if (pos === "QB" && /pass/i.test(lab) && !/catch|rec/i.test(lab)) return "qb";
-    if (/catch|rec/i.test(lab)) return "wr";
-    if (/run|rush|scramble/i.test(lab)) return "rb";
-    return pos === "WR" || pos === "TE" ? "wr" : "rb";
+    var R = window.DTFRetro, K = R && R.kind ? R.kind(lab) : null; if (!K) return "";
+    if (pos === "DEF") return K.k === "int" && K.td ? "pick" : K.k === "fum" && K.td ? "fum" : "";
+    if (pos === "QB" && pts < 0) return K.k === "int" ? "qbint" : K.k === "fum" ? "qbfum" : "";
+    if (!(pts > 0) || !K.td) return "";
+    if (K.k === "pass") return K.qb && pos === "QB" ? "qb" : K.qb ? "" : "wr";
+    return K.k === "run" ? "rb" : "";
   }
   function rbxFxColor(n) {
     var rid = n.getAttribute("data-rid"), me = state.rb && state.rb.me;
@@ -11943,58 +11950,102 @@
     if (rid !== "" && rbIsOpponent(Number(rid))) return "r";
     return n.getAttribute("data-side") === "r" ? "r" : "g";
   }
-  function rbxFx(n, e, hit) {   // hit(): called when the position box is struck (at once when there is no flight), so the score and the play pop up then
-    var kind = rbxFxKind(e && e.label, e && e.pos); if (!kind || n._fx || !n._R || !n._io || !n.isConnected) { if (hit) hit(); return; }
-    var row = n.closest(".mu-row"), badge = row && row.querySelector(".mu-slot"), cvs = n.querySelector("canvas"); if (!row || !badge || !cvs) return;
+  // the best man of a given kind ("dl", "db") on the NFL team a player is facing: he comes out of the position box to sack or pick off a quarterback
+  function rbxFoe(n, kind) {
+    var DT = rbx.DT || {}, opp = n.getAttribute("data-opp") || "", rows = DT[opp] || DT[opp === "WSH" ? "WAS" : opp === "WAS" ? "WSH" : opp === "JAC" ? "JAX" : opp === "JAX" ? "JAC" : opp] || [], best = null;
+    rows.forEach(function (r) { if (r[1] === kind && (!best || (r[3] || 0) > (best[3] || 0))) best = r; }); if (!best) rows.forEach(function (r) { if (!best || (r[3] || 0) > (best[3] || 0)) best = r; });
+    var io = {}, k; for (k in n._io) io[k] = n._io[k];
+    io.team = opp; io.opp = n._io.team; io.home = n.getAttribute("data-home") === "0"; io.dir = -(n._io.dir || 1); io.env = null; io.bare = true;
+    if (best) { var nm = best[12] || best[0]; io.name = nm; io.no = best[2]; io.ht = best[10]; io.wt = best[11]; io.pos = best[1] === "db" ? "cb" : best[1]; io.look = wpPx.D.lk[String(nm).toLowerCase()]; io.skin = [0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][String(nm).split("").reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7) % 11]; }
+    return io;
+  }
+  // moves on the way in, by his build and Madden ratings (the replay's own weights): bruisers stiff-arm and truck, small quick backs juke, spin and hurdle
+  function rbxMoves(n, pos, count) {
+    var sid = n.getAttribute("data-sid"), D = wpPx.D, rt = D.rat && D.rat[sid] || null, b = D.bld && D.bld[sid] || [], wt = b[1] || (pos === "RB" ? 215 : pos === "TE" ? 250 : pos === "QB" ? 225 : 200);
+    var cl = function (v, a, z) { return Math.max(a, Math.min(z, v)); }, hv = cl((wt - 190) / 40, 0, 1);
+    var ag = rt ? cl(.55 + .9 * (((rt.juk != null ? (rt.juk + rt.agi) / 2 : rt.agi) || 65) - 50) / 50, .4, 1.5) : 1, sp = rt && rt.spn != null ? cl(.55 + .9 * (rt.spn - 50) / 50, .4, 1.5) : ag;
+    var bk = rt ? cl(.6 + 1.2 * (((rt.stf != null ? (rt.stf + rt.btk) / 2 : rt.btk) || 65) - 50) / 50, .4, 1.8) : 1, tk = rt && rt.trk != null ? cl(.6 + 1.2 * (rt.trk - 50) / 50, .4, 1.8) : bk;
+    var W = [["juke", 3 * (1.35 - hv) * ag], ["spin", 2.2 * (1.35 - hv) * sp], ["stiff", 1.3 * (.7 + hv) * bk], ["leap", .9 * (1.2 - hv) * (rt && rt.jmp ? cl((rt.jmp - 60) / 25, .4, 1.5) : 1)], ["truck", pos === "RB" || (pos === "WR" || pos === "QB") && wt >= 215 ? 1.2 * (.5 + 1.5 * hv) * tk : 0]], out = [], last = "";
+    for (var i = 0; i < count; i++) {
+      var tot = 0, k; W.forEach(function (w) { tot += w[0] === last ? w[1] * .4 : w[1]; }); var r = Math.random() * tot, mv = W[0][0];
+      for (k = 0; k < W.length; k++) { var wv = W[k][0] === last ? W[k][1] * .4 : W[k][1]; r -= wv; if (r <= 0) { mv = W[k][0]; break; } }
+      last = mv; out.push(mv === "truck" ? [["lunge", 0.25, 0.5, 0.5, true], ["stiff", 0.4, 0.5, 0.5, true]] : [[mv, mv === "leap" ? 0.5 : 0.45, 0.5, 0.5, true]]);
+    }
+    return out;
+  }
+  function rbxFx(n, e, hit) {   // hit(): called when the position box is struck (at once when there is no flight), so the score and the play pop up then. Returns when that will be (ms), 0 when there is no scene.
+    var kind = rbxFxKind(e && e.label, e && e.pos, e && e.pts); if (!kind || n._fx || !n._R || !n._io || !n.isConnected) { if (hit) hit(); return 0; }
+    var row = n.closest(".mu-row"), badge = row && row.querySelector(".mu-slot"), cvs = n.querySelector("canvas"); if (!row || !badge || !cvs) { if (hit) hit(); return 0; }
     if (getComputedStyle(row).position === "static") row.style.position = "relative";
-    var rr0 = row.getBoundingClientRect(), rcs = getComputedStyle(row), rr = { left: rr0.left + row.clientLeft + (parseFloat(rcs.paddingLeft) || 0), top: rr0.top + row.clientTop + (parseFloat(rcs.paddingTop) || 0) }, nr = n.getBoundingClientRect(), br = badge.getBoundingClientRect();   // (effects sit in the row's content box)
-    if (!nr.width || !br.width) { if (hit) hit(); return; }
+    var rr = rbxOrigin(row), nr = n.getBoundingClientRect(), br = badge.getBoundingClientRect();
+    if (!nr.width || !br.width) { if (hit) hit(); return 0; }
     n._fx = true;
     var col = rbxFxColor(n), sx = nr.left - rr.left, sy = nr.top - rr.top, bx = br.left - rr.left + br.width / 2, by = br.top - rr.top + br.height / 2;
-    var cx = sx + nr.width / 2, dx = bx - cx, T = 0, timers = [];
-    var later = function (f, ms) { timers.push(setTimeout(f, ms)); };
-    var ball = function (x0, y0, x1, y1, lift, ms, then, how, hold) {   // the Rum Bowl's own football, flight, trail and shadow (retro.js flyBall); how: "kick" or "deep"
-      n._R.flyBall(row, { x0: x0, y0: y0, x1: x1, y1: y1, lift: lift, ms: ms, kick: how === "kick", deep: how === "deep", hold: hold || 0, then: then });
+    var cx = sx + nr.width / 2, dx = bx - cx, sg = dx > 0 ? 1 : -1, T = 0, when = 0, pos = e.pos;
+    var later = function (f, ms) { setTimeout(f, ms); };
+    var ball = function (x0, y0, x1, y1, lift, ms, then, how, hold) {   // the Rum Bowl's own football, flight, trail and shadow (retro.js flyBall); how: "kick" (tumbles), "deep" (spiral), else the bullet
+      return n._R.flyBall(row, { x0: x0, y0: y0, x1: x1, y1: y1, lift: lift, ms: ms, kick: how === "kick", deep: how === "deep", hold: hold || 0, then: then });
     };
-    var light = function () { if (hit) { var h = hit; hit = null; h(); } badge.classList.remove("lit-g", "lit-r"); void badge.offsetWidth; badge.classList.add("lit-" + col); later(function () { badge.classList.remove("lit-g", "lit-r"); }, 1700); };
-    var runner = function (seq, ms) {   // the player himself leaves his box and runs to the position box; the real sprite is back when he arrives
-      var fc = document.createElement("span"); fc.className = "mu-ic mu-fc"; fc.style.cssText = "grid-column:1/-1;grid-row:1/-1;position:absolute;left:" + sx + "px;top:" + sy + "px;width:" + nr.width + "px;height:" + nr.height + "px;z-index:6;pointer-events:none";
+    var light = function () { if (hit) { var h = hit; hit = null; h(); } badge.classList.remove("lit-g", "lit-r"); void badge.offsetWidth; badge.style.setProperty("--kx", sg); badge.classList.add("lit-" + col); later(function () { badge.classList.remove("lit-g", "lit-r"); }, 2000); };
+    var pop = function () { if (hit) { var h = hit; hit = null; h(); } };
+    var sprite = function (io, seq, x0, dxp, ms, from) {   // a free copy of a player on the row (no sky behind him): it runs from x0 by dxp px over ms, doing seq; the sprite keeps running as it goes
+      var fc = document.createElement("span"); fc.className = "mu-ic mu-fc"; fc.style.cssText = "grid-column:1/-1;grid-row:1/-1;position:absolute;left:" + x0 + "px;top:" + sy + "px;width:" + nr.width + "px;height:" + nr.height + "px;z-index:6;pointer-events:none";
       var c2 = document.createElement("canvas"); c2.style.cssText = cvs.style.cssText; c2.className = cvs.className; fc.appendChild(c2); row.appendChild(fc);
-      /* no sky behind him on the road: he runs out of his picture */
-      var io2 = {}; for (var k in n._io) io2[k] = n._io[k]; io2.env = null; io2.bare = true; var it2 = n._R.icon(c2, io2); it2.stand(); it2.act(seq, 1, function () {}, "stand"); if (n._it) { n._it.away = true; n._it.dirty = true; }   // he leaves his picture; the sky, roof, weather and ground stay where they are
-      var a = fc.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + (dx * 0.94) + "px)" }], { duration: ms, easing: "linear", fill: "forwards" });
-      a.onfinish = function () {
-        light();   // he walks into the box and fades out; a second or two later he is back in his own picture
-        var fo = fc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: "ease-out", fill: "forwards" });
-        fo.onfinish = function () { if (fc.parentNode) fc.parentNode.removeChild(fc); };
-        later(function () { if (n._it) { n._it.away = false; n._it.dirty = true; } try { cvs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-in" }); } catch (e) {} n._fx = false; }, 1500 + (n._fxGap || 0));
-      };
-      return fc;
+      var it2 = n._R.icon(c2, io); it2.stand(); it2.act(seq, 1, function () {}, "stand");
+      var a = fc.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + dxp + "px)" }], { duration: ms, easing: "linear", fill: "forwards" });
+      return { fc: fc, anim: a, kill: function () { if (fc.parentNode) fc.parentNode.removeChild(fc); }, fade: function (d) { var fo = fc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d || 420, easing: "ease-out", fill: "forwards" }); fo.onfinish = function () { if (fc.parentNode) fc.parentNode.removeChild(fc); }; } };
     };
-    if (kind === "qb") { T = 1900; later(function () { ball(cx + (dx > 0 ? 8 : -8), sy + nr.height * 0.32, bx, by, 95, 1350, light, "deep"); }, 300); }   // a deep ball: out of his hand at the release, a high spiral into the box
-    else if (kind === "k") { T = 1900; ball(cx + (dx > 0 ? 7 : -7), sy + nr.height * 0.84, bx, by, 85, 1150, light, "kick", 420); }   // it waits on the grass in his picture; he kicks it and it sails out
-    else if (kind === "rb") { T = 6000; runner([["run", 1.5, 0.5, 0.5, true]], 1500); }
-    else if (kind === "fum") {   // a fumble return: a loose ball on the grass between his box and the position box; he runs out, scoops it up and carries it in
-      T = 6000; var lb = n._R.flyBall(row, { x0: cx + dx * 0.43, y0: sy + nr.height * 0.8, x1: cx + dx * 0.43, y1: sy + nr.height * 0.8, lift: 0, ms: 100, hold: 60000 });
-      runner([["run", 1.0, 0.5, 0.5], ["lunge", 0.35, 0.5, 0.5], ["run", 1.0, 0.5, 0.5, true]], 2700); later(function () { lb.stop(); }, 1150);
-    }
-    else if (kind === "pick") {   // a pick-six: he runs out toward the offence's box, the throw comes from the position box, he picks it off half way and carries it back in
-      T = 6000; var tp = 1300, fp = 0.5;
-      runner([["run", 1.0, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], ["run", 1.0, 0.5, 0.5, true]], 2700);
-      later(function () { ball(bx, by, cx + dx * fp * 0.94, sy + nr.height * 0.3, 40, 700, null, "deep"); }, tp - 700);
-    }
-    else {   // a long throw: he runs without the ball, it comes down over his shoulder about half way, and he takes it in
-      T = 6000; var tc = 1250, frac = tc / 2400;
-      runner([["run", 1.2, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], ["run", 0.85, 0.5, 0.5, true]], 2500);
-      later(function () { ball(cx - (dx > 0 ? 18 : -18), sy - 14, cx + dx * frac * 0.94, sy + nr.height * 0.3, 44, 560, null, "deep"); }, tc - 560);
+    var mine = function () { var io2 = {}; for (var k in n._io) io2[k] = n._io[k]; io2.env = null; io2.bare = true; return io2; };
+    var runner = function (seq, ms) {   // the player himself leaves his box and runs to the position box (still running as he gets there), fades out in it, stays gone a moment, then fades back into his own picture
+      if (n._it) { n._it.away = true; n._it.dirty = true; }   // he leaves his picture; the sky, roof, weather and ground stay where they are
+      var sp = sprite(mine(), seq, sx, dx * 0.94, ms);
+      sp.anim.onfinish = function () {
+        light(); sp.fade(480);
+        later(function () { if (n._it) { n._it.away = false; n._it.dirty = true; } try { cvs.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: "ease-in" }); } catch (x) {} n._fx = false; }, 1600);
+      };
+      return sp;
+    };
+    var run = function (sec) { return ["run", sec, 0.5, 0.5, true]; }, hand = sy + nr.height * 0.3, foot = sy + nr.height * 0.82;
+    if (kind === "qb") {   // a deep-ball throw, but the ball itself is a bullet: low, direct, a little slower, straight into the box
+      T = 2300; when = 300 + 1000; later(function () { ball(cx + sg * 8, hand, bx, by, 7, 1000, light); }, 300);
+    } else if (kind === "k") {   // he runs up, the ball waits on the grass in his picture, he kicks it and it carries into the box on a shallow arc, tumbling
+      T = 2600; var kh = 750; when = kh + 1500; ball(cx + sg * 7, foot, bx, by, 20, 1500, light, "kick", kh);
+    } else if (kind === "rb") {   // a run: a move or two on the way, by who he is
+      var mv = rbxMoves(n, pos, Math.random() < 0.5 ? 2 : 1), sq = [run(0.5)]; mv.forEach(function (m) { sq = sq.concat(m, [run(0.4)]); }); sq.push(run(8));
+      T = 7000; when = 2400; runner(sq, 2400);
+    } else if (kind === "wr") {   // he runs without the ball, it comes in on a low throw about half way, he catches it, maybe makes a move, and takes it in
+      var mw = rbxMoves(n, pos === "RB" ? "RB" : pos, Math.random() < 0.4 ? 1 : 0), sw = [["run", 1.1, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.4)]; mw.forEach(function (m) { sw = sw.concat(m, [run(0.4)]); }); sw.push(run(8));
+      T = 7000; when = 2700; runner(sw, 2700); later(function () { ball(cx - sg * 20, sy + nr.height * 0.1, cx + dx * 0.47, sy + nr.height * 0.3, 12, 700, null, "deep"); }, 1250 - 700);
+    } else if (kind === "fum") {   // a fumble return: a loose ball on the grass between his box and the position box; he runs out, scoops it up and carries it in
+      T = 7000; when = 2700; var lb = n._R.flyBall(row, { x0: cx + dx * 0.43, y0: foot, x1: cx + dx * 0.43, y1: foot, lift: 0, ms: 100, hold: 60000 });
+      runner([["run", 1.0, 0.5, 0.5], ["lunge", 0.35, 0.5, 0.5], run(0.5), run(8)], 2700); later(function () { lb.stop(); }, 1150);
+    } else if (kind === "pick") {   // a pick-six: he runs out toward the offence's box, the throw comes from the position box, he picks it off half way and carries it in
+      T = 7000; when = 2700; runner([["run", 1.0, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.5), run(8)], 2700);
+      later(function () { ball(bx, by, cx + dx * 0.47, sy + nr.height * 0.3, 10, 650, null, "deep"); }, 1300 - 650);
+    } else if (kind === "qbint") {   // his pass is picked: a bullet toward the box; a corner of the defense he is facing spawns running out of the box, takes it half way, and runs it all the way back past the quarterback
+      T = 4200; var cb = rbxFoe(n, "db"), tcatch = 1150, runMs = 2300, endX = cx - sg * 80, distAll = Math.abs(bx - endX), catchX = cx + dx * 0.55, spawn = Math.max(0, tcatch - runMs * Math.abs(bx - catchX) / distAll);
+      when = tcatch; later(function () { ball(cx + sg * 8, hand, catchX, sy + nr.height * 0.3, 4, tcatch - 300, pop); }, 300);
+      later(function () {
+        var sp = sprite(cb, [["run", Math.max(0.2, (tcatch - spawn) / 1000 - 0.1), 0.5, 0.5], ["catch", 0.3, 0.5, 0.5], run(0.4), run(8)], bx - nr.width / 2, endX - bx, runMs);
+        sp.anim.onfinish = function () { sp.kill(); };
+        later(function () { sp.fade(700); }, runMs - 600);
+      }, spawn);
+      later(function () { n._fx = false; }, 3000);
+    } else if (kind === "qbfum") {   // a lost fumble: he stands in the pocket with the ball; the best lineman of the defense he faces comes running out of the box and puts him on the ground; the ball squirts loose
+      T = 4200; var dl = rbxFoe(n, "dl"), tc2 = 900; when = tc2; var hitX = cx + sg * 10;
+      var sp2 = sprite(dl, [["run", tc2 / 1000 - 0.1, 0.5, 0.5], ["lunge", 0.45, 0.5, 0.5], ["stand", 0.8, 0.5, 0.5]], bx - nr.width / 2, hitX - bx, tc2);
+      sp2.anim.onfinish = function () { pop(); var lo = ball(cx + sg * 6, hand + 6, cx + sg * 26, foot, 12, 650, null, "kick"); later(function () { sp2.fade(500); }, 1000); };
+      later(function () { n._fx = false; }, 2800);
     }
     later(function () { n._fx = false; if (hit) { var h2 = hit; hit = null; h2(); } }, T + 400);
+    return when;
   }
   function rbxNext(r, host) {
     if (!r.it || r.playing || !r.q.length) return;
     var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
-    rbxFx(host, e, function () { rbxPop(host, e.pts, e.label); });   // the pop waits for the box to be hit on a kick, pass or touchdown run
-    if (window.DTFWP && DTFWP.defer) DTFWP.defer(host.closest(".mu-card"), 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0));   // his action first, then the win bar moves
+    var hitMs = rbxFx(host, e, function () { rbxPop(host, e.pts, e.label); });   // the pop waits for the box to be hit (or the ball picked off, the tackle made)
+    var actMs = 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0);
+    if (window.DTFWP && DTFWP.defer) DTFWP.defer(host.closest(".mu-card"), hitMs ? hitMs + 1900 : actMs, e.pts > 0 ? 1 : e.pts < 0 ? -1 : 0);   // his action, then the pop, then the win-chance runner glows (green for a gain, red for a loss) and moves with the marker
     if (e.pts > 0) [].forEach.call(document.querySelectorAll('.mu-ic[data-r="bn"][data-rid="' + host.getAttribute("data-rid") + '"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // his manager's bench cheers the score
     r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); }, r.base);
   }
@@ -12056,7 +12107,7 @@
     var nodes = [].slice.call((root || document).querySelectorAll(".mu-ic[data-sid]:not([data-done])")); if (!nodes.length) return;
     var wk = Number(nodes[0].getAttribute("data-w"));
     Promise.all([wpPxLoad(wpSeasonOf(), wk), rbxDefLoad()]).then(function (res) {
-      var DT = res[1], R = window.DTFRetro; if (!R || !R.icon || !wpPx.D.num) return;
+      var DT = res[1], R = window.DTFRetro; rbx.DT = DT; if (!R || !R.icon || !wpPx.D.num) return;
       var live = nodes.some(function (n) { return n.getAttribute("data-st") === "in_progress"; }), doc = live ? wpGet(wk, true) : null, now = doc ? Math.round((Date.now() - doc.t0) / 1000) : 0;
       nodes.forEach(function (n) {
         if (!n.isConnected) return;
