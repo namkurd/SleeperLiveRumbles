@@ -1452,6 +1452,11 @@
   .sc-n[data-news], .rb-n[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-pn[data-news] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--text) 30%, transparent); text-underline-offset: 3px; }
   .mu-ps { flex: none; font-weight: 800; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
+  .mu-ball { position: absolute; z-index: 7; width: 14px; height: 8px; border-radius: 50%; background: linear-gradient(90deg, transparent 38%, #f3e9d8 38%, #f3e9d8 44%, transparent 44%, transparent 56%, #f3e9d8 56%, #f3e9d8 62%, transparent 62%), #8a4b1f; box-shadow: 0 1px 2px rgba(0,0,0,.5); pointer-events: none; }
+  @keyframes muLitG { 0% { box-shadow: 0 0 0 0 rgba(63,191,120,.9); transform: scale(1); filter: brightness(1); } 25% { box-shadow: 0 0 16px 7px rgba(63,191,120,.9); transform: scale(1.35); filter: brightness(1.6); } 100% { box-shadow: 0 0 0 0 rgba(63,191,120,0); transform: scale(1); filter: brightness(1); } }
+  @keyframes muLitR { 0% { box-shadow: 0 0 0 0 rgba(229,72,77,.9); transform: scale(1); filter: brightness(1); } 25% { box-shadow: 0 0 16px 7px rgba(229,72,77,.9); transform: scale(1.35); filter: brightness(1.6); } 100% { box-shadow: 0 0 0 0 rgba(229,72,77,0); transform: scale(1); filter: brightness(1); } }
+  .mu-slot.lit-g { animation: muLitG 1.6s ease-out; position: relative; z-index: 5; } .mu-slot.lit-r { animation: muLitR 1.6s ease-out; position: relative; z-index: 5; }
+  .mu-pj.pg { color: var(--good); } .mu-pj.py { color: #e9a03c; } .mu-pj.pr { color: var(--bad); }
   .mu-pm { min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; } .mu-p.r .mu-pm { justify-content: flex-end; } .mu-pm > * { flex: none; } body:not(.rbx) .mu-pm { display: block; } body:not(.rbx) .mu-ln1, body:not(.rbx) .mu-ln2 { display: inline; margin: 0; } body:not(.rbx) .mu-ln2 { display: inline-flex; flex-direction: row-reverse; gap: 4px; margin-left: 4px; vertical-align: baseline; } body:not(.rbx) .mu-ln2 .mu-imp, body:not(.rbx) .mu-ln2 .mu-sp { font-size: inherit; font-weight: inherit; }
   .mu-ln1 { flex: 1 0 100%; white-space: nowrap; overflow: hidden; } .mu-p.r .mu-ln1 { text-align: right; } .mu-p.rbx .mu-pm { font-size: 0.54rem; } .mu-ln2 { flex: 1 0 100%; display: flex; align-items: baseline; gap: 5px; margin-top: 1px; } .mu-p.r .mu-ln2 { justify-content: flex-end; } .mu-imp { font-weight: 800; font-size: 0.74rem; font-variant-numeric: tabular-nums; } .mu-sp { font-variant-numeric: tabular-nums; font-size: 0.58rem; } .mu-pm { font-size: 0.6rem; color: var(--text-dim); } .mu-pj { flex: none; font-size: 0.62rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
   .mu-st { display: flex; flex-wrap: nowrap; gap: 0 8px; margin-top: 2px; font-size: 0.58rem; line-height: 1.25; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow: hidden; } .mu-p.r .mu-st { justify-content: flex-end; }
@@ -5716,12 +5721,13 @@
       return;
     }
     if (state.view === "rumblin" && state.rb && state.rb.mu && (!ARCHIVE || muSel())) {   // Matchups: this week, or any finished one
-      var mw = muPastWeeks(), mf = muFutureWeeks(), lv = !!(state.live && state.live.isLive), msig = "m:" + mw.join(",") + "|" + mf.join(",") + (lv ? "L" : "");
+      var mw = muPastWeeks(), mf = muFutureWeeks(), lv = !!(state.live && state.live.isLive), msig = "m:" + mw.join(",") + "|" + mf.join(",") + (lv ? "L" : "") + (state.live && state.live.weekFinal ? "F" : "");
       sel.disabled = mw.length + mf.length + (lv ? 1 : 0) < 2;
       els.weekSelectWrap.classList.toggle("is-disabled", sel.disabled);
       els.weekSelectWrap.title = "";
       if (sel.getAttribute("data-weeks") !== msig) {
-        sel.innerHTML = mf.slice().reverse().map(function (w) { return '<option value="f' + w + '">' + wpWeekName(w) + "</option>"; }).join("") + (lv ? '<option value="c">Current \u00b7 ' + wpWeekName(Number(state.live.week)) + "</option>" : "") + mw.map(function (w) { return '<option value="' + w + '">' + wpWeekName(w) + "</option>"; }).join("");
+        var fin = !!(state.live && state.live.weekFinal);   // a finished live week is just a played week: the next one is the current week
+        sel.innerHTML = mf.slice().reverse().map(function (w, i, a) { return '<option value="f' + w + '">' + (fin && i === a.length - 1 ? "Current \u00b7 " : "") + wpWeekName(w) + "</option>"; }).join("") + (lv ? '<option value="c">' + (fin ? "" : "Current \u00b7 ") + wpWeekName(Number(state.live.week)) + "</option>" : "") + mw.map(function (w) { return '<option value="' + w + '">' + wpWeekName(w) + "</option>"; }).join("");
         sel.setAttribute("data-weeks", msig);
       }
       var ms0 = muSel() || { kind: "past", week: null };
@@ -11819,14 +11825,24 @@
     var finTxt = st === "complete" && p.game_final && !p.replacement ? p.game_final : "";
     var shortNm = p.short_name || (p.position === "DEF" ? String(p.name || "").split(" ").pop() : String(p.name || "").replace(/^(\S)\S*\s+(?=\S)/, "$1. "));
     var cls = (finTxt ? " fin" : "") + (out ? " out" : "") + (live ? " live" : "") + (st === "pre_game" && kind !== "fut" ? " pre" : "") + (p.replacement ? " repl" : "");
-    var rbx = rbxOn() && p.player_id, ic = rbx ? '<span class="mu-ic" data-sid="' + escapeHtml(String(p.player_id)) + '" data-st="' + escapeHtml(String(st || "")) + '" data-w="' + week + '" data-side="' + side + '" data-rid="' + ((muCur[side] || {}).rid != null ? muCur[side].rid : "") + '" data-out="' + (out || (!p.replacement && String(p.injury_status || "").toLowerCase() === "out") ? 1 : 0) + '" data-nir="' + (/^(ir|pup)$/i.test(String(p.injury_status || "")) ? 1 : 0) + '" data-r="' + (bench ? (muSlotCtx === "IR" ? "ir" : "bn") : "st") + '" data-f="' + escapeHtml(String(p.field || "")) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || (p.position === "DEF" ? String(p.player_id) : "")) + '" data-home="' + (p.game_home === false ? 0 : 1) + '" data-opp="' + escapeHtml(p.game_opp || "") + '" data-env="' + escapeHtml(rbxEnvOf(p)) + '" data-n="' + escapeHtml(p.name || "") + '" data-a="' + num(p.actual).toFixed(2) + '" data-k="' + escapeHtml(kind || "") + '"></span>' : "";
-    return '<div class="mu-p ' + side + cls + (rbx ? " rbx" + (bench ? " bn" : "") : "") + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + wxN + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + num(p.actual).toFixed(2) + "</span></div>" +
-      (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm"><span class="mu-ln1">' + (when ? (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) + (wxs ? " " + wxs : "") + (sub ? " · " : "") : (wxs ? wxs + " " : "")) + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week) : "") + '</span>' + (kind === "fut" || kind === "past" || st === "complete" ? "" : '<span class="mu-pj">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
+    var rbx = rbxOn() && p.player_id, ic = rbx ? '<span class="mu-ic" data-sid="' + escapeHtml(String(p.player_id)) + '" data-st="' + escapeHtml(String(st || "")) + '" data-w="' + week + '" data-side="' + side + '" data-rid="' + ((muCur[side] || {}).rid != null ? muCur[side].rid : "") + '" data-out="' + (out || (!p.replacement && String(p.injury_status || "").toLowerCase() === "out") ? 1 : 0) + '" data-nir="' + (/^(ir|pup)$/i.test(String(p.injury_status || "")) ? 1 : 0) + '" data-r="' + (bench ? (muSlotCtx === "IR" ? "ir" : "bn") : "st") + '" data-f="' + escapeHtml(String(p.field || "")) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || (p.position === "DEF" ? String(p.player_id) : "")) + '" data-home="' + (p.game_home === false ? 0 : 1) + '" data-opp="' + escapeHtml(p.game_opp || "") + '" data-env="' + escapeHtml(rbxEnvOf(p)) + '" data-n="' + escapeHtml(p.name || "") + '" data-a="' + (kind === "fut" ? 0 : num(p.actual)).toFixed(2) + '" data-k="' + escapeHtml(kind || "") + '"></span>' : "";
+    return '<div class="mu-p ' + side + cls + (rbx ? " rbx" + (bench ? " bn" : "") : "") + '"><div class="mu-pt"><span class="mu-pnw">' + (bench ? '<i class="mu-bp">' + escapeHtml(p.position || "") + "</i>" : "") + '<span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(finTxt ? (rbNick(p.name) || shortNm.replace(/^\S\.\s+/, "")) : shortNm) + '</span>' + wxN + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + (finTxt ? '<span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b>" + escapeHtml(finTxt.slice(2)) + (sub ? " " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span>" : "") + '</span>' + '<span class="mu-ps">' + (kind === "fut" ? 0 : num(p.actual)).toFixed(2) + "</span></div>" +
+      (st === "complete" ? "" : '<div class="mu-pb"><span class="mu-pm"><span class="mu-ln1">' + (when ? (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when)) + (wxs ? " " + wxs : "") + (sub ? " · " : "") : (wxs ? wxs + " " : "")) + (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub)) + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week) : "") + '</span>' + (kind === "past" || st === "complete" ? "" : '<span class="mu-pj" data-pos="' + escapeHtml(p.position || "") + '" data-v="' + num(p.proj).toFixed(2) + '" title="Projected points">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + ic + "</div>";
   }
 
   // names on a line that also carries a finished game's result shrink to fit instead of clipping
+  // projected points under each score: green / yellow / red by the player card's bars for his position in this league (loaded once; plain until then)
+  function muPaintProj() {
+    var b = rbx.bars, nodes = document.querySelectorAll(".mu-pj[data-pos]:not([data-c])");
+    if (!b) { if (nodes.length) rbxBarsLoad().then(function () { if (rbx.bars) muPaintProj(); }); return; }
+    [].forEach.call(nodes, function (n) {
+      var t = b[n.getAttribute("data-pos")]; if (!t) return;
+      var v = parseFloat(n.getAttribute("data-v")) || 0; n.className = "mu-pj " + (v >= t.g ? "pg" : v >= t.y ? "py" : "pr"); n.setAttribute("data-c", "1");
+    });
+  }
   function muFitFinNames() {
+    muPaintProj();
     [].forEach.call(document.querySelectorAll(".mu-pm"), function (n) {   // the info line shrinks to fit instead of ending in an ellipsis
       n.style.fontSize = ""; var fs = parseFloat(getComputedStyle(n).fontSize);
       while (n.scrollWidth > n.clientWidth + 0.5 && fs > 7) { fs -= 0.25; n.style.fontSize = fs + "px"; }
@@ -11912,10 +11928,60 @@
     var n = document.createElement("span"); n.className = "mu-pop" + (v < 0 ? " neg" : ""); n.textContent = (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2).replace(/0$/, "");
     if (label && !/^(gain|loss)$/.test(label)) { var sm = document.createElement("small"); sm.textContent = String(label).replace(/, 1st down/, " \u00b7 1st down").slice(0, 24); n.appendChild(sm); } host.appendChild(n); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 2100);
   }
+  // ---- scoring plays leave the sprite's box: the ball (or the runner himself) travels to the position box of his row, which lights up green (my / the left manager) or red (the opponent / the right manager)
+  function rbxFxKind(lab, pos) {
+    lab = String(lab || ""); var td = /\bTD\b|touchdown/i.test(lab);
+    if (pos === "K") return /field goal|\bFG\b/i.test(lab) && !/missed|blocked/i.test(lab) ? "k" : "";
+    if (!td || /return|interception|fumble|sack|safety|block/i.test(lab) || pos === "DEF") return "";
+    if (pos === "QB") return /pass/i.test(lab) ? "qb" : "";
+    if (pos === "RB" && !/catch|rec/i.test(lab)) return "rb";
+    return /catch|rec|pass/i.test(lab) || pos === "WR" || pos === "TE" ? "wr" : "rb";
+  }
+  function rbxFxColor(n) {
+    var rid = n.getAttribute("data-rid"), me = state.rb && state.rb.me;
+    if (me != null && String(me) === rid) return "g";
+    if (rid !== "" && rbIsOpponent(Number(rid))) return "r";
+    return n.getAttribute("data-side") === "r" ? "r" : "g";
+  }
+  function rbxFx(n, e) {
+    var kind = rbxFxKind(e && e.label, e && e.pos); if (!kind || n._fx || !n._R || !n._io || !n.isConnected) return;
+    var row = n.closest(".mu-row"), badge = row && row.querySelector(".mu-slot"), cvs = n.querySelector("canvas"); if (!row || !badge || !cvs) return;
+    if (getComputedStyle(row).position === "static") row.style.position = "relative";
+    var rr = row.getBoundingClientRect(), nr = n.getBoundingClientRect(), br = badge.getBoundingClientRect();
+    if (!nr.width || !br.width) return;
+    n._fx = true;
+    var col = rbxFxColor(n), sx = nr.left - rr.left, sy = nr.top - rr.top, bx = br.left - rr.left + br.width / 2, by = br.top - rr.top + br.height / 2;
+    var cx = sx + nr.width / 2, dx = bx - cx, T = 0, timers = [];
+    var later = function (f, ms) { timers.push(setTimeout(f, ms)); };
+    var ball = function (x0, y0, x1, y1, lift, ms, then) {   // a pixel football on an arc
+      var b = document.createElement("i"); b.className = "mu-ball"; b.style.gridColumn = "1 / -1"; b.style.gridRow = "1 / -1"; b.style.left = x0 - 7 + "px"; b.style.top = y0 - 4 + "px"; row.appendChild(b);
+      var a = b.animate([{ transform: "translate(0,0) rotate(-20deg)" }, { transform: "translate(" + (x1 - x0) / 2 + "px," + ((y1 - y0) / 2 - lift) + "px) rotate(200deg)" }, { transform: "translate(" + (x1 - x0) + "px," + (y1 - y0) + "px) rotate(380deg)" }], { duration: ms, easing: "ease-in-out", fill: "forwards" });
+      a.onfinish = function () { if (b.parentNode) b.parentNode.removeChild(b); if (then) then(); };
+    };
+    var light = function () { badge.classList.remove("lit-g", "lit-r"); void badge.offsetWidth; badge.classList.add("lit-" + col); later(function () { badge.classList.remove("lit-g", "lit-r"); }, 1700); };
+    var runner = function (seq, ms) {   // the player himself leaves his box and runs to the position box; the real sprite is back when he arrives
+      var fc = document.createElement("span"); fc.className = "mu-ic mu-fc"; fc.style.cssText = "grid-column:1/-1;grid-row:1/-1;position:absolute;left:" + sx + "px;top:" + sy + "px;width:" + nr.width + "px;height:" + nr.height + "px;z-index:6;pointer-events:none";
+      var c2 = document.createElement("canvas"); c2.style.cssText = cvs.style.cssText; c2.className = cvs.className; fc.appendChild(c2); row.appendChild(fc);
+      /* no sky behind him on the road: he runs out of his picture */
+      var io2 = {}; for (var k in n._io) io2[k] = n._io[k]; io2.env = null; var it2 = n._R.icon(c2, io2); it2.stand(); it2.act(seq, 1, function () {}, "stand"); n.style.visibility = "hidden";
+      var a = fc.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + (dx * 0.94) + "px)" }], { duration: ms, easing: "linear", fill: "forwards" });
+      a.onfinish = function () { light(); n.style.visibility = ""; if (fc.parentNode) fc.parentNode.removeChild(fc); };
+      return fc;
+    };
+    if (kind === "qb") { T = 1500; later(function () { ball(cx + (dx > 0 ? 6 : -6), sy + nr.height * 0.35, bx, by, 26, 850, light); }, 450); }
+    else if (kind === "k") { T = 1900; later(function () { ball(cx + (dx > 0 ? 8 : -8), sy + nr.height * 0.8, bx, by, 44, 1050, light); }, 750); }
+    else if (kind === "rb") { T = 1900; runner([["run", 1.5, 0.5, 0.5, true]], 1500); }
+    else {   // a long throw: he runs without the ball, it comes down over his shoulder about half way, and he takes it in
+      T = 2900; var tc = 1250, frac = tc / 2400;
+      runner([["run", 1.2, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], ["run", 0.85, 0.5, 0.5, true]], 2500);
+      later(function () { ball(cx - (dx > 0 ? 18 : -18), sy - 14, cx + dx * frac * 0.94, sy + nr.height * 0.3, 30, 560); }, tc - 560);
+    }
+    later(function () { n._fx = false; }, T + 400);
+  }
   function rbxNext(r, host) {
     if (!r.it || r.playing || !r.q.length) return;
     var e = r.q.shift(), pl = rbxPlan(e.label, e.pos, e.pts); r.playing = true;
-    rbxPop(host, e.pts, e.label);
+    rbxPop(host, e.pts, e.label); rbxFx(host, e);
     if (window.DTFWP && DTFWP.defer) DTFWP.defer(host.closest(".mu-card"), 300 + 1000 * (pl.reps || 1) * (pl.seq || []).reduce(function (t, x) { return t + (x[1] || 0); }, 0));   // his action first, then the win bar moves
     if (e.pts > 0) [].forEach.call(document.querySelectorAll('.mu-ic[data-r="bn"][data-rid="' + host.getAttribute("data-rid") + '"]'), function (b) { if (b._it) b._it.cheer(2.4); });   // his manager's bench cheers the score
     r.it.act(pl.seq, pl.reps, function () { r.playing = false; rbxNext(r, host); }, r.base);
@@ -11959,7 +12025,7 @@
     else if (pos === "RB") lab = big ? "48 yd TD run" : good ? "17 yd run" : ok ? "7 yd run" : "2 yd run";
     else lab = big ? "46 yd TD catch" : good ? "21 yd catch" : ok ? "8 yd catch" : "3 yd catch";
     if (!ok) return { seq: [["stand", 0.6, 0.5, 0.5], ["nono", 0.9, 0.5, 0.5]], reps: 1 };   // a red day
-    return rbxPlan(lab, pos, 1);
+    var pl = rbxPlan(lab, pos, 1); pl.lab = lab; return pl;
   }
   function rbxDayLoop(n, it, pos) {   // (his points are read each time: the row can be filled in after the sprite is made)
     var down = null, go = function () {
@@ -11968,6 +12034,7 @@
       if (pts <= 0) { if (down !== true) { down = true; it.lie(); } n._dayT = setTimeout(go, 1200); return; }
       if (down !== false) { down = false; it.stand(); }
       var pl = rbxDayPlan(pos, pts);
+      if (pl.lab) rbxFx(n, { label: pl.lab, pos: pos });
       it.act(pl.seq, Math.min(pl.reps || 1, 2), function () { n._dayT = setTimeout(go, 900 + Math.random() * 2200); }, "stand");
     };
     rbxBarsLoad(); n._dayT = setTimeout(go, Math.random() * 1500);
@@ -11989,8 +12056,8 @@
           if (bd) { nm = bd[12] || bd[0]; dno = bd[2]; b = [bd[10], bd[11]]; dpos = bd[1] === "db" ? "cb" : bd[1]; dsk = [0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][String(nm).split("").reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7) % 11]; }   // (no skin tone on record for a defender: the replay's own spread, the same one every time for him)
         }
         var cv = document.createElement("canvas"); n.appendChild(cv);
-        var it = R.icon(cv, { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1, env: (function () { try { return JSON.parse(n.getAttribute("data-env") || "null"); } catch (e) { return null; } })() });
-        n._it = it;
+        var io = { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1, env: (function () { try { return JSON.parse(n.getAttribute("data-env") || "null"); } catch (e) { return null; } })() }, it = R.icon(cv, io);
+        n._it = it; n._io = io; n._R = R;
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
         var act = num(n.getAttribute("data-a")), slot = n.getAttribute("data-r"), hurt = n.getAttribute("data-out") === "1", nir = n.getAttribute("data-nir") === "1", fld = /^(DEF|DL|DE|DT|LB|DB|CB|S|SS|FS)$/.test(pos || "") ? n.getAttribute("data-f") === "def" : n.getAttribute("data-f") === "off";   // (his unit is on the field: the offense with the ball, or the defense when the other team has it)
