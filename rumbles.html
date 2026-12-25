@@ -1468,21 +1468,22 @@
   /* Rum Bowl mode in Matchups: a little pixel player between each starter's name and score */
   .mu-bar .mu-btns { display: inline-flex; gap: 6px; } .mu-bar button#mu-rb[aria-pressed="true"] { background: var(--accent-2, #e8a33d); color: #111; border-color: transparent; font-weight: 800; }
   body.rbx .mu-wl { top: -1px; } body.rbx .mu-hd { padding-bottom: 4px; }
-  .mu-p.rbx { display: grid; grid-template-columns: minmax(0, 1fr) var(--rbw, 36px) var(--rbsw, 3.5em); column-gap: 4px; align-items: center; }
-  .mu-p.rbx.r { grid-template-columns: var(--rbsw, 3.5em) var(--rbw, 36px) minmax(0, 1fr); }   /* the score column is one width in every row, so the sprites line up down the page */
+  .mu-p.rbx { display: grid; grid-template-columns: var(--rbw, 36px) minmax(0, 1fr) var(--rbsw, 3.5em); column-gap: 4px; align-items: center; }
+  .mu-p.rbx.r { grid-template-columns: var(--rbsw, 3.5em) minmax(0, 1fr) var(--rbw, 36px); }   /* the score column is one width in every row, so the sprites line up down the page */
   .mu-p.rbx .mu-pt, .mu-p.rbx .mu-pb { display: contents; }
-  .mu-p.rbx .mu-pnw { grid-column: 1; grid-row: 1; } .mu-p.rbx .mu-ps { grid-column: 3; grid-row: 1; } .mu-p.rbx .mu-pm { grid-column: 1; grid-row: 2; } .mu-p.rbx .mu-pj { grid-column: 3; grid-row: 2; text-align: left; } .mu-p.rbx .mu-ps { text-align: left; }
-  .mu-p.rbx.r .mu-pnw { grid-column: 3; } .mu-p.rbx.r .mu-ps { grid-column: 1; text-align: right; } .mu-p.rbx.r .mu-pm { grid-column: 3; } .mu-p.rbx.r .mu-pj { grid-column: 1; text-align: right; }
+  .mu-p.rbx .mu-pnw { grid-column: 2; grid-row: 1; } .mu-p.rbx .mu-ps { grid-column: 3; grid-row: 1; } .mu-p.rbx .mu-pm { grid-column: 2; grid-row: 2; } .mu-p.rbx .mu-pj { grid-column: 3; grid-row: 2; text-align: left; } .mu-p.rbx .mu-ps { text-align: left; }
+  .mu-p.rbx.r .mu-pnw { grid-column: 2; } .mu-p.rbx.r .mu-ps { grid-column: 1; text-align: right; } .mu-p.rbx.r .mu-pm { grid-column: 2; } .mu-p.rbx.r .mu-pj { grid-column: 1; text-align: right; }
   .mu-p.rbx .mu-st { grid-column: 1 / -1; grid-row: 3; }
   .mu-wxn svg { width: 12px; height: 8px; } .mu-wxn { flex: none; font-size: 0.7rem; line-height: 1; }   /* right beside the name */
   /* Rum Bowl rows: score, slot badge and name block centred on the sprite's height */
   body.rbx .mu-row:not(.bn) .mu-slot, body.rbx .mu-row .mu-slot { align-self: center; margin: 0; }
+  .mu-p.rbx.r .mu-ic { grid-column: 3; } .mu-p.rbx .mu-pnw, .mu-p.rbx .mu-pm { padding-left: 3px; } .mu-p.rbx.r .mu-pnw, .mu-p.rbx.r .mu-pm { padding-left: 0; padding-right: 3px; }   /* the sprite is on the outer edge (left side left, right side right), the name beside it and the score by the position badge */
   .mu-p.rbx { --rbsw: 3.15em; } .mu-ic[data-sid] { cursor: pointer; } .mu-p.rbx .mu-ps { font-size: 1.2rem; line-height: 1; }
   .mu-p.rbx .mu-ps, .mu-p.rbx .mu-pj, .mu-p.rbx.r .mu-ps, .mu-p.rbx.r .mu-pj { text-align: center; }   /* the points and the projection sit midway between the sprite and the position block, on both sides */
   .mu-p.rbx .mu-pnw { align-self: end; } .mu-p.rbx .mu-pm { align-self: start; } .mu-p.rbx .mu-ps { align-self: end; } .mu-p.rbx .mu-pj { align-self: start; }
   .mu-p.rbx:not(:has(.mu-pj)) .mu-ps { grid-row: 1 / span 2; align-self: center; }
   .mu-p.rbx:not(:has(.mu-pm)) .mu-pnw { grid-row: 1 / span 2; align-self: center; }
-  .mu-ic { grid-column: 2; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
+  .mu-ic { grid-column: 1; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
   .mu-p.rbx.bn .mu-pnw { flex-wrap: wrap; row-gap: 1px; align-items: center; } .mu-p.rbx.bn .mu-pnw > .mu-bp { order: 0; } .mu-p.rbx.bn .mu-pnw > .mu-wxn { order: 1; } .mu-p.rbx.bn .mu-pnw > .mu-pn { order: 2; flex: 1 0 100%; max-width: 100%; }   /* a benched man has the room: his position and the weather on a line of their own, then his whole name, then the game line */
   .mu-p.rbx.bn .mu-pnw > .mu-out, .mu-p.rbx.bn .mu-pnw > .mu-inj { order: 1; } .mu-p.rbx.bn .mu-ps, .mu-p.rbx.bn .mu-pj { align-self: center; }
   .mu-p.rbx.bn .mu-ic { height: calc(var(--rbs, 34px) * 0.8); width: calc(var(--rbw, 36px) * 0.8); }
@@ -12001,7 +12002,7 @@
     if (!nr.width || !br.width) { if (hit) hit(); return 0; }
     n._fx = true; e.kind = kind;
     var col = rbxFxColor(n), sx = nr.left - rr.left, sy = nr.top - rr.top, bx = br.left - rr.left + br.width / 2, by = br.top - rr.top + br.height / 2;
-    var cx = sx + nr.width / 2, dx = bx - cx, sg = dx > 0 ? 1 : -1, T = 0, when = 0, pos = e.pos;
+    var cx = sx + nr.width / 2, dx = bx - cx, sg = dx > 0 ? 1 : -1, T = 0, when = 0, pos = e.pos, sc = Math.max(1, Math.min(2.2, Math.abs(dx) / 95)), sl = function (t, k) { return (t + k) * sc - k; };   // the sprite is on the outer edge, so the way to the box is longer: runs and flights scale with it (sc), keeping the same speed; sl() stretches a time that has a lead-in of k seconds
     var later = function (f, ms) { setTimeout(f, ms); };
     var ball = function (x0, y0, x1, y1, lift, ms, then, how, hold) {   // the Rum Bowl's own football, flight, trail and shadow (retro.js flyBall); how: "kick" (tumbles), "deep" (spiral), else the bullet
       return n._R.flyBall(row, { x0: x0, y0: y0, x1: x1, y1: y1, lift: lift, ms: ms, kick: how === "kick", deep: how === "deep", hold: hold || 0, then: then });
@@ -12027,28 +12028,28 @@
     };
     var run = function (sec) { return ["run", sec, 0.5, 0.5, true]; }, hand = sy + nr.height * 0.3, foot = sy + nr.height * 0.82;
     if (kind === "qb") {   // a deep-ball throw, but the ball itself is a bullet: low, direct, a little slower, straight into the box
-      var vq = e.v || {}, pq = vq.pre || 0, fq = vq.fl || 1000;   // (a tap varies the drop back, the flight and the arc)
-      T = 2300 + pq; when = pq + 300 + fq; later(function () { ball(cx + sg * 8, hand, bx, by, vq.lf != null ? vq.lf : 7, fq, light, vq.deep ? "deep" : null); }, pq + 300);
+      var vq = e.v || {}, pq = vq.pre || 0, fq = Math.round((vq.fl || 1000) * Math.pow(sc, 0.85));   // (a tap varies the drop back, the flight and the arc)
+      T = 1500 + pq + fq; when = pq + 300 + fq; later(function () { ball(cx + sg * 8, hand, bx, by, (vq.lf != null ? vq.lf : 7) + 9 * (sc - 1), fq, light, vq.deep ? "deep" : null); }, pq + 300);
     } else if (kind === "k") {   // he runs up, the ball waits on the grass in his picture, he kicks it and it carries into the box on a shallow arc, tumbling
-      var vk = e.v || {}, kh = vk.kh || 750, kf = vk.fl || 1500; T = 1100 + kh + kf; when = kh + kf; ball(cx + sg * 7, foot, bx, by, vk.lf != null ? vk.lf : 20, kf, light, "kick", kh);
+      var vk = e.v || {}, kh = vk.kh || 750, kf = Math.round((vk.fl || 1500) * Math.pow(sc, 0.85)); T = 1100 + kh + kf; when = kh + kf; ball(cx + sg * 7, foot, bx, by, (vk.lf != null ? vk.lf : 20) + 9 * (sc - 1), kf, light, "kick", kh);
     } else if (kind === "rb") {   // a run: a move or two on the way, by who he is
-      var vr = e.v || {}, mv = rbxMoves(n, pos, vr.mv != null ? vr.mv : Math.random() < 0.5 ? 2 : 1), sq = vr.pocket ? [["stand", 0.5, 0.5, 0.5, true], ["back", 0.3, 0.5, 0.5, true], ["spin", 0.4, 0.5, 0.5, true], run(0.3)] : [run(0.5)], rms = Math.round(2400 * (vr.f || 1));   // (a scrambler sets up in the pocket and spins out of it)
+      var vr = e.v || {}, mv = rbxMoves(n, pos, vr.mv != null ? vr.mv : Math.random() < 0.5 ? 2 : 1), sq = vr.pocket ? [["stand", 0.5, 0.5, 0.5, true], ["back", 0.3, 0.5, 0.5, true], ["spin", 0.4, 0.5, 0.5, true], run(0.3)] : [run(0.5)], rms = Math.round(2400 * (vr.f || 1) * sc);   // (a scrambler sets up in the pocket and spins out of it)
       mv.forEach(function (m) { sq = sq.concat(m, [run(0.4)]); }); sq.push(run(8));
       T = 7000; when = rms; runner(sq, rms);
     } else if (kind === "wr") {   // he runs without the ball, it comes in on a low throw about half way, he catches it, maybe makes a move, and takes it in
-      var vw = e.v || {}, tw = vw.tc || 1.1, wms = Math.round(2700 * (vw.f || 1)), arr = Math.round((tw + 0.15) * 1000), fl = Math.min(700, arr - 60), cty = vw.ct === "leap" ? 0.1 : vw.ct === "low" ? 0.5 : 0.3;   // when he catches it, how, and how high the ball is all vary
+      var vw = e.v || {}, tw = sl(vw.tc || 1.1, 0.15), wms = Math.round(2700 * (vw.f || 1) * sc), arr = Math.round((tw + 0.15) * 1000), fl = Math.min(700, arr - 60), cty = vw.ct === "leap" ? 0.1 : vw.ct === "low" ? 0.5 : 0.3;   // when he catches it, how, and how high the ball is all vary
       var mw = rbxMoves(n, pos === "RB" ? "RB" : pos, vw.mv != null ? vw.mv : Math.random() < 0.4 ? 1 : 0), sw = vw.ct === "leap" ? [["run", tw - 0.1, 0.5, 0.5], ["leap", 0.5, 0.5, 0.5], ["catch", 0.25, 0.5, 0.5], run(0.4)] : vw.ct === "hitch" ? [["run", tw * 0.55, 0.5, 0.5], ["stand", 0.2, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.4)] : [["run", tw, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.4)]; mw.forEach(function (m) { sw = sw.concat(m, [run(0.4)]); }); sw.push(run(8));
       T = 7000; when = wms; runner(sw, wms); later(function () { ball(cx - sg * 20, sy + nr.height * 0.1, cx + dx * 0.94 * (arr / wms), sy + nr.height * cty, 12 + (vw.ct === "leap" ? 6 : 0), fl, null, "deep"); }, arr - fl);
     } else if (kind === "fum") {   // a fumble return: a loose ball on the grass between his box and the position box; he runs out, scoops it up and carries it in
-      var vf = e.v || {}, lfp = vf.lf || 0.43, tpk = vf.tp || 1.0, fms = Math.round(0.94 * (tpk + 0.17) * 1000 / lfp);   // the loose ball lies where he will have run to when he scoops it
+      var vf = e.v || {}, lfp = vf.lf || 0.43, tpk = sl(vf.tp || 1.0, 0.17), fms = Math.round(0.94 * (tpk + 0.17) * 1000 / lfp);   // the loose ball lies where he will have run to when he scoops it
       T = 7000; when = fms; var lb = n._R.flyBall(row, { x0: cx + dx * lfp, y0: foot, x1: cx + dx * lfp, y1: foot, lift: 0, ms: 100, hold: 60000 });
       runner([["run", tpk, 0.5, 0.5], ["lunge", 0.35, 0.5, 0.5], run(0.5), run(8)], fms); later(function () { lb.stop(); }, Math.round((tpk + 0.15) * 1000));
     } else if (kind === "pick") {   // a pick-six: he runs out toward the offence's box, the throw comes from the position box, he picks it off half way and carries it in
-      var vp = e.v || {}, tcp = vp.tc || 1.0, pms = Math.round(2700 * (vp.f || 1)), pa = Math.round((tcp + 0.2) * 1000);   // he reads it and breaks on it earlier or later
+      var vp = e.v || {}, tcp = sl(vp.tc || 1.0, 0.2), pms = Math.round(2700 * (vp.f || 1) * sc), pa = Math.round((tcp + 0.2) * 1000);   // he reads it and breaks on it earlier or later
       T = 7000; when = pms; runner([["run", tcp, 0.5, 0.5], ["catch", 0.45, 0.5, 0.5], run(0.5), run(8)], pms);
       later(function () { ball(bx, by, cx + dx * 0.94 * (pa / pms), sy + nr.height * 0.3, 10, 650, null, "deep"); }, pa - 650);
     } else if (kind === "qbint") {   // his pass is picked: a bullet toward the box; a corner of the defense he is facing spawns running out of the box, takes it half way, and runs it all the way back past the quarterback
-      T = 4200; var cb = rbxFoe(n, "db"), tcatch = 1150, runMs = 2300, endX = cx - sg * 80, distAll = Math.abs(bx - endX), catchX = cx + dx * 0.55, spawn = Math.max(0, tcatch - runMs * Math.abs(bx - catchX) / distAll);
+      T = Math.round(4200 * sc); var cb = rbxFoe(n, "db"), tcatch = Math.round(1150 * Math.pow(sc, 0.85)), runMs = Math.round(2300 * sc), endX = cx - sg * 80, distAll = Math.abs(bx - endX), catchX = cx + dx * 0.55, spawn = Math.max(0, tcatch - runMs * Math.abs(bx - catchX) / distAll);
       when = tcatch; later(function () { ball(cx + sg * 8, hand, catchX, sy + nr.height * 0.3, 4, tcatch - 300, pop); }, 300);
       later(function () {
         var sp = sprite(cb, [["run", Math.max(0.2, (tcatch - spawn) / 1000 - 0.1), 0.5, 0.5], ["catch", 0.3, 0.5, 0.5], run(0.4), run(8)], bx - nr.width / 2, endX - bx, runMs);
@@ -12057,7 +12058,7 @@
       }, spawn);
       later(function () { n._fx = false; }, 3000);
     } else if (kind === "qbfum") {   // a lost fumble, the replay's sack: the best lineman of the defense he faces runs out of the box and hits him, the two lock together and tip over as one, the ball jars loose, the lineman rolls off and celebrates
-      T = 6000; var dl = rbxFoe(n, "dl"), tc2 = 1000, DT2 = 3400, d1 = cx + sg * 5 - bx, rl = function (px) { return "translateX(" + px + "px)"; }; when = tc2;
+      T = 6000; var dl = rbxFoe(n, "dl"), tc2 = Math.round(1000 * sc), DT2 = tc2 + 2400, d1 = cx + sg * 5 - bx, rl = function (px) { return "translateX(" + px + "px)"; }; when = tc2;
       if (n._it) { n._it.away = true; n._it.dirty = true; }
       var qs = sprite(mine(), [["stand", (tc2 - 100) / 1000, 0.5, 0.5, true], ["hit", 0.2, 0.5, 0.5], ["fall", 0.4, 0.5, 0.5], ["laid", 8, 0.5, 0.5]], sx, 0, DT2, [{ transform: rl(0), offset: 0 }, { transform: rl(0), offset: tc2 / DT2 }, { transform: rl(-sg * 5), offset: (tc2 + 500) / DT2 }, { transform: rl(-sg * 5), offset: 1 }]);
       var ds = sprite(dl, [["run", (tc2 - 300) / 1000, 0.5, 0.5], ["lunge", 0.4, 0.5, 0.5], ["fallf", 0.4, 0.5, 0.5], ["laidf", 0.45, 0.5, 0.5], ["rise", 0.45, 0.5, 0.5], ["pump", 1.3, 0.5, 0.5], ["stand", 4, 0.5, 0.5]], bx - nr.width / 2, 0, DT2, [{ transform: rl(0), offset: 0 }, { transform: rl(d1), offset: tc2 / DT2 }, { transform: rl(d1 - sg * 5), offset: (tc2 + 500) / DT2 }, { transform: rl(d1 - sg * 5), offset: 1 }]);
