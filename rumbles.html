@@ -1425,20 +1425,20 @@
   .mu-wpw { grid-column: 1 / -1; position: relative; }
   .mu-wp { flex: none; font-weight: 800; font-size: 0.7rem; } .mu-wp.g { color: var(--good); } .mu-wp.r { color: var(--bad); } .mu-wp.y { color: #f0b429; }
   .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; }
-  .mu-live { border-top: 1px solid var(--panel-border); padding: 6px 10px 8px; } .mu-live.lp { padding: 2px 10px 3px; }
-  .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 4px; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .mu-live { border-top: 1px solid var(--panel-border); padding: 3px 10px 2px; } .mu-live.lp { padding: 2px 10px 3px; }
+  .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 1px; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
   .mu-lgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
   .mu-lr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 6px; padding: 1px 0; align-items: baseline; line-height: 1.2; } .mu-lr.r { text-align: right; grid-template-columns: auto auto minmax(0, 1fr); } .mu-lr.r .mu-ln { order: 3; } .mu-lr.r .mu-la { order: 2; } .mu-lr.r .mu-lj { order: 1; }
   .mu-ln i { font-style: normal; font-weight: 600; font-size: 0.56rem; color: var(--text-dim); margin: 0 0 0 5px; } .mu-lr.r .mu-ln i { margin: 0 0 0 5px; }
   .mu-ln { font-size: 0.74rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-la { font-size: 0.8rem; font-weight: 800; color: var(--good); font-variant-numeric: tabular-nums; }
   .mu-lg2, .mu-lj { font-size: 0.56rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mu-lnone { font-size: 0.65rem; color: var(--text-dim); padding: 2px 0; }
-  .mu-fscroll { max-height: 6.6rem; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  .mu-fr { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; gap: 0 6px; align-items: center; height: 1.95rem; box-sizing: border-box; padding: 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 55%, transparent); font-size: 0.68rem; }
+  .mu-fscroll { max-height: 5.5rem; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .mu-fr { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; gap: 0 6px; align-items: center; height: 1.1rem; box-sizing: border-box; padding: 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 40%, transparent); font-size: 0.64rem; line-height: 1; }
   .mu-fr.new { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .mu-ft, .mu-fm { font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; } .mu-fp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-fp .neg { color: var(--bad); }
   .mu-fd { font-weight: 800; font-variant-numeric: tabular-nums; } .mu-fd.gain { color: var(--good); } .mu-fd.loss { color: var(--bad); }
-  .mu-body { border-top: 1px solid var(--panel-border); padding: 2px 10px 8px; }
+  .mu-body { border-top: 1px solid var(--panel-border); padding: 2px 10px 6px; }
   .mu-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 0 4px; align-items: start; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent); }
   .mu-row:first-child { border-top: 0; }
   .mu-slot { margin: 6px 0 0; min-width: 0; width: 30px; font-size: 0.5rem; padding: 3px 0; }
@@ -2209,7 +2209,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=34"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=35"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
