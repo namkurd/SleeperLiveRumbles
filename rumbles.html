@@ -1486,7 +1486,7 @@
   .mu-ic { grid-column: 1; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
   .mu-p.rbx.bn .mu-ps, .mu-p.rbx.bn .mu-pj { align-self: center; }   /* a benched row is built exactly like a starter's (flags and weather beside the name), so every row is the same height */
   .mu-p.rbx.bn .mu-ic { height: calc(var(--rbs, 34px) * 0.8); width: calc(var(--rbw, 36px) * 0.8); }
-  .mu-ic.on { border-radius: 4px; box-shadow: 0 0 7px 1px rgba(120, 170, 255, 0.32); }   /* a very quiet glow while his team has the ball (a defense: while the other team does) */
+  .mu-ic.on { border-radius: 4px; box-shadow: 0 0 7px 1px rgba(242, 194, 48, 0.42); }   /* a very quiet gold glow while his team has the ball (a defense: while the other team does) */
   .mu-ic[data-st="complete"] canvas { filter: grayscale(1) brightness(0.82); }   /* his game is over: the sprite loses its colour */
   .mu-ic canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   .mu-pop { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font-size: 0.78rem; font-weight: 900; color: var(--good); text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; animation: mu-pop 1.9s ease-out forwards; white-space: nowrap; z-index: 3; } .mu-pop.neg { color: var(--bad); } .mu-pop small { display: block; font-size: 0.5rem; font-weight: 700; color: #e8ecf5; text-align: center; }
@@ -1621,12 +1621,10 @@
   /* Live rows: time left and score take turns in the same spot. */
   .rb-alt2 { display: inline-grid; }
   .rb-alt2 > span { grid-area: 1 / 1; transition: opacity 0.6s ease; white-space: nowrap; }
-  .rb-alt2.both .rb-sc { opacity: 0; }
+  .rb-alt2.both > span { opacity: 0; } .rb-alt2[data-a="0"] > .p0, .rb-alt2[data-a="1"] > .p1, .rb-alt2[data-a="2"] > .p2 { opacity: 1; }
   .mu-p .rb-alt2 > span { text-align: right; } .mu-p.r .rb-alt2 > span { text-align: left; }   /* whichever of the time and the score is showing sits flush against the opponent it follows, mirrored on the right side */
   .rbsv.sw { color: var(--good); } .rbsv.sl { color: var(--bad); } .rbsv.st { color: #e9a03c; }
-  body.mu-alt .mu-p .rb-alt2.both .rb-mt { opacity: 0; } body.mu-alt .mu-p .rb-alt2.both .rb-sc { opacity: 1; }
-  #rumblin-view.rb-alt .rb-alt2.both .rb-mt { opacity: 0; }
-  #rumblin-view.rb-alt .rb-alt2.both .rb-sc { opacity: 1; }
+  .rbfp.zr { color: var(--bad); } .rbfp.zg { color: var(--good); } .rbfp.zy { color: #e9a03c; }   /* red zone, green zone (21-40 from the goal), backed up inside his own 10 */
   .rb-compact td { line-height: 1.25; }
   .rb-grid.totals { --rb-cardw: 190px; }
   /* Totals cards are narrow too: same stacked layout as phone compact
@@ -3212,6 +3210,7 @@
       game_minutes_left: game && game.status === "in_progress" && game.minutesLeft != null ? game.minutesLeft : null,
       game_score: (game && game.status === "in_progress" && game.score) || null,
       game_dd: (game && game.status === "in_progress" && game.dd) || null,
+      game_fp: (game && game.status === "in_progress" && game.fp) || null,
       game_final: (game && game.status === "complete" && game.fin) || null
     };
   }
@@ -3417,6 +3416,12 @@
     if (doneOnlyDome) return "";
     return (wx.wind ? "\uD83D\uDCA8" : "") + (wx.rain ? "\uD83C\uDF27\uFE0F" : "") + (wx.snow ? "\u2744\uFE0F" : "");
   }
+  // where the ball is: "DEN 35", with yards from the goal he is driving at (the red zone is 20 or fewer)
+  function fieldPos(meta, poss) {
+    var y = parseInt(meta && meta.yard_line, 10); if (!(y >= 0 && y <= 50)) return null;
+    var t = String((meta && meta.yard_line_territory) || "").toUpperCase(), tg = !t || y === 50 ? 50 : (poss && t === poss ? 100 - y : y);
+    return { txt: (t && y !== 50 ? t + " " : "") + y, tg: poss ? tg : null };
+  }
   function downDist(meta) {
     if (meta && typeof meta.down_and_distance === "string" && /\d/.test(meta.down_and_distance)) return meta.down_and_distance.trim();   // Sleeper sends it ready-made: "1st & 10"
     var d = parseInt(meta && meta.down, 10), y = meta && (meta.distance != null ? meta.distance : meta.yards_to_go != null ? meta.yards_to_go : meta.ydstogo != null ? meta.ydstogo : meta.yd_to_go);
@@ -3447,7 +3452,7 @@
         minutesLeft: live ? gameMinutesLeft(meta) : null,
         // Team (abbreviation) that has the ball right now; "" between plays or when Sleeper doesn't say.
         poss: live ? String(meta.possession || g.possession || "").toUpperCase() : "",
-        dd: live ? downDist(meta) : "" };   // "2nd & 7", when Sleeper's feed carries the down and distance
+        dd: live ? downDist(meta) : "", fp: live ? fieldPos(meta, String(meta.possession || g.possession || "").toUpperCase()) : null };   // "2nd & 7", when Sleeper's feed carries the down and distance
       // Each team's own copy carries its score first ("27-20" for the
       // team that has 27), for the live columns in the points tooltip.
       var scoreFor = function (mine, theirs) {
@@ -11842,9 +11847,12 @@
   }
   // the live score reads "his team - the other team": green while his team leads, red while it trails, yellow when tied
   // a live game's line: "10-7 25m" (score coloured by the lead, then minutes left), fading to the down and distance when the feed has it
+  var RBPH = 0;   // the live line rotates through its parts every three seconds
   function rbLiveHtml(p) {
     var t = p.game_minutes_left != null ? p.game_minutes_left + "m" : "", sc = p.game_score ? '<span class="rbsv ' + rbScCls(p.game_score) + '">' + escapeHtml(p.game_score) + "</span>" : "", a = [sc, t].filter(Boolean).join(" ") || "live";
-    return p.game_dd ? '<span class="rb-alt2 both"><span class="rb-mt">' + a + '</span><span class="rb-sc">' + escapeHtml(p.game_dd) + "</span></span>" : a;
+    var parts = [a]; if (p.game_dd) parts.push(escapeHtml(p.game_dd));
+    if (p.game_fp) { var z = p.game_fp.tg == null ? "" : p.game_fp.tg <= 20 ? "zr" : p.game_fp.tg <= 40 ? "zg" : p.game_fp.tg >= 90 ? "zy" : ""; parts.push('<span class="rbfp ' + z + '" title="' + (z === "zr" ? "Red zone" : z === "zg" ? "Green zone" : z === "zy" ? "Backed up" : "Ball position") + '">' + escapeHtml(p.game_fp.txt) + "</span>"); }
+    return parts.length < 2 ? a : '<span class="rb-alt2 both" data-n="' + parts.length + '" data-a="' + (RBPH % parts.length) + '">' + parts.map(function (x, k) { return '<span class="p' + k + '">' + x + "</span>"; }).join("") + "</span>";
   }
   function rbScCls(sc) { var m = /^(\d+)\D+(\d+)$/.exec(String(sc || "")); return m ? (+m[1] > +m[2] ? "sw" : +m[1] < +m[2] ? "sl" : "st") : ""; }
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
@@ -12987,9 +12995,8 @@
 
   // Every 3 seconds the live rows fade between time left and score.
   setInterval(function () {
-    var v = document.getElementById("rumblin-view");
-    if (v && !document.hidden) v.classList.toggle("rb-alt");
-    if (!document.hidden) document.body.classList.toggle("mu-alt");
+    if (document.hidden) return;
+    RBPH++; [].forEach.call(document.querySelectorAll(".rb-alt2[data-n]"), function (e) { e.setAttribute("data-a", RBPH % (+e.getAttribute("data-n"))); });
   }, 3000);
 
   function openWhoPicker() {
