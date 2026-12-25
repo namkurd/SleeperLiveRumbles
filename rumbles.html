@@ -11866,7 +11866,7 @@
   function muPaintProj() {
     var nodes = document.querySelectorAll(".mu-pj[data-pos]:not([data-c])"); if (!nodes.length) return;
     if (!(window.DTFLog && window.DTFLog.projColor)) {
-      if (!muPlP) muPlP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/shell/player-log.js?v=120"; sc.onload = function () { res(); }; sc.onerror = function () { res(); }; document.head.appendChild(sc); });
+      if (!muPlP) muPlP = new Promise(function (res) { var sc = document.createElement("script"); sc.src = "/shell/player-log.js?v=121"; sc.onload = function () { res(); }; sc.onerror = function () { res(); }; document.head.appendChild(sc); });
       muPlP.then(function () { if (window.DTFLog && window.DTFLog.projColor) muPaintProj(); }); return;
     }
     var by = muProjPools();
@@ -12122,7 +12122,7 @@
     rbxBarsP = new Promise(function (res) {
       var go = function () { try { window.DTFLog.bars(lid).then(function (b) { rbx.bars = b || null; res(); }, function () { res(); }); } catch (e) { res(); } };
       if (window.DTFLog && window.DTFLog.bars) return go();
-      var sc = document.createElement("script"); sc.src = "/shell/player-log.js?v=120"; sc.onload = go; sc.onerror = function () { res(); }; document.head.appendChild(sc);
+      var sc = document.createElement("script"); sc.src = "/shell/player-log.js?v=121"; sc.onload = go; sc.onerror = function () { res(); }; document.head.appendChild(sc);
     });
     return rbxBarsP;
   }
