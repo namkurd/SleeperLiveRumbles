@@ -1620,6 +1620,8 @@
   .rb-alt2 { display: inline-grid; }
   .rb-alt2 > span { grid-area: 1 / 1; transition: opacity 0.6s ease; white-space: nowrap; }
   .rb-alt2.both .rb-sc { opacity: 0; }
+  .mu-p .rb-alt2 > span { text-align: right; } .mu-p.r .rb-alt2 > span { text-align: left; }   /* whichever of the time and the score is showing sits flush against the opponent it follows, mirrored on the right side */
+  .rb-sc.sw { color: var(--good); } .rb-sc.sl { color: var(--bad); } .rb-sc.st { color: #e9a03c; }
   body.mu-alt .mu-p .rb-alt2.both .rb-mt { opacity: 0; } body.mu-alt .mu-p .rb-alt2.both .rb-sc { opacity: 1; }
   #rumblin-view.rb-alt .rb-alt2.both .rb-mt { opacity: 0; }
   #rumblin-view.rb-alt .rb-alt2.both .rb-sc { opacity: 1; }
@@ -11222,7 +11224,7 @@
       meta = (p.game_minutes_left != null ? p.game_minutes_left + "m" : "") + (p.game_score ? (p.game_minutes_left != null ? " · " : "") + p.game_score : "");
       // Time left and score share one spot and fade back and forth (see the rb-alt timer).
       var hasT = p.game_minutes_left != null, hasS = !!p.game_score;
-      metaHtml = '<span class="rb-alt2' + (hasT && hasS ? " both" : "") + '">' + (hasT ? '<span class="rb-mt">' + p.game_minutes_left + "m</span>" : "") + (hasS ? '<span class="rb-sc">' + escapeHtml(p.game_score) + "</span>" : "") + "</span>";
+      metaHtml = '<span class="rb-alt2' + (hasT && hasS ? " both" : "") + '">' + (hasT ? '<span class="rb-mt">' + p.game_minutes_left + "m</span>" : "") + (hasS ? '<span class="rb-sc ' + rbScCls(p.game_score) + '">' + escapeHtml(p.game_score) + "</span>" : "") + "</span>";
       metaShort = metaHtml;
     } else if (status === "complete") {
       meta = "Final"; metaShort = "F";
@@ -11828,6 +11830,8 @@
     out = mir ? spr + imp : imp + spr;   // (implied score then spread; the right side reads the other way round)
     return out ? '<span class="mu-ln2">' + out + "</span>" : "";
   }
+  // the live score reads "his team - the other team": green while his team leads, red while it trails, yellow when tied
+  function rbScCls(sc) { var m = /^(\d+)\D+(\d+)$/.exec(String(sc || "")); return m ? (+m[1] > +m[2] ? "sw" : +m[1] < +m[2] ? "sl" : "st") : ""; }
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
     if (!p) return '<div class="mu-p ' + side + ' empty"></div>';
     var st = p.game_status, out = !!struck || rbRuledOut(p), live = st === "in_progress" && !out;
@@ -11835,7 +11839,7 @@
     var wxDome = !!(p.game_wx && p.game_wx.dome), wxs = weatherEmoji(p.game_wx, st === "complete"), wxN = "";
     if (rbxOn() && p.player_id) { wxs = ""; }   // Rum Bowl: no weather or dome icons, the sprite shows the conditions itself
     if (true) {
-      if (st === "in_progress") { when = p.game_minutes_left != null ? p.game_minutes_left + "m rem." : "live"; if (p.game_minutes_left != null && p.game_score) whenAlt = '<span class="rb-alt2 both"><span class="rb-mt">' + escapeHtml(when) + '</span><span class="rb-sc">' + escapeHtml(p.game_score) + "</span></span>"; }   // the time left and the score take turns in the same spot
+      if (st === "in_progress") { when = p.game_minutes_left != null ? p.game_minutes_left + "m rem." : "live"; if (p.game_minutes_left != null && p.game_score) whenAlt = '<span class="rb-alt2 both"><span class="rb-mt">' + escapeHtml(when) + '</span><span class="rb-sc ' + rbScCls(p.game_score) + '">' + escapeHtml(p.game_score) + "</span></span>"; }   // the time left and the score take turns in the same spot
       else if (st === "pre_game") when = rbShortStart(p.game_start_ms);
       else if (st !== "complete" && !(kind === "fut" && !(state.future.weeks[week] && state.future.weeks[week].hasSched))) when = "Bye";
     }
@@ -11875,8 +11879,8 @@
   function muFitFinNames() {
     muPaintProj();
     [].forEach.call(document.querySelectorAll(".mu-pm"), function (n) {   // the info line shrinks to fit instead of ending in an ellipsis
-      n.style.fontSize = ""; var fs = parseFloat(getComputedStyle(n).fontSize);
-      while (n.scrollWidth > n.clientWidth + 0.5 && fs > 7) { fs -= 0.25; n.style.fontSize = fs + "px"; }
+      n.style.fontSize = ""; var fs = parseFloat(getComputedStyle(n).fontSize), l1 = n.querySelector(".mu-ln1") || n, clip = function () { return n.scrollWidth > n.clientWidth + 0.5 || l1.scrollWidth > l1.clientWidth + 0.5; };   // the first line clips its own overflow, so it is measured too (the score and time were being cut off)
+      while (clip() && fs > 7) { fs -= 0.25; n.style.fontSize = fs + "px"; }
     });
     [].forEach.call(document.querySelectorAll(".mu-p .mu-pn"), function (n) {
       n.style.fontSize = ""; var fs = parseFloat(getComputedStyle(n).fontSize), rg = document.createRange(), over = function () { rg.selectNodeContents(n); return rg.getBoundingClientRect().width > n.getBoundingClientRect().width + 0.05; };
