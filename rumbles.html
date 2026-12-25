@@ -1425,11 +1425,11 @@
   .mu-wpw { grid-column: 1 / -1; position: relative; }
   .mu-wp { flex: none; font-weight: 800; font-size: 0.7rem; } .mu-wp.g { color: var(--good); } .mu-wp.r { color: var(--bad); } .mu-wp.y { color: #f0b429; }
   .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; }
-  .mu-live { border-top: 1px solid var(--panel-border); padding: 6px 10px 8px; }
+  .mu-live { border-top: 1px solid var(--panel-border); padding: 6px 10px 8px; } .mu-live.lp { padding: 2px 10px 3px; }
   .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 4px; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
   .mu-lgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
-  .mu-lr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; padding: 3px 0; align-items: baseline; } .mu-lr.r { text-align: right; } .mu-lr.r .mu-ln { order: 2; } .mu-lr.r .mu-la { order: 1; } .mu-lr.r .mu-lg2 { order: 4; } .mu-lr.r .mu-lj { order: 3; }
-  .mu-lr.r { grid-template-columns: auto minmax(0, 1fr); }
+  .mu-lr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 6px; padding: 1px 0; align-items: baseline; line-height: 1.2; } .mu-lr.r { text-align: right; grid-template-columns: auto auto minmax(0, 1fr); } .mu-lr.r .mu-ln { order: 3; } .mu-lr.r .mu-la { order: 2; } .mu-lr.r .mu-lj { order: 1; }
+  .mu-ln i { font-style: normal; font-weight: 600; font-size: 0.56rem; color: var(--text-dim); margin: 0 0 0 5px; } .mu-lr.r .mu-ln i { margin: 0 0 0 5px; }
   .mu-ln { font-size: 0.74rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-la { font-size: 0.8rem; font-weight: 800; color: var(--good); font-variant-numeric: tabular-nums; }
   .mu-lg2, .mu-lj { font-size: 0.56rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mu-lnone { font-size: 0.65rem; color: var(--text-dim); padding: 2px 0; }
@@ -12308,9 +12308,9 @@
       var rows = t.players.filter(function (p) { return p.game_status === "in_progress" && !rbRuledOut(p) && !(isOutStatus(p.injury_status) && !p.replacement); }).map(function (p) {
         any = true;
         var ml = p.game_minutes_left != null ? p.game_minutes_left + "m" : "", gl = ml + (p.game_score ? (ml ? " · " : "") + p.game_score : "");
-        return '<div class="mu-lr' + (i ? " r" : "") + '"><span class="mu-ln">' + escapeHtml(p.short_name || p.name) + '</span><span class="mu-la">' + num(p.actual).toFixed(2) + '</span><span class="mu-lg2">' + escapeHtml(gl) + '</span><span class="mu-lj">proj ' + num(p.proj).toFixed(2) + "</span></div>";
+        return '<div class="mu-lr' + (i ? " r" : "") + '" title="' + escapeHtml(gl) + '"><span class="mu-ln">' + escapeHtml(p.short_name || p.name) + (ml ? "<i>" + escapeHtml(ml) + "</i>" : "") + '</span><span class="mu-la">' + num(p.actual).toFixed(2) + '</span><span class="mu-lj">' + num(p.proj).toFixed(2) + "</span></div>";
       }).join("");
-      cols += '<div class="mu-lc' + (i ? " r" : "") + '">' + (rows || '<div class="mu-lnone">No one live</div>') + "</div>";
+      cols += '<div class="mu-lc' + (i ? " r" : "") + '">' + rows + "</div>";   // (an empty side stays empty)
     });
     var ids = {}; sides.forEach(function (t) { ids[t.rid] = t; });
     var items = (state.feed || []).filter(function (f) { return ids[f.rid]; }), now = Date.now();
@@ -12319,7 +12319,7 @@
       var tm = new Date(f.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s*[AP]M$/i, "");
       return '<div class="mu-fr' + (now - f.ts < 4000 ? " new" : "") + '"><span class="mu-ft">' + escapeHtml(tm) + '</span><span class="mu-fp"><b>' + escapeHtml(f.n || "") + "</b> " + rbPlayHtml(f.p) + '</span><span class="mu-fm">' + escapeHtml(ids[f.rid].name) + '</span><span class="mu-fd ' + (f.d > 0 ? "gain" : "loss") + '">' + (f.d > 0 ? "+" : "−") + Math.abs(f.d).toFixed(2) + "</span></div>";
     }).join("");
-    return '<div class="mu-live">' + (open ? "" : '<div class="mu-lh">Live players</div><div class="mu-lgrid">' + cols + "</div>") + (!open ? "" :   // an open card has every starter listed below, so only the score feed is added
+    return '<div class="mu-live' + (open ? "" : " lp") + '">' + (open ? "" : '<div class="mu-lgrid">' + cols + "</div>") + (!open ? "" :   // an open card has every starter listed below, so only the score feed is added
       '<div class="mu-lh">Score feed' + (items.length > 5 ? "<small>latest 5 of " + items.length + " \u00b7 scroll for more</small>" : "") + "</div>" + (feed ? '<div class="mu-fscroll" data-k="' + L.rid + '">' + feed + "</div>" : '<div class="mu-lnone">No scoring yet. New points show up within 30 seconds of a play.</div>')) + "</div>";
   }
   function muCardEl(L, R, kind, week, open) {
