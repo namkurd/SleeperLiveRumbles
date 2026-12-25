@@ -4429,7 +4429,8 @@
         // that first. Joined back in at the very end of this function (see
         // the final .then() below) so callers awaiting loadLive() also see
         // state.lastWeek populated by the time render() runs.
-        lastWeekStart = function () { return loadLastWeekBreakdown(season, seasonType, leagueIdForLastWeek, maxCompleted); };
+        var lastDoneWk = maxCompleted;   // moved on below once the week being tracked is known (playoff weeks count)
+        lastWeekStart = function () { return loadLastWeekBreakdown(season, seasonType, leagueIdForLastWeek, lastDoneWk); };
 
         // Sleeper's own "current week" pointer (state.week) is NOT a
         // reliable signal for which week this page should be live-
@@ -4467,7 +4468,17 @@
         // through Sleeper's pointer eventually catching up, right up until
         // build_rumbles.py itself finalizes it -- rather than abandoning it
         // early just because Sleeper's own bookkeeping moved on first.
-        var targetWeek = maxCompleted + 1;
+        // The weeks after the regular season (the league's playoff weeks) never enter weeks_completed; the nightly build keeps each one that is over in
+        // extra_weekly instead. They count as finalized too, or this page would stay on the first playoff week for the rest of the season.
+        var maxFinal = maxCompleted;
+        Object.keys((state.history && state.history.extra_weekly) || {}).forEach(function (w) { if (Number(w) > maxFinal) maxFinal = Number(w); });
+        var targetWeek = maxFinal + 1;
+        // If the build is stuck (or the week that just ended is not in the file yet and Sleeper has already moved on by more than one week) never sit
+        // more than a week behind Sleeper's own pointer: a stale file must not freeze the page on a week that ended days ago.
+        var ptr = Number(nflState.leg || nflState.week) || 0;
+        if (ptr - 1 > targetWeek) targetWeek = ptr - 1;
+        if (targetWeek > 18) targetWeek = 18;
+        lastDoneWk = targetWeek - 1;
         // targetWeek can never itself already be in historyWeeksDone (it's
         // defined as one past the max of that very list), so the only
         // remaining gate is season type -- no live tracking during the
