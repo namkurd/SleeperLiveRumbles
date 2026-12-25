@@ -1425,16 +1425,16 @@
   .mu-wpw { grid-column: 1 / -1; position: relative; }
   .mu-wp { flex: none; font-weight: 800; font-size: 0.7rem; } .mu-wp.g { color: var(--good); } .mu-wp.r { color: var(--bad); } .mu-wp.y { color: #f0b429; }
   .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; }
-  .mu-live { border-top: 1px solid var(--panel-border); padding: 3px 10px 2px; } .mu-live.lp { padding: 2px 10px 3px; }
-  .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 1px; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .mu-live { border-top: 1px solid var(--panel-border); padding: 2px 10px 1px; } .mu-live.lp { padding: 2px 10px 3px; }
+  .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 0.5rem; line-height: 1.2; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
   .mu-lgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
   .mu-lr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 6px; padding: 1px 0; align-items: baseline; line-height: 1.2; } .mu-lr.r { text-align: right; grid-template-columns: auto auto minmax(0, 1fr); } .mu-lr.r .mu-ln { order: 3; } .mu-lr.r .mu-la { order: 2; } .mu-lr.r .mu-lj { order: 1; }
   .mu-ln i { font-style: normal; font-weight: 600; font-size: 0.56rem; color: var(--text-dim); margin: 0 0 0 5px; } .mu-lr.r .mu-ln i { margin: 0 0 0 5px; }
   .mu-ln { font-size: 0.74rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-la { font-size: 0.8rem; font-weight: 800; color: var(--good); font-variant-numeric: tabular-nums; }
   .mu-lg2, .mu-lj { font-size: 0.56rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mu-lnone { font-size: 0.65rem; color: var(--text-dim); padding: 2px 0; }
-  .mu-fscroll { max-height: 5.5rem; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  .mu-fr { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; gap: 0 6px; align-items: center; height: 1.1rem; box-sizing: border-box; padding: 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 40%, transparent); font-size: 0.64rem; line-height: 1; }
+  .mu-fscroll { max-height: 3rem; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .mu-fr { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto auto; gap: 0 6px; align-items: center; height: 1rem; box-sizing: border-box; padding: 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 40%, transparent); font-size: 0.64rem; line-height: 1; }
   .mu-fr.new { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .mu-ft, .mu-fm { font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; } .mu-fp { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-fp .neg { color: var(--bad); }
   .mu-fd { font-weight: 800; font-variant-numeric: tabular-nums; } .mu-fd.gain { color: var(--good); } .mu-fd.loss { color: var(--bad); }
@@ -1484,8 +1484,7 @@
   .mu-p.rbx:not(:has(.mu-pj)) .mu-ps { grid-row: 1 / span 2; align-self: center; }
   .mu-p.rbx:not(:has(.mu-pm)) .mu-pnw { grid-row: 1 / span 2; align-self: center; }
   .mu-ic { grid-column: 1; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
-  .mu-p.rbx.bn .mu-pnw { flex-wrap: wrap; row-gap: 1px; align-items: center; } .mu-p.rbx.bn .mu-pnw > .mu-wxn { order: 1; } .mu-p.rbx.bn .mu-pnw > .mu-pn { order: 2; flex: 1 0 100%; max-width: 100%; }   /* a benched man has the room: the weather, then his whole name, then the game line (his position is the pill in the middle, as for a starter) */
-  .mu-p.rbx.bn .mu-pnw > .mu-out, .mu-p.rbx.bn .mu-pnw > .mu-inj { order: 1; } .mu-p.rbx.bn .mu-ps, .mu-p.rbx.bn .mu-pj { align-self: center; }
+  .mu-p.rbx.bn .mu-ps, .mu-p.rbx.bn .mu-pj { align-self: center; }   /* a benched row is built exactly like a starter's (flags and weather beside the name), so every row is the same height */
   .mu-p.rbx.bn .mu-ic { height: calc(var(--rbs, 34px) * 0.8); width: calc(var(--rbw, 36px) * 0.8); }
   .mu-ic canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   .mu-pop { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font-size: 0.78rem; font-weight: 900; color: var(--good); text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; animation: mu-pop 1.9s ease-out forwards; white-space: nowrap; z-index: 3; } .mu-pop.neg { color: var(--bad); } .mu-pop small { display: block; font-size: 0.5rem; font-weight: 700; color: #e8ecf5; text-align: center; }
@@ -12331,7 +12330,7 @@
       return '<div class="mu-fr' + (now - f.ts < 4000 ? " new" : "") + '"><span class="mu-ft">' + escapeHtml(tm) + '</span><span class="mu-fp"><b>' + escapeHtml(f.n || "") + "</b> " + rbPlayHtml(f.p) + '</span><span class="mu-fm">' + escapeHtml(ids[f.rid].name) + '</span><span class="mu-fd ' + (f.d > 0 ? "gain" : "loss") + '">' + (f.d > 0 ? "+" : "−") + Math.abs(f.d).toFixed(2) + "</span></div>";
     }).join("");
     return '<div class="mu-live' + (open ? "" : " lp") + '">' + (open ? "" : '<div class="mu-lgrid">' + cols + "</div>") + (!open ? "" :   // an open card has every starter listed below, so only the score feed is added
-      '<div class="mu-lh">Score feed' + (items.length > 5 ? "<small>latest 5 of " + items.length + " \u00b7 scroll for more</small>" : "") + "</div>" + (feed ? '<div class="mu-fscroll" data-k="' + L.rid + '">' + feed + "</div>" : '<div class="mu-lnone">No scoring yet. New points show up within 30 seconds of a play.</div>')) + "</div>";
+      '<div class="mu-lh">Score feed' + (items.length > 3 ? "<small>latest 3 of " + items.length + " \u00b7 scroll for more</small>" : "") + "</div>" + (feed ? '<div class="mu-fscroll" data-k="' + L.rid + '">' + feed + "</div>" : '<div class="mu-lnone">No scoring yet. New points show up within 30 seconds of a play.</div>')) + "</div>";
   }
   function muCardEl(L, R, kind, week, open) {
     var el = document.createElement("div"), col = rbColor(L.rid), wp = muWinPct(L, R, kind), done = kind === "past" || (kind === "live" && state.live && state.live.weekFinal);
