@@ -1624,6 +1624,7 @@
   .rb-alt2.both > span { opacity: 0; } .rb-alt2[data-a="0"] > .p0, .rb-alt2[data-a="1"] > .p1, .rb-alt2[data-a="2"] > .p2 { opacity: 1; }
   .mu-p .rb-alt2 > span { text-align: right; } .mu-p.r .rb-alt2 > span { text-align: left; }   /* whichever of the time and the score is showing sits flush against the opponent it follows, mirrored on the right side */
   .rbsv.sw { color: var(--good); } .rbsv.sl { color: var(--bad); } .rbsv.st { color: #e9a03c; }
+.rbc-g { color: var(--good); } .rbc-y { color: #e9a03c; } .rbc-r { color: var(--bad); }
   .rbfp.zr { color: var(--bad); } .rbfp.zg { color: var(--good); } .rbfp.zy { color: #e9a03c; }   /* red zone, green zone (21-40 from the goal), backed up inside his own 10 */
   .rb-compact td { line-height: 1.25; }
   .rb-grid.totals { --rb-cardw: 190px; }
@@ -11847,10 +11848,18 @@
   }
   // the live score reads "his team - the other team": green while his team leads, red while it trails, yellow when tied
   // a live game's line: "10-7 25m" (score coloured by the lead, then minutes left), fading to the down and distance when the feed has it
+  // down and distance, each coloured by how it sits for the offense. The down: 1st green, 2nd yellow, 3rd and 4th red. The distance is judged against the down, so it says whether he is on schedule:
+  // 1st: 10 or fewer green, up to 15 yellow, more red; 2nd: 4 or fewer green, up to 7 yellow, more red; 3rd: 3 or fewer green, up to 6 yellow, more red; 4th: 2 or fewer green, up to 4 yellow, more red; goal to go green
+  function rbDdHtml(dd) {
+    var m = /^(\d)\D{2} & (\d+|Goal)$/i.exec(String(dd || "").trim()); if (!m) return escapeHtml(dd);
+    var d = +m[1], g = m[2], y = /goal/i.test(g) ? 0 : +g, T = { 1: [10, 15], 2: [4, 7], 3: [3, 6], 4: [2, 4] }[d] || [3, 6];
+    var dc = d === 1 ? "g" : d === 2 ? "y" : "r", yc = y <= T[0] ? "g" : y <= T[1] ? "y" : "r";
+    return '<span class="rbc-' + dc + '">' + ["1st", "2nd", "3rd", "4th"][d - 1] + "</span> &amp; <span class=\"rbc-" + yc + '">' + escapeHtml(g) + "</span>";
+  }
   var RBPH = 0;   // the live line rotates through its parts every three seconds
   function rbLiveHtml(p) {
     var t = p.game_minutes_left != null ? p.game_minutes_left + "m" : "", sc = p.game_score ? '<span class="rbsv ' + rbScCls(p.game_score) + '">' + escapeHtml(p.game_score) + "</span>" : "", a = [sc, t].filter(Boolean).join(" ") || "live";
-    var parts = [a]; if (p.game_dd) parts.push(escapeHtml(p.game_dd));
+    var parts = [a]; if (p.game_dd) parts.push(rbDdHtml(p.game_dd));
     if (p.game_fp) { var z = p.game_fp.tg == null ? "" : p.game_fp.tg <= 20 ? "zr" : p.game_fp.tg <= 40 ? "zg" : p.game_fp.tg >= 90 ? "zy" : ""; parts.push('<span class="rbfp ' + z + '" title="' + (z === "zr" ? "Red zone" : z === "zg" ? "Green zone" : z === "zy" ? "Backed up" : "Ball position") + '">' + escapeHtml(p.game_fp.txt) + "</span>"); }
     return parts.length < 2 ? a : '<span class="rb-alt2 both" data-n="' + parts.length + '" data-a="' + (RBPH % parts.length) + '">' + parts.map(function (x, k) { return '<span class="p' + k + '">' + x + "</span>"; }).join("") + "</span>";
   }
