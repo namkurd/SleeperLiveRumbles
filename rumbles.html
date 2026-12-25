@@ -5247,7 +5247,7 @@
       // mode is untouched -- it already shows a real forward-looking
       // pregame projection before kickoff, which IS useful information on
       // its own.
-      var showLastWeekPoints = state.mode === "actual" && !kickoffStarted;
+      var showLastWeekPoints = state.mode === "actual" && !kickoffStarted && !regOver;   // (a playoff week: the 'last' counted week is two weeks back, so show this week's own zeros instead)
       var thisWeekRumbles = showLastWeekPoints
         ? num(s.last_completed_week_rumbles)
         : (rumblesSourceInfo ? rumblesSourceInfo.rumbles : num(s.last_completed_week_rumbles));
@@ -5309,6 +5309,7 @@
         rumbles: combinedRumbles,
         rumble_pct: pct,
         this_week: thisWeekRumbles,
+        this_week_na: !!regOver,   // no Rumbles are awarded in a playoff week
         this_week_points: thisWeekPoints,
         // Same value for every row -- render() reads it off row 0 (or just
         // recomputes the same state.mode/kickoffStarted check itself) to
@@ -6283,7 +6284,7 @@
     // module-level string that updateHeaderSortIndicators() (just below)
     // renders into the <th> every call, so it must be set before that
     // call runs, every render -- not just once.
-    var pregameActualLabels = state.mode === "actual" && !(state.live && state.live.hasKickedOff);
+    var pregameActualLabels = state.mode === "actual" && !(state.live && state.live.hasKickedOff) && !(state.live && Number(state.live.week) > regSeasonLastWeek());
     var histWeek = state.shownHistoricalWeek;
     var fShown = state.futureShown;
     COLUMNS.this_week_points.label = fShown != null ? "Wk " + fShown + " Pts" : histWeek != null ? "Wk " + histWeek + " Pts" : (pregameActualLabels ? "Pts Last Week" : "Pts This Week");
@@ -6404,7 +6405,7 @@
           '<td class="rank">' + renderRankChange(r.rank_change) + '<span class="rank-num">' + r.rank + "</span></td>" +
           '<td class="manager">' + (poMk[r.roster_id] ? poMarkerHtml(poMk[r.roster_id]) : "") + nameHtml + "</td>" +
           '<td class="rumbles">' + r.rumbles.toFixed(0) + "</td>" +
-          '<td class="thisweek"' + thisWeekCellAttrs + ">" + r.this_week.toFixed(0) + "</td>" +
+          '<td class="thisweek"' + thisWeekCellAttrs + ">" + (r.this_week_na ? "\u2013" : r.this_week.toFixed(0)) + "</td>" +
           "<td" + ptsCellAttrs + ">" + fl(flapNs + r.roster_id + ":p", r.this_week_points.toFixed(2), { pop: state.mode === "actual" ? "act" : "cr", cr: r.roster_id }) + (r.this_week_points_live ? liveBadgeHtml(r) : "") + ptsAsteriskHtml + "</td>" +
           epaCellHtml(r.epaInfo, r.roster_id) +
           "<td>" + r.rumble_pct.toFixed(1) + "%</td>" +
