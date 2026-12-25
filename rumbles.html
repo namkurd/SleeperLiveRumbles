@@ -12265,7 +12265,18 @@
       if (ix < 0) side.st.forEach(function (x, i) { if (ix < 0 && x.position === "QB") ix = i; });
       return ix < 0 ? side.st.length - 1 : ix;
     };
-    var ia = anchor(a, L), ib = anchor(b, R), struckL = function (p) { return a.inj && String(p.player_id) === a.inj && a.rp.length > 0; }, struckR = function (p) { return b.inj && String(p.player_id) === b.inj && b.rp.length > 0; };
+    var ia = anchor(a, L), ib = anchor(b, R);
+    // lineups are built differently (an extra flex, a different flex mix), so by position alone the kicker or defense could land opposite an RB or a TE: the kickers always face each other and so do the defenses, and a team with none leaves that side empty
+    (function () {
+      var isKD = function (x) { return x && (x.position === "K" || x.position === "DEF"); };
+      var core = function (side) { return side.st.filter(function (x) { return !isKD(x); }); }, grp = function (side, pos) { return side.st.filter(function (x) { return x.position === pos; }); };
+      var ca = core(a), cb = core(b), na = Math.max(ca.length, cb.length), ka = grp(a, "K"), kb = grp(b, "K"), da = grp(a, "DEF"), db = grp(b, "DEF");
+      var pad = function (list, n) { var o = list.slice(); while (o.length < n) o.push(undefined); return o; };
+      var nk = Math.max(ka.length, kb.length), nd = Math.max(da.length, db.length);
+      a.st = pad(ca, na).concat(pad(ka, nk), pad(da, nd)); b.st = pad(cb, na).concat(pad(kb, nk), pad(db, nd));
+      if (ia >= ca.length) ia = Math.max(0, ca.length - 1); if (ib >= cb.length) ib = Math.max(0, cb.length - 1);
+    })();
+    var struckL = function (p) { return a.inj && String(p.player_id) === a.inj && a.rp.length > 0; }, struckR = function (p) { return b.inj && String(p.player_id) === b.inj && b.rp.length > 0; };
     for (var i = 0; i < Math.max(a.st.length, b.st.length); i++) {
       var pa = a.st[i], pb = b.st[i];
       h += '<div class="mu-row">' + muPlayerHtml(pa, "l", kind, stats, pa && struckL(pa), false, week) + muSlotBadge(null, pa, pb) + muPlayerHtml(pb, "r", kind, stats, pb && struckR(pb), false, week) + "</div>";
