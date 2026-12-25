@@ -2208,7 +2208,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/wpbar.js?v=29"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=29"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -11893,7 +11893,8 @@
   // ---------------------------------------------------------------------------
   var muCur = {}, muSlotCtx = "";
   var rbx = { reg: {}, on: false };
-  try { rbx.on = localStorage.getItem("dtf.rbx") === "1"; } catch (e) { /* off */ }
+  /* on by default; a manager who switched it off stays off */
+  try { rbx.on = localStorage.getItem("dtf.rbx") !== "0"; } catch (e) { /* off */ }
   function rbxOn() { return rbx.on && !ARCHIVE && !OTHER; }
   var rbxCvs = null;
   function rbxHex(c) {   // any CSS colour (a var(--x), hsl(...)) as #rrggbb
