@@ -1486,7 +1486,10 @@
   .mu-ic { grid-column: 1; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
   .mu-p.rbx.bn .mu-ps, .mu-p.rbx.bn .mu-pj { align-self: center; }   /* a benched row is built exactly like a starter's (flags and weather beside the name), so every row is the same height */
   .mu-p.rbx.bn .mu-ic { height: calc(var(--rbs, 34px) * 0.8); width: calc(var(--rbw, 36px) * 0.8); }
-  .mu-ic.on { border-radius: 4px; box-shadow: 0 0 7px 1px rgba(242, 194, 48, 0.42); }   /* a very quiet gold glow while his team has the ball (a defense: while the other team does) */
+  .mu-ic.on { border-radius: 4px; background: rgba(242, 194, 48, 0.13); box-shadow: 0 0 0 1.5px rgba(242, 194, 48, 0.8), 0 0 8px 1px rgba(242, 194, 48, 0.4); }   /* his team has the ball (a defense: while the other team does): a thin gold ring and a faint wash, steady, no animation */
+  .mu-ic.on[data-f="off"]::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 11px; height: 7px; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #b7743a 0 55%, #8a4a2a 100%); box-shadow: 0 0 0 1px #2a1608, 0 1px 2px rgba(0,0,0,.5); transform: rotate(-35deg); pointer-events: none; z-index: 3; }   /* a small football on the corner: the same ball as the one by his name */
+  .mu-ic.on[data-f="off"]::before { content: ""; position: absolute; right: 2px; bottom: 2px; width: 5px; height: 1px; background: #fff; transform: rotate(-35deg); z-index: 4; pointer-events: none; }
+  .mu-ic.on[data-f="def"] { background: rgba(143, 179, 217, 0.12); box-shadow: 0 0 0 1.5px rgba(143, 179, 217, 0.75), 0 0 8px 1px rgba(143, 179, 217, 0.35); }   /* the defense: the same ring in steel blue, matching the fence by his name */   /* a very quiet gold glow while his team has the ball (a defense: while the other team does) */
   .mu-ic[data-st="complete"] canvas { filter: grayscale(1) brightness(0.82); }   /* his game is over: the sprite loses its colour */
   .mu-ic canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
   .mu-pop { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); font-size: 0.78rem; font-weight: 900; color: var(--good); text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; animation: mu-pop 1.9s ease-out forwards; white-space: nowrap; z-index: 3; } .mu-pop.neg { color: var(--bad); } .mu-pop small { display: block; font-size: 0.5rem; font-weight: 700; color: #e8ecf5; text-align: center; }
@@ -2212,7 +2215,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=35"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=36"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -9652,6 +9655,7 @@
     });
     var r = DTFWP.pick(ps); if (!r) return r;
     r.field = (t.players || []).some(function (p) { return p.player_id && !p.replacement && p.field && String(p.game_status || "") === "in_progress" && !rbRuledOut(p); });   // anyone of his on the field right now
+    r.ball = (t.players || []).some(function (p) { return p.player_id && !p.replacement && p.field === "off" && String(p.game_status || "") === "in_progress" && !rbRuledOut(p); });   // one of his offensive players has the ball right now: the runner carries a ball marker
     return r;
   }
   var fbOwn = null;
@@ -10870,7 +10874,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=51").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=52").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
