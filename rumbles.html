@@ -2216,7 +2216,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=37"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=39"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -3213,6 +3213,7 @@
       game_opp: (game && game.opp) || null, game_home: game ? !!game.home : null, game_wx: (game && game.wx) || null,
       // Live games only: minutes left and "team-opponent" score.
       game_minutes_left: game && game.status === "in_progress" && game.minutesLeft != null ? game.minutesLeft : null,
+      game_half: !!(game && game.status === "in_progress" && game.half),
       game_score: (game && game.status === "in_progress" && game.score) || null,
       game_dd: (game && game.status === "in_progress" && game.dd) || null,
       game_fp: (game && game.status === "in_progress" && game.fp) || null,
@@ -3373,6 +3374,16 @@
     return frac;
   }
 
+  // Halftime: Sleeper's own halftime status or quarter marker, or the second quarter run down to 0:00. Nobody has the ball then.
+  function isHalf(g, meta) {
+    var st = String((g && g.status) || (meta && meta.status) || "").toLowerCase(), q = String((meta && meta.quarter) || "").toUpperCase();
+    if (st.indexOf("half") !== -1 || q === "H" || q.indexOf("HALF") !== -1) return true;
+    var rem = String((meta && meta.time_remaining) || "");
+    return parseInt(meta && meta.quarter_num, 10) === 2 && /^0?0:00$/.test(rem);
+  }
+  // The label for the time left: "Half" at the break, else the minutes ("23m"), "" when unknown.
+  function mlLab(p) { return p.game_half ? "Half" : mlLab(p); }
+
   // Game minutes left, rounded: the rest of regulation (halftime reads 30),
   // or what's left of overtime. null when the clock can't be read.
   function gameMinutesLeft(meta) {
@@ -3456,8 +3467,9 @@
       var base = { status: status, startTimeMs: startTimeMs, remainingFraction: remFrac, wx: gameWeather(meta),
         minutesLeft: live ? gameMinutesLeft(meta) : null,
         // Team (abbreviation) that has the ball right now; "" between plays or when Sleeper doesn't say.
-        poss: live ? String(meta.possession || g.possession || "").toUpperCase() : "",
-        dd: live ? downDist(meta) : "", fp: live ? fieldPos(meta, String(meta.possession || g.possession || "").toUpperCase()) : null };   // "2nd & 7", when Sleeper's feed carries the down and distance
+        half: live && isHalf(g, meta),
+        poss: live && !isHalf(g, meta) ? String(meta.possession || g.possession || "").toUpperCase() : "",
+        dd: live ? downDist(meta) : "", fp: live && !isHalf(g, meta) ? fieldPos(meta, String(meta.possession || g.possession || "").toUpperCase()) : null };   // "2nd & 7", when Sleeper's feed carries the down and distance
       // Each team's own copy carries its score first ("27-20" for the
       // team that has 27), for the live columns in the points tooltip.
       var scoreFor = function (mine, theirs) {
@@ -9220,7 +9232,7 @@
   function rbScenPlayerRows(list, withProj, kp, noPop) {
     return list.map(function (p) {
       var st = p.game_status, meta;
-      if (st === "in_progress") meta = (p.game_minutes_left != null ? p.game_minutes_left + "m" : "") + (p.game_score ? (p.game_minutes_left != null ? " · " : "") + p.game_score : "");
+      if (st === "in_progress") meta = (mlLab(p)) + (p.game_score ? (mlLab(p) ? " · " : "") + p.game_score : "");
       else if (st === "complete") meta = "Final";
       else meta = formatGameStartLabel(p.game_start_ms);
       var a = num(p.actual), pre = st === "pre_game";
@@ -11243,7 +11255,7 @@
     var live = status === "in_progress";
     var meta = "", metaShort = "", metaHtml = null, slotColor = null;
     if (live) {
-      meta = (p.game_minutes_left != null ? p.game_minutes_left + "m" : "") + (p.game_score ? (p.game_minutes_left != null ? " · " : "") + p.game_score : "");
+      meta = (mlLab(p)) + (p.game_score ? (mlLab(p) ? " · " : "") + p.game_score : "");
       // Time left and score share one spot and fade back and forth (see the rb-alt timer).
       metaHtml = rbLiveHtml(p);
       metaShort = metaHtml;
@@ -11425,7 +11437,7 @@
         if (p.game_status !== "in_progress" || rbRuledOut(p)) return;
         if (isOutStatus(p.injury_status) && !p.replacement) return;
         var a = num(p.actual), j = num(p.proj);
-        var ml = p.game_minutes_left != null ? p.game_minutes_left + "m" : "";
+        var ml = mlLab(p);
         var gl = ml + (p.game_score ? (ml ? " \u00b7 " : "") + p.game_score : "");
         var gs = ml + (p.game_score ? (ml ? " " : "") + p.game_score : "");
         rows.push({ id: p.player_id, g: p.game_minutes_left != null ? p.game_minutes_left : 999, gl: gl, gs: gs, p: p.short_name || p.name, full: p.name, pos: p.replacement ? "QB+" : p.position, m: t.name, rid: t.rid, a: a, j: j, fld: p.field });
@@ -11863,7 +11875,7 @@
   }
   var RBPH = 0;   // the live line rotates through its parts every three seconds
   function rbLiveHtml(p) {
-    var t = p.game_minutes_left != null ? p.game_minutes_left + "m" : "", sc = p.game_score ? '<span class="rbsv ' + rbScCls(p.game_score) + '">' + escapeHtml(p.game_score) + "</span>" : "", a = [sc, t].filter(Boolean).join(" ") || "live";
+    var t = mlLab(p), sc = p.game_score ? '<span class="rbsv ' + rbScCls(p.game_score) + '">' + escapeHtml(p.game_score) + "</span>" : "", a = [sc, t].filter(Boolean).join(" ") || "live";
     var parts = [a]; if (p.game_dd) parts.push(rbDdHtml(p.game_dd));
     if (p.game_fp) { var z = p.game_fp.tg == null ? "" : p.game_fp.tg <= 20 ? "zr" : p.game_fp.tg <= 40 ? "zg" : p.game_fp.tg >= 90 ? "zy" : ""; parts.push('<span class="rbfp ' + z + '" title="' + (z === "zr" ? "Red zone" : z === "zg" ? "Green zone" : z === "zy" ? "Backed up" : "Ball position") + '">' + escapeHtml(p.game_fp.txt) + "</span>"); }
     return parts.length < 2 ? a : '<span class="rb-alt2 both" data-n="' + parts.length + '" data-a="' + (RBPH % parts.length) + '">' + parts.map(function (x, k) { return '<span class="p' + k + '">' + x + "</span>"; }).join("") + "</span>";
@@ -12359,7 +12371,7 @@
       if (!t) { cols += "<div></div>"; return; }
       var rows = t.players.filter(function (p) { return p.game_status === "in_progress" && !rbRuledOut(p) && !(isOutStatus(p.injury_status) && !p.replacement); }).map(function (p) {
         any = true;
-        var ml = p.game_minutes_left != null ? p.game_minutes_left + "m" : "", gl = ml + (p.game_score ? (ml ? " · " : "") + p.game_score : "");
+        var ml = mlLab(p), gl = ml + (p.game_score ? (ml ? " · " : "") + p.game_score : "");
         return '<div class="mu-lr' + (i ? " r" : "") + '" title="' + escapeHtml(gl) + '"><span class="mu-ln">' + escapeHtml(p.short_name || p.name) + (ml ? "<i>" + escapeHtml(ml) + "</i>" : "") + '</span><span class="mu-la">' + num(p.actual).toFixed(2) + '</span><span class="mu-lj">' + num(p.proj).toFixed(2) + "</span></div>";
       }).join("");
       cols += '<div class="mu-lc' + (i ? " r" : "") + '">' + rows + "</div>";   // (an empty side stays empty)
