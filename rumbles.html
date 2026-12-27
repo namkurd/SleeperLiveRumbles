@@ -8988,10 +8988,11 @@
   // still projected to add (their projection minus what they have). Each player's spread comes from
   // three seasons of Sleeper data (2023-2025, about 8,600 starter-level player-weeks, scored with this
   // league's rules): a player's points land about C x sqrt(projection)
-  // away from his projection, with C by position below. Spread scales with the points still to come,
+  // away from his projection, with C by position below, widened 1.55x so the percentage tracks Sleeper's own and
+  // matches how often this league's favourites actually won. Spread scales with the points still to come,
   // so it shrinks on its own as a game runs out. Teammates were barely correlated (about 0.07), so
   // players are treated as independent. A guide, not a promise.
-  var WIN_SD_C = { QB: 2.05, RB: 2.25, WR: 2.3, TE: 2.25, K: 1.85, DEF: 2.7 };
+  var WIN_SD_C = { QB: 3.18, RB: 3.49, WR: 3.57, TE: 3.49, K: 2.87, DEF: 4.19 };
   function rbNormCdf(z) {
     var t = 1 / (1 + 0.2316419 * Math.abs(z));
     var d = 0.3989423 * Math.exp(-z * z / 2);
