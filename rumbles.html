@@ -2232,7 +2232,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=40"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=41"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -10927,7 +10927,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=52").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=53").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -11968,12 +11968,16 @@
   function muFitFinNames() {
     muPaintProj();
     [].forEach.call(document.querySelectorAll(".mu-pm"), function (n) {   // the info line shrinks to fit instead of ending in an ellipsis
+      var fk = n.textContent + "|" + n.clientWidth; if (n._fk === fk) return;   // already fitted at this text and width: nothing to measure (this ran on every clock tick before)
       n.style.fontSize = ""; var fs = parseFloat(getComputedStyle(n).fontSize), l1 = n.querySelector(".mu-ln1") || n, clip = function () { return n.scrollWidth > n.clientWidth + 0.5 || l1.scrollWidth > l1.clientWidth + 0.5; };   // the first line clips its own overflow, so it is measured too (the score and time were being cut off)
       while (clip() && fs > 7) { fs -= 0.25; n.style.fontSize = fs + "px"; }
+      n._fk = fk;
     });
     [].forEach.call(document.querySelectorAll(".mu-p .mu-pn"), function (n) {
+      var fk = n.textContent + "|" + n.clientWidth; if (n._fk === fk) return;
       n.style.fontSize = ""; var fs = parseFloat(getComputedStyle(n).fontSize), rg = document.createRange(), over = function () { rg.selectNodeContents(n); return rg.getBoundingClientRect().width > n.getBoundingClientRect().width + 0.05; };
       while (over() && fs > 6.5) { fs -= 0.5; n.style.fontSize = fs + "px"; }
+      n._fk = fk;
     });
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { muFitFinNames(); });
