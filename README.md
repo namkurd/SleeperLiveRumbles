@@ -2258,3 +2258,5 @@ replace that manual process, but that's a future step.
 ## Matchups page (matchups.html)
 
 `matchups.html` is the dedicated Matchups page. It is **generated** from `rumbles.html` by `node build_matchups.js` (the workflow `matchups-build.yml` rebuilds it whenever `rumbles.html` changes on main), so it is the same engine and the same look as Rumble Central. Never edit it by hand. It adds a head start (the files and Sleeper calls its first draw needs are remembered on the device and requested all at once on the next visit), a loading screen, and sends the other tabs to Rumble Central. It writes `dtf.mu.hint` (when the manager's or his opponent's games are on), which lets the Hub Home and Rumble Central open straight on it. `node build_matchups.js --check` fails if the file is out of date.
+
+The loading screen's runner is one of the season's top 50 QB/RB/WR/TE, drawn by the same sprite engine as the roster players. The list is baked into `matchups.html` from `loader_players.json` (`python3 build_loader_players.py`, refreshed every Tuesday by the workflow), so nothing is fetched to draw him.

@@ -19,10 +19,24 @@
   function ok(u) { return u && (u.indexOf("https://api.sleeper.app/") === 0 || u.indexOf(location.origin + "/") === 0); }
   function tick() { P.done++; if (P.tick) P.tick(); }
   var saved = []; try { saved = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
-  saved.forEach(function (e) {
-    var u = abs(e && e.u); if (!ok(u) || pre[u]) return;
-    var p = orig(u, e.c ? { cache: e.c } : undefined); P.total++; p.then(tick, tick); pre[u] = { t: Date.now(), p: p };
-  });
+  function fire(u, c) {
+    u = abs(u); if (!ok(u) || pre[u]) return pre[u] && pre[u].p;
+    var p = orig(u, c ? { cache: c } : undefined); P.total++; p.then(tick, tick); pre[u] = { t: Date.now(), p: p }; return p;
+  }
+  saved.forEach(function (e) { if (e) fire(e.u, e.c); });
+  /* A first visit on a device that has never opened this page: the usual files and calls are baked in (this league's), and the ones that depend on
+     the week ({S} season, {W} week, {V} the week before) go the moment Sleeper says which week it is. */
+  if (!saved.length && !LID) {
+    var SEED = {"s":[["/data/fbkits.json",""],["/data/fbkit_themes.json",""],["/SleeperLiveRumbles/live_injury_captures.json","no-store"],["/SleeperLiveRumbles/injury_overrides.json","no-store"],["/SleeperLiveRumbles/seasons/index.json","no-store"],["/tools.json","no-cache"],["/SleeperLiveRumbles/rumbles_history.json","no-store"],["/SleeperLiveRumbles/live_qb_captures.json","no-store"],["/data/players_slim.json","no-store"],["/data/avatars/index.json","no-store"],["/data/myteam.json",""],["/data/looks.json",""],["/data/builds.json",""],["/data/skin.json",""],["/data/def_players.json",""],["/data/teamstyle.json",""],["/data/ratings.json",""],["/data/team_ratings.json",""],["/data/pressure.json",""],["/data/playbooks.json",""],["/data/tendencies.json",""],["/league.json",""],["/data/vo/index.json",""],["https://api.sleeper.app/v1/league/1389416556617801728","no-store"],["https://api.sleeper.app/v1/league/1389416556617801728/rosters","no-store"],["https://api.sleeper.app/v1/league/1389416556617801728/users","no-store"],["https://api.sleeper.app/v1/league/1389416556617801728/winners_bracket","no-store"],["https://api.sleeper.app/v1/league/1389416556617801728/losers_bracket","no-store"]],"w":[["https://api.sleeper.app/v1/league/1389416556617801728/matchups/{W}","no-store"],["https://api.sleeper.app/v1/league/1389416556617801728/matchups/{V}","no-store"],["https://api.sleeper.app/stats/nfl/{S}/{W}?season_type=regular&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF","no-store"],["https://api.sleeper.app/stats/nfl/{S}/{V}?season_type=regular&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF","no-store"],["https://api.sleeper.app/scores/nfl/regular/{S}/{W}","no-store"],["https://api.sleeper.app/projections/nfl/{S}/{W}?season_type=regular&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF","no-store"],["https://api.sleeper.app/projections/nfl/{S}/{V}?season_type=regular&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF","no-store"],["/data/dvp/{S}.json",""],["/data/realplays/w{W}.json",""]]};
+    SEED.s.forEach(function (e) { fire(e[0], e[1]); });
+    var sp = fire("https://api.sleeper.app/v1/state/nfl", "no-store");
+    if (sp) sp.then(function (r) { return r.clone().json(); }).then(function (st) {
+      var S = st && st.season, W = Number(st && st.week); if (!S || !W) return;
+      SEED.w.forEach(function (e) { fire(e[0].replace(/\{S\}/g, S).replace(/\{W\}/g, W).replace(/\{V\}/g, Math.max(1, W - 1)), e[1]); });
+    }).catch(function () {});
+  }
+  /* the pixel-player engine starts loading now, not when the page's own code gets round to asking (the loading screen and the win bar both use it) */
+  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=52"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   window.fetch = function (input, init) {
     var u = abs(typeof input === "string" ? input : input && input.url);
     var plain = u && (typeof input === "string" || (input && (!input.method || input.method === "GET"))) && (!init || (!init.method || init.method === "GET") && !init.headers && !init.body && !init.signal);
@@ -39,7 +53,6 @@
   };
 })();
 </script>
-<link rel="preload" as="script" href="/recap/matchup/retro.js?v=52">
 <style>
   /* Loading screen: a runner on a field, moved by the real requests finishing (Rumble Central's football metaphor, kept quiet). */
   #mls { position: fixed; inset: 0; z-index: 2147483200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
@@ -49,14 +62,15 @@
   #mls.out { opacity: 0; transform: scale(1.015); pointer-events: none; }
   .mls-k { font-size: .66rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: var(--text-dim, #98a0b3); }
   .mls-t { font-size: 1.7rem; font-weight: 800; letter-spacing: .01em; margin-top: -8px; }
-  .mls-f { position: relative; width: min(300px, 68vw); height: 14px; margin-top: 8px; border-radius: 3px; overflow: visible;
+  .mls-f { position: relative; width: min(300px, 68vw); height: 14px; margin-top: 74px; border-radius: 3px; overflow: visible;
     background: repeating-linear-gradient(90deg, #1d6a3b 0 12.5%, #195c33 12.5% 25%); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 6px 18px -8px rgba(0,0,0,.7); }
   .mls-f::before, .mls-f::after { content: ""; position: absolute; top: -3px; width: 3px; height: 20px; border-radius: 1px; background: #f97316; }
   .mls-f::before { left: -1px; } .mls-f::after { right: -1px; }
   .mls-los { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #3b82f6; box-shadow: 0 0 6px #3b82f6; opacity: .85; }
   .mls-tr { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 100%); border-radius: 3px 0 0 3px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.28)); }
-  .mls-r { position: absolute; left: calc(var(--p, 0) * 100%); bottom: 4px; width: 20px; height: 24px; margin-left: -10px; }
-  .mls-r svg { display: block; width: 100%; height: 100%; image-rendering: pixelated; shape-rendering: crispEdges; }
+  .mls-r { position: absolute; left: calc(var(--p, 0) * 100%); bottom: -2px; width: 144px; height: 92px; margin-left: -72px; }
+  .mls-r svg, .mls-r canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; shape-rendering: crispEdges; }
+  .mls-n { font-size: .74rem; font-weight: 700; letter-spacing: .04em; color: var(--text-dim, #98a0b3); min-height: 1.1em; margin-top: -4px; opacity: .9; }
   .mls-r .a { animation: mls-a .22s steps(1) infinite; } .mls-r .b { animation: mls-b .22s steps(1) infinite; }
   @keyframes mls-a { 0% { opacity: 1; } 50% { opacity: 0; } } @keyframes mls-b { 0% { opacity: 0; } 50% { opacity: 1; } }
   .mls-s { font-size: .86rem; color: var(--text-dim, #98a0b3); min-height: 1.2em; margin-top: 4px; }
@@ -2263,13 +2277,29 @@
 <div id="mls" role="status" aria-live="polite" hidden>
   <div class="mls-k">Rumble Central</div>
   <div class="mls-t">Matchups</div>
-  <div class="mls-f" aria-hidden="true"><i class="mls-los"></i><i class="mls-tr"></i><div class="mls-r"><svg viewBox="0 0 20 24"><g class="a"><rect x="6" y="2" width="6" height="5" fill="#f5c542"/><rect x="5" y="3" width="2" height="3" fill="#caa02c"/><rect x="7" y="4" width="4" height="1" fill="#111"/><rect x="4" y="7" width="10" height="7" fill="#e5e7eb"/><rect x="3" y="7" width="2" height="4" fill="#cbd5e1"/><rect x="13" y="7" width="2" height="4" fill="#cbd5e1"/><rect x="7" y="9" width="4" height="3" fill="#f5c542"/><rect x="6" y="14" width="3" height="6" fill="#e5e7eb"/><rect x="5" y="19" width="4" height="2" fill="#475569"/><rect x="10" y="14" width="3" height="4" fill="#e5e7eb"/><rect x="12" y="17" width="3" height="2" fill="#475569"/></g><g class="b"><rect x="6" y="2" width="6" height="5" fill="#f5c542"/><rect x="5" y="3" width="2" height="3" fill="#caa02c"/><rect x="7" y="4" width="4" height="1" fill="#111"/><rect x="4" y="7" width="10" height="7" fill="#e5e7eb"/><rect x="3" y="7" width="2" height="4" fill="#cbd5e1"/><rect x="13" y="7" width="2" height="4" fill="#cbd5e1"/><rect x="7" y="9" width="4" height="3" fill="#f5c542"/><rect x="5" y="14" width="3" height="4" fill="#e5e7eb"/><rect x="3" y="17" width="3" height="2" fill="#475569"/><rect x="10" y="14" width="3" height="6" fill="#e5e7eb"/><rect x="10" y="19" width="4" height="2" fill="#475569"/></g></svg></div></div>
+  <div class="mls-f" aria-hidden="true"><i class="mls-los"></i><i class="mls-tr"></i><div class="mls-r" id="mls-r"><svg viewBox="0 0 20 24"><g class="a"><rect x="6" y="2" width="6" height="5" fill="#f5c542"/><rect x="5" y="3" width="2" height="3" fill="#caa02c"/><rect x="7" y="4" width="4" height="1" fill="#111"/><rect x="4" y="7" width="10" height="7" fill="#e5e7eb"/><rect x="3" y="7" width="2" height="4" fill="#cbd5e1"/><rect x="13" y="7" width="2" height="4" fill="#cbd5e1"/><rect x="7" y="9" width="4" height="3" fill="#f5c542"/><rect x="6" y="14" width="3" height="6" fill="#e5e7eb"/><rect x="5" y="19" width="4" height="2" fill="#475569"/><rect x="10" y="14" width="3" height="4" fill="#e5e7eb"/><rect x="12" y="17" width="3" height="2" fill="#475569"/></g><g class="b"><rect x="6" y="2" width="6" height="5" fill="#f5c542"/><rect x="5" y="3" width="2" height="3" fill="#caa02c"/><rect x="7" y="4" width="4" height="1" fill="#111"/><rect x="4" y="7" width="10" height="7" fill="#e5e7eb"/><rect x="3" y="7" width="2" height="4" fill="#cbd5e1"/><rect x="13" y="7" width="2" height="4" fill="#cbd5e1"/><rect x="7" y="9" width="4" height="3" fill="#f5c542"/><rect x="5" y="14" width="3" height="4" fill="#e5e7eb"/><rect x="3" y="17" width="3" height="2" fill="#475569"/><rect x="10" y="14" width="3" height="6" fill="#e5e7eb"/><rect x="10" y="19" width="4" height="2" fill="#475569"/></g></svg></div></div>
+  <div class="mls-n" id="mls-n"></div>
   <div class="mls-s" id="mls-s">Getting the latest scores&hellip;</div>
 </div>
 <script>
 (function () {
   var el = document.getElementById("mls"), P = window.__muP || { done: 0, total: 0 }, t0 = Date.now(), cur = 0, goal = 0, ready = false, shown = false, raf = 0, still = false;
   try { still = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  /* The runner is a real NFL player from the season's top 50 (baked in below), drawn by the same sprite engine as the roster players, running in his own
+     team's colours with his real number, build and look. A new one every few seconds if the wait is long. Until the sprite engine arrives, a plain pixel runner. */
+  var PL = [["Jaxon Smith-Njigba","SEA","wr",11,0,72,197,null],["Josh Allen","BUF","qb",17,0,77,237,{"visor":1}],["Chuba Hubbard","CAR","rb",30,0,73,216,null],["Joe Burrow","CIN","qb",9,0,76,215,{"hair":"long","hc":"#4a3320"}],["Christian McCaffrey","SF","rb",23,0,71,210,null],["Jordan Love","GB","qb",10,4,76,219,null],["Dak Prescott","DAL","qb",4,1,74,230,null],["Brock Purdy","SF","qb",13,1,73,220,null],["CeeDee Lamb","DAL","wr",88,3,74,198,null],["C.J. Stroud","HOU","qb",7,1,75,218,null],["Bryce Young","CAR","qb",9,0,70,204,null],["Ja'Marr Chase","CIN","wr",1,2,72,205,{"hair":"dreads","hc":"#2d2420","visor":1}],["James Cook III","BUF","rb",4,3,71,190,null],["Kirk Cousins","MIN","qb",8,0,75,209,null],["Bijan Robinson","ATL","rb",7,2,71,215,null],["Christian Watson","GB","wr",9,1,76,215,null],["Amon-Ra St. Brown","DET","wr",14,1,72,202,null],["Jared Goff","DET","qb",16,0,76,217,null],["Patrick Mahomes","KC","qb",15,2,74,225,{"hair":"short","hc":"#2d2420","beard":3,"band":"#f2f2f2","sleeve":true,"sleeveArm":"right","visor":0}],["Kenneth Walker III","KC","rb",9,5,69,211,null],["Javonte Williams","DAL","rb",33,5,70,222,null],["Cam Ward","TEN","qb",1,5,74,219,null],["Jonathan Taylor","IND","rb",28,2,70,226,null],["Bucky Irving","TB","rb",7,4,70,195,null],["Tetairoa McMillan","CAR","wr",4,0,76,220,null],["D'Andre Swift","CHI","rb",4,2,68,204,null],["Chris Olave","NO","wr",12,1,72,187,null],["Caleb Williams","CHI","qb",18,0,73,226,null],["Bo Nix","DEN","qb",10,0,74,217,null],["Trevor Lawrence","JAX","qb",16,0,78,220,{"hair":"long","hc":"#d8b868"}],["Trey McBride","ARI","te",85,0,76,246,null],["Ashton Jeanty","LV","rb",2,5,68,208,null],["Tony Pollard","TEN","rb",20,3,72,209,null],["Justin Jefferson","MIN","wr",18,3,73,195,{"glove":"#f2f2f2","visor":1}],["Matthew Stafford","LAR","qb",9,0,75,214,null],["Tee Higgins","CIN","wr",5,5,76,220,null],["Derrick Henry","BAL","rb",22,2,75,252,{"hair":"none","hc":"#2d2420","beard":2,"sleeve":true}],["Kyren Williams","LAR","rb",23,4,69,207,null],["Blake Corum","LAR","rb",24,4,68,202,null],["Isaiah Likely","NYG","te",9,1,76,241,null],["Malik Nabers","NYG","wr",1,5,72,200,null],["Zay Flowers","BAL","wr",4,4,69,183,null],["Drake London","ATL","wr",5,1,76,215,null],["George Pickens","DAL","wr",3,5,75,205,null],["George Kittle","SF","te",85,1,76,250,{"glove":"#aa0000"}],["Geno Smith","NYJ","qb",7,5,74,221,null],["Jameson Williams","DET","wr",1,4,73,184,null],["Rhamondre Stevenson","NE","rb",38,5,72,227,null],["Luther Burden III","CHI","wr",10,0,72,210,null],["Khalil Shakir","BUF","wr",10,1,72,190,null]], pi = Math.floor(Math.random() * PL.length), sp = null, spT = 0;
+  function mountSprite() {
+    var R = window.DTFRetro, box = document.getElementById("mls-r"), d = PL[pi % PL.length];
+    if (!R || !R.icon || !box || !d) return;
+    try {
+      if (sp) sp.stop();
+      var cv = document.createElement("canvas"), io = { team: d[1], home: true, name: d[0], no: d[3], skin: d[4], ht: d[5], wt: d[6], pos: d[2], look: d[7] || undefined, dir: 1, bare: true, pad: 14 };
+      sp = R.icon(cv, io); box.innerHTML = ""; box.appendChild(cv);
+      if (still) sp.stand(); else sp.act([["run", 0.6, 0.5, 0.5, true]], 100000);
+      document.getElementById("mls-n").textContent = d[0] + " · " + d[2].toUpperCase() + " · " + d[1]; spT = Date.now();
+    } catch (e) { /* the plain runner stays */ }
+  }
+  if (window.__muRetro) window.__muRetro.then(function () { if (!ready) mountSprite(); });
   var showT = setTimeout(function () { if (ready) return; shown = true; el.hidden = false; loop(); }, 200);   // quick loads never flash a screen
   function target() {
     var t = (Date.now() - t0) / 1000, ease = 1 - Math.exp(-t / 1.1);          // keeps moving even when nothing is known yet
@@ -2279,6 +2309,7 @@
   function loop() {
     goal = ready ? 1 : target(); cur += (goal - cur) * (still ? 1 : 0.14);
     el.style.setProperty("--p", cur.toFixed(4));
+    if (sp && !ready && Date.now() - spT > 3200) { pi++; mountSprite(); }   // a long wait: the next player takes over
     if (ready && cur > 0.985) return finish();
     raf = requestAnimationFrame(loop);
   }
@@ -2308,7 +2339,7 @@
   }, true);
 })();
 </script>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=39"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=40"></script>
 <div class="wrap">
   <header>
     <div>
@@ -9777,7 +9808,7 @@
     else if (wpOpenKey === pm.key && !wpPlay.on) wpSheetRender();   // a live week keeps moving while the chart is open (a replay in progress is never torn down by a data refresh)
   }
   var onceP = {};
-  function loadOnce(src) { return onceP[src] || (onceP[src] = new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })); }
+  function loadOnce(src) { if (window.__muRetro && /\/retro\.js/.test(src)) return window.__muRetro; return onceP[src] || (onceP[src] = new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })); }
   function wpLoadIdx() {
     if (wpIdx || wpIdxBusy) return;
     wpIdxBusy = true;
