@@ -1444,8 +1444,8 @@
   .mu-live { border-top: 1px solid var(--panel-border); padding: 2px 10px 1px; } .mu-live.lp { padding: 2px 10px 3px; }
   .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 0.5rem; line-height: 1.2; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
   .mu-lgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
-  .mu-lr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 6px; padding: 1px 0; align-items: baseline; line-height: 1.2; } .mu-lr.r { text-align: right; grid-template-columns: auto auto minmax(0, 1fr); } .mu-lr.r .mu-ln { order: 3; } .mu-lr.r .mu-la { order: 2; } .mu-lr.r .mu-lj { order: 1; }
-  .mu-ln i { font-style: normal; font-weight: 600; font-size: 0.56rem; color: var(--text-dim); margin: 0 0 0 5px; } .mu-lr.r .mu-ln i { margin: 0 0 0 5px; }
+  .mu-lr { display: grid; grid-template-columns: 1.45rem minmax(0, 1fr) 2.35rem 1.85rem; column-gap: 3px; padding: 1px 0; align-items: baseline; line-height: 1.2; } .mu-lr.r { grid-template-columns: 1.85rem 2.35rem minmax(0, 1fr) 1.45rem; } .mu-lr .mu-la, .mu-lr .mu-lj { text-align: right; } .mu-lr.r .mu-lj { order: 1; text-align: left; } .mu-lr.r .mu-la { order: 2; } .mu-lr.r .mu-ln { order: 3; text-align: right; } .mu-lr.r .mu-lt { order: 4; text-align: right; }   /* the same columns on both sides, mirrored: the clock at the outer edge, then the name, the points (decimals lined up) and the projection toward the middle */
+  .mu-lt { font-weight: 600; font-size: 0.56rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .mu-ln { font-size: 0.74rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-la { font-size: 0.8rem; font-weight: 800; color: var(--good); font-variant-numeric: tabular-nums; }
   .mu-lg2, .mu-lj { font-size: 0.56rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mu-lnone { font-size: 0.65rem; color: var(--text-dim); padding: 2px 0; }
@@ -2232,7 +2232,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=43"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=44"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -10927,7 +10927,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=55").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=56").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -12417,7 +12417,7 @@
       var rows = t.players.filter(function (p) { return p.game_status === "in_progress" && !rbRuledOut(p) && !(isOutStatus(p.injury_status) && !p.replacement); }).map(function (p) {
         any = true;
         var ml = mlLab(p), gl = ml + (p.game_score ? (ml ? " · " : "") + p.game_score : "");
-        return '<div class="mu-lr' + (i ? " r" : "") + '" title="' + escapeHtml(gl) + '"><span class="mu-ln">' + escapeHtml(p.short_name || p.name) + (ml ? "<i>" + escapeHtml(ml) + "</i>" : "") + '</span><span class="mu-la">' + num(p.actual).toFixed(2) + '</span><span class="mu-lj">' + num(p.proj).toFixed(2) + "</span></div>";
+        return '<div class="mu-lr' + (i ? " r" : "") + '" title="' + escapeHtml(gl) + '"><span class="mu-lt">' + escapeHtml(ml) + '</span><span class="mu-ln">' + escapeHtml(p.short_name || p.name) + '</span><span class="mu-la">' + num(p.actual).toFixed(2) + '</span><span class="mu-lj">' + num(p.proj).toFixed(2) + "</span></div>";
       }).join("");
       cols += '<div class="mu-lc' + (i ? " r" : "") + '">' + rows + "</div>";   // (an empty side stays empty)
     });
