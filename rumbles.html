@@ -6098,6 +6098,11 @@
   function feedSave(week) {
     try { localStorage.setItem(FEED_KEY, JSON.stringify({ week: week, items: state.feed })); } catch (e) { /* storage blocked: fine */ }
   }
+  // rows whose player's game is already final are not shown (saved rows can outlive the live refresh that prunes them)
+  function feedOpen(items, sides) {
+    var done = {}; sides.forEach(function (t) { ((t && t.players) || []).forEach(function (p) { if (p.game_status === "complete") done[p.player_id] = 1; }); });
+    return items.filter(function (f) { return !done[f.pid]; });
+  }
   function feedPrune(live) {
     var sched = live.sched || {}, now = Date.now(), team = {};
     Object.keys(live.byRoster).forEach(function (rid) {
@@ -11427,7 +11432,7 @@
     var box = document.getElementById("rb-feed");
     var teams = {};
     shown.forEach(function (t) { teams[t.rid] = t; });
-    var items = (state.feed || []).filter(function (f) { return teams[f.rid]; });
+    var items = feedOpen((state.feed || []).filter(function (f) { return teams[f.rid]; }), shown);
     var scroller = box.querySelector(".rb-feed-scroll");
     var top = scroller ? scroller.scrollTop : 0;
     var now = Date.now();
@@ -12395,7 +12400,7 @@
       cols += '<div class="mu-lc' + (i ? " r" : "") + '">' + rows + "</div>";   // (an empty side stays empty)
     });
     var ids = {}; sides.forEach(function (t) { ids[t.rid] = t; });
-    var items = (state.feed || []).filter(function (f) { return ids[f.rid]; }), now = Date.now();
+    var items = feedOpen((state.feed || []).filter(function (f) { return ids[f.rid]; }), sides), now = Date.now();
     if (!any && !(open && items.length)) return "";
     var feed = items.map(function (f) {
       var tm = new Date(f.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s*[AP]M$/i, "");
