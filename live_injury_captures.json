@@ -197,6 +197,24 @@
       "captured_at": "2026-12-20T20:01:43.095100+00:00",
       "second_half_started": true,
       "quarter_at_capture": "3"
+    },
+    {
+      "season": "2026",
+      "week": 16,
+      "roster_id": 7,
+      "manager": "Steven",
+      "player": {
+        "player_id": "1373",
+        "name": "Geno Smith",
+        "position": "QB",
+        "points": 5.4
+      },
+      "team": "NYJ",
+      "injury_status_at_capture": "Out",
+      "game_status_at_capture": "in_progress",
+      "captured_at": "2026-12-27T19:56:07.387304+00:00",
+      "second_half_started": true,
+      "quarter_at_capture": "3"
     }
   ]
 }
