@@ -6085,7 +6085,7 @@
   // Score Feed: every change in a starter's actual points since the last refresh, newest
   // first, kept for the week (this device) so a reload doesn't empty it.
   // Sleeper only reports running totals, not play-by-play, so the feed is built from what this page
-  // sees between refreshes. A game's rows are therefore dropped 4.5 hours after its kickoff.
+  // sees between refreshes. A game's rows are dropped as soon as it is final (or 4.5 hours after kickoff, whichever comes first).
   var FEED_KEY = "rumbles.feed", FEED_MAX = 200, FEED_TTL_MS = 4.5 * 3600 * 1000;
   function feedLoad(week) {
     if (state.feedWeek === week) return;
@@ -6105,6 +6105,7 @@
     });
     var keep = (state.feed || []).filter(function (f) {
       var g = team[f.pid] ? sched[team[f.pid]] : null;
+      if (g && g.status === "complete") return false;   // his game is over: its rows leave the feed at once
       return !(g && typeof g.startTimeMs === "number" && now - g.startTimeMs > FEED_TTL_MS);
     });
     if (keep.length !== state.feed.length) { state.feed = keep; feedSave(live.week); }
