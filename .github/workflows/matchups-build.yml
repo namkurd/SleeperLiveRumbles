@@ -1,7 +1,7 @@
 name: Rebuild the Matchups page
 
 # matchups.html (the dedicated, fast-loading Matchups page) is generated from rumbles.html by build_matchups.js.
-# Whenever either changes on main, this rebuilds it and commits the result, so the two can never drift apart.
+# Whenever either changes on main (and every Tuesday, to move the loading screen's top-50 players on), this rebuilds it and commits the result, so the two can never drift apart.
 
 on:
   push:
@@ -9,6 +9,8 @@ on:
     paths:
       - rumbles.html
       - build_matchups.js
+  schedule:
+    - cron: "17 11 * * 2"   # Tuesdays: the season's top 50 (the loading screen's runners) moves on after Monday night
   workflow_dispatch:
 
 permissions:
@@ -26,17 +28,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Refresh the loading screen's top-50 players (weekly)
+        if: github.event_name != 'push'
+        run: python3 build_loader_players.py
       - name: Build matchups.html
         run: node build_matchups.js
       - name: Commit if it changed
         run: |
-          if git diff --quiet -- matchups.html; then
+          if git diff --quiet -- matchups.html loader_players.json; then
             echo "matchups.html already up to date"
           else
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add matchups.html
-            git commit -m "Rebuild matchups.html from rumbles.html"
+            git add matchups.html loader_players.json
+            git commit -m "Rebuild matchups.html (and refresh its top-50 players)"
             git pull --rebase origin main || true
             git push
           fi
