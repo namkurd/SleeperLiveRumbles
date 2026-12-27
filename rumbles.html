@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+/* Matchups have their own page (matchups.html, generated from this file by build_matchups.js, so it loads on its own and fast).
+   The Hub's matchup link goes straight there, and so does a plain open of Rumble Central while his games (or his opponent's) are on. */
+(function () {
+  try {
+    var p = new URLSearchParams(location.search), to = null, keys = [];
+    p.forEach(function (v, k) { keys.push(k); });
+    if (p.get("tab") === "matchups" && !p.get("wp") && !p.get("season") && !p.get("me") && !p.get("card")) { p.delete("tab"); to = p.toString(); }
+    else if (!location.hash && !sessionStorage.getItem("rc.nohint") && keys.every(function (k) { return k === "u"; })) {
+      var h = JSON.parse(localStorage.getItem("dtf.mu.hint") || "null"), n = Date.now();
+      if (h && h.lid === (localStorage.getItem("dtf.league") || "") && h.w && h.w.some(function (w) { return n >= w[0] && n <= w[1]; })) { p.set("from", "rc"); to = p.toString(); }
+    }
+    if (to !== null) location.replace("matchups.html" + (to ? "?" + to : ""));
+  } catch (e) { /* stays here */ }
+})();
+</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Rumble Central · DTF Club</title>
@@ -13238,6 +13254,7 @@
     }
     else if (linkMe || (params && params.get("tab") === "rumblin")) setView("rumblin");
     else if (params && params.get("tab") === "matchups") setView("matchups");   // the Hub Home matchup card
+    else if (params && params.get("tab") === "standings") { state.mode = "actual"; setView("standings"); }   // from the Matchups page (matchups.html): its Actual, Custom, Scenarios and Playoffs tabs
     else if (params && params.get("tab") === "playoffs") state.wantPo = true;   // the Hub's Playoff Hunt tile: opens it once the standings are in (and only while the race is on)
     else if (!state.userNav) rbAutoLand();
     state.prefsReady = true;
@@ -13518,6 +13535,10 @@ document.getElementById("rb-scen").addEventListener("click", function () { state
     .then(function () { rbInit(); return state.epaOn ? epaLoad(true) : null; })
     .then(render)
     .then(function () { state.firstRendered = true; if (state.lastWeekGo) { var g = state.lastWeekGo; state.lastWeekGo = null; setTimeout(g, 0); } })
+    .then(function () {   // a tab chosen on the Matchups page (matchups.html) opens here
+      var go = null; try { go = sessionStorage.getItem("rc.nav"); sessionStorage.removeItem("rc.nav"); } catch (e) { /* fine */ }
+      var b = go && document.getElementById(go); if (b && !b.disabled) b.click();
+    })
     .then(function () { /* (nothing more to load) */ })
     .catch(function (err) {
       console.error("[rumbles] boot failed:", err);
