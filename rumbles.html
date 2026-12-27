@@ -2717,10 +2717,27 @@
   // Projections are ~600KB per week and barely move once a week starts: keep each response in memory for
   // PROJ_TTL_MS (shared by in-flight callers) so the 30s poll doesn't re-download them every time.
   var PROJ_TTL_MS = 10 * 60 * 1000, projCache = {};
+  // The projections feed is about 2 MB, the biggest thing the Matchups page waits for. The last copy is kept on this device (Cache API, a few hours at most) and
+  // used at once; a fresh one is fetched a few seconds later for the next visit. Without the Cache API it is simply fetched.
+  var PROJ_KEEP_MS = 3 * 3600 * 1000;
+  function projKept(url) {
+    if (!window.caches) return Promise.resolve(null);
+    return caches.open("dtf-proj-v1").then(function (cc) { return cc.match(url); }).then(function (r) {
+      if (!r || Date.now() - Number(r.headers.get("x-t") || 0) > PROJ_KEEP_MS) return null;
+      return r.json();
+    }).catch(function () { return null; });
+  }
+  function projKeep(url, j) {
+    if (!window.caches) return;
+    try { caches.open("dtf-proj-v1").then(function (cc) { return cc.put(url, new Response(JSON.stringify(j), { headers: { "x-t": String(Date.now()) } })); }).catch(function () {}); } catch (e) { /* not kept */ }
+  }
   function fetchProj(url) {
     var c = projCache[url];
     if (c && Date.now() - c.t < PROJ_TTL_MS) return c.p;
-    var p = fetchJson(url);
+    var p = projKept(url).then(function (hit) {
+      if (hit) { setTimeout(function () { fetchJson(url).then(function (j) { projKeep(url, j); }).catch(function () {}); }, 5000); return hit; }
+      return fetchJson(url).then(function (j) { projKeep(url, j); return j; });
+    });
     projCache[url] = { t: Date.now(), p: p };
     p.catch(function () { if (projCache[url] && projCache[url].p === p) delete projCache[url]; });
     return p;
