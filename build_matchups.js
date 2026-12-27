@@ -119,7 +119,6 @@ const HEAD = String.raw`
   .mls-tr { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 100%); border-radius: 3px 0 0 3px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.28)); }
   .mls-r { position: absolute; left: calc(var(--p, 0) * 100%); bottom: -2px; width: 144px; height: 92px; margin-left: -72px; }
   .mls-r svg, .mls-r canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; shape-rendering: crispEdges; }
-  .mls-n { font-size: .74rem; font-weight: 700; letter-spacing: .04em; color: var(--text-dim, #98a0b3); min-height: 1.1em; margin-top: -4px; opacity: .9; }
   .mls-r .a { animation: mls-a .22s steps(1) infinite; } .mls-r .b { animation: mls-b .22s steps(1) infinite; }
   @keyframes mls-a { 0% { opacity: 1; } 50% { opacity: 0; } } @keyframes mls-b { 0% { opacity: 0; } 50% { opacity: 1; } }
   .mls-s { font-size: .86rem; color: var(--text-dim, #98a0b3); min-height: 1.2em; margin-top: 4px; }
@@ -143,7 +142,6 @@ const SPLASH = `<div id="mls" role="status" aria-live="polite" hidden>
   <div class="mls-k">Rumble Central</div>
   <div class="mls-t">Matchups</div>
   <div class="mls-f" aria-hidden="true"><i class="mls-los"></i><i class="mls-tr"></i><div class="mls-r" id="mls-r"><svg viewBox="0 0 20 24">${RUNNER(true)}${RUNNER(false)}</svg></div></div>
-  <div class="mls-n" id="mls-n"></div>
   <div class="mls-s" id="mls-s">Getting the latest scores&hellip;</div>
 </div>
 <script>
@@ -161,7 +159,7 @@ const SPLASH = `<div id="mls" role="status" aria-live="polite" hidden>
       var cv = document.createElement("canvas"), io = { team: d[1], home: true, name: d[0], no: d[3], skin: d[4], ht: d[5], wt: d[6], pos: d[2], look: d[7] || undefined, dir: 1, bare: true, pad: 14 };
       sp = R.icon(cv, io); box.innerHTML = ""; box.appendChild(cv);
       if (still) sp.stand(); else sp.act([["run", 0.6, 0.5, 0.5, true]], 100000);
-      document.getElementById("mls-n").textContent = d[0] + " \u00b7 " + d[2].toUpperCase() + " \u00b7 " + d[1]; spT = Date.now();
+      spT = Date.now();
     } catch (e) { /* the plain runner stays */ }
   }
   if (window.__muRetro) window.__muRetro.then(function () { if (!ready) mountSprite(); });
