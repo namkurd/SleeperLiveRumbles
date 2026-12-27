@@ -3382,7 +3382,7 @@
     return parseInt(meta && meta.quarter_num, 10) === 2 && /^0?0:00$/.test(rem);
   }
   // The label for the time left: "Half" at the break, else the minutes ("23m"), "" when unknown.
-  function mlLab(p) { return p.game_half ? "Half" : mlLab(p); }
+  function mlLab(p) { return p.game_half ? "Half" : p.game_minutes_left != null ? p.game_minutes_left + "m" : ""; }
 
   // Game minutes left, rounded: the rest of regulation (halftime reads 30),
   // or what's left of overtime. null when the clock can't be read.
