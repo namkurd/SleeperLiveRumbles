@@ -1,0 +1,42 @@
+name: Rebuild the Matchups page
+
+# matchups.html (the dedicated, fast-loading Matchups page) is generated from rumbles.html by build_matchups.js.
+# Whenever either changes on main, this rebuilds it and commits the result, so the two can never drift apart.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - rumbles.html
+      - build_matchups.js
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: matchups-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build matchups.html
+        run: node build_matchups.js
+      - name: Commit if it changed
+        run: |
+          if git diff --quiet -- matchups.html; then
+            echo "matchups.html already up to date"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add matchups.html
+            git commit -m "Rebuild matchups.html from rumbles.html"
+            git pull --rebase origin main || true
+            git push
+          fi
