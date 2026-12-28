@@ -1566,7 +1566,7 @@
   .mu-p.rbx .mu-pt, .mu-p.rbx .mu-pb { display: contents; }
   .mu-p.rbx .mu-pnw { grid-column: 2; grid-row: 1; } .mu-p.rbx .mu-ps { grid-column: 3; grid-row: 1; } .mu-p.rbx .mu-pm { grid-column: 2; grid-row: 2; } .mu-p.rbx .mu-pj { grid-column: 3; grid-row: 2; text-align: left; } .mu-p.rbx .mu-ps { text-align: left; }
   .mu-p.rbx.r .mu-pnw { grid-column: 2; } .mu-p.rbx.r .mu-ps { grid-column: 1; text-align: right; } .mu-p.rbx.r .mu-pm { grid-column: 2; } .mu-p.rbx.r .mu-pj { grid-column: 1; text-align: right; }
-  .mu-p.rbx .mu-st { grid-column: 1 / -1; grid-row: 3; }
+  .mu-p.rbx .mu-st { grid-column: 2 / -1; grid-row: 3; flex-wrap: wrap; gap: 0 7px; align-self: start; margin-top: 0; line-height: 1.12; } .mu-p.rbx.r .mu-st { grid-column: 1 / -2; }   /* the stats sit beside the sprite, not under it: a narrower block in two rows */
   .mu-wxn svg { width: 12px; height: 8px; } .mu-wxn { flex: none; font-size: 0.7rem; line-height: 1; }   /* right beside the name */
   /* Rum Bowl rows: score, slot badge and name block centred on the sprite's height */
   body.rbx .mu-row:not(.bn) .mu-slot, body.rbx .mu-row .mu-slot { align-self: center; margin: 0; }
@@ -1576,7 +1576,7 @@
   .mu-p.rbx .mu-pnw { align-self: end; } .mu-p.rbx .mu-pm { align-self: start; } .mu-p.rbx .mu-ps { align-self: end; } .mu-p.rbx .mu-pj { align-self: start; }
   .mu-p.rbx:not(:has(.mu-pj)) .mu-ps { grid-row: 1 / span 2; align-self: center; }
   .mu-p.rbx:not(:has(.mu-pm)) .mu-pnw { grid-row: 1 / span 2; align-self: center; }
-  .mu-ic { grid-column: 1; grid-row: 1 / span 2; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
+  .mu-ic { grid-column: 1; grid-row: 1 / span 3; width: var(--rbw, 36px); height: var(--rbs, 34px); position: relative; justify-self: center; }
   .mu-p.rbx.bn .mu-ps, .mu-p.rbx.bn .mu-pj { align-self: center; }   /* a benched row is built exactly like a starter's (flags and weather beside the name), so every row is the same height */
   .mu-p.rbx.bn .mu-ic { height: calc(var(--rbs, 34px) * 0.8); width: calc(var(--rbw, 36px) * 0.8); }
   .mu-ic.on { border-radius: 4px; background: rgba(242, 194, 48, 0.13); box-shadow: 0 0 0 1.5px rgba(242, 194, 48, 0.8), 0 0 8px 1px rgba(242, 194, 48, 0.4); }   /* his team has the ball (a defense: while the other team does): a thin gold ring and a faint wash, steady, no animation */
@@ -11899,15 +11899,14 @@
       return '<span class="mu-sg" data-p="' + (x.p == null ? 0 : Math.abs(x.p)) + '"><span class="mu-sgt">' + escapeHtml(x.t) + "</span>" + (x.p == null ? "" : '<span class="mu-sgp ' + (x.p > 0.004 ? "pos" : x.p < -0.004 ? "neg" : "zero") + '">' + muPtsText(x.p) + "</span>") + "</span>";
     }).join("") + "</div>";
   }
-  // A stat line never wraps: if it is too wide for its half of the card it gets a little smaller.
+  // The stats sit in the narrow block beside the sprite, in at most two rows: if they do not fit they get a little smaller, then the ones worth the fewest points go.
   function muFitStats(root) {
     [].forEach.call(root.querySelectorAll(".mu-st"), function (el) {
-      var fs = 0.66; el.style.fontSize = fs + "rem";
-      var need = function () { var w = 0, k = el.children; for (var i = 0; i < k.length; i++) w += k[i].getBoundingClientRect().width; return w + Math.max(0, k.length - 1) * (parseFloat(getComputedStyle(el).columnGap) || 0); };
-      while (need() > el.clientWidth + 1 && fs > 0.34) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + "rem"; }
-      for (var g = 6; need() > el.clientWidth + 1 && g >= 1; g -= 1.5) el.style.columnGap = g + "px";
-      // still too wide: drop the stats worth the fewest points so nothing is cut off at the edge
-      while (need() > el.clientWidth + 1 && el.children.length > 1) {
+      var fs = 0.56; el.style.fontSize = fs + "rem";
+      var over = function () { if (!el.children.length) return false; var f = el.children[0].getBoundingClientRect(), t = 0; for (var i = 0; i < el.children.length; i++) t = Math.max(t, el.children[i].getBoundingClientRect().bottom); return t - f.top > f.height * 2 + 2; };
+      while (over() && fs > 0.46) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + "rem"; }
+      for (var g = 5; over() && g >= 1; g -= 2) el.style.columnGap = g + "px";
+      while (over() && el.children.length > 1) {
         var k = [].slice.call(el.children), lo = k[0]; k.forEach(function (c) { if (parseFloat(c.getAttribute("data-p")) < parseFloat(lo.getAttribute("data-p"))) lo = c; });
         el.removeChild(lo);
       }
@@ -12356,6 +12355,7 @@
     var n = ev.target && ev.target.closest && ev.target.closest(".mu-ic[data-sid]"); if (!n || !n._it || !rbxOn()) return;
     ev.stopPropagation(); rbxBarsLoad().then(function () { rbxPoke(n); });
   }, true);
+  var RBX_PADTOP = 30;   // sky above him: the picture is a tall rectangle (44 x 76), not a square
   function rbxMount(root) {
     if (!rbxOn()) return;
     var nodes = [].slice.call((root || document).querySelectorAll(".mu-ic[data-sid]:not([data-done])")); if (!nodes.length) return;
@@ -12373,7 +12373,7 @@
           if (bd) { nm = bd[12] || bd[0]; dno = bd[2]; b = [bd[10], bd[11]]; dpos = bd[1] === "db" ? "cb" : bd[1]; dsk = [0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][String(nm).split("").reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7) % 11]; }   // (no skin tone on record for a defender: the replay's own spread, the same one every time for him)
         }
         var cv = document.createElement("canvas"); n.appendChild(cv);
-        var io = { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1, env: (function () { try { return JSON.parse(n.getAttribute("data-env") || "null"); } catch (e) { return null; } })() }, it = R.icon(cv, io);
+        var io = { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, padTop: RBX_PADTOP, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1, env: (function () { try { return JSON.parse(n.getAttribute("data-env") || "null"); } catch (e) { return null; } })() }, it = R.icon(cv, io);
         n._it = it; n._io = io; n._R = R;
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
@@ -12404,7 +12404,7 @@
       if (!rbxOn()) { card.style.removeProperty("--rbs"); card.style.removeProperty("--rbw"); return; }
       var n = card.querySelectorAll(".mu-row .mu-p.l.rbx:not(.bn), .mu-row .mu-p.r.rbx:not(.bn)").length / 2 || 1, hd = card.querySelector(".mu-hd"), nav = 74, chrome = Math.max(40, Math.round(card.getBoundingClientRect().top + (window.pageYOffset || 0))) + 10;   // what sits above the card, measured, so every starter (the defense too) fits on the first screen
       var avail = window.innerHeight - nav - chrome - (hd ? hd.offsetHeight : 90), per = avail / Math.max(1, Math.ceil(n)), h = Math.max(30, Math.min(40, Math.floor(per - 13)));
-      card.style.setProperty("--rbs", h + "px"); card.style.setProperty("--rbw", Math.round(h * 44 / 46) + "px");
+      var bw = Math.round(h * 44 / 46); card.style.setProperty("--rbw", bw + "px"); card.style.setProperty("--rbs", Math.round(bw * (46 + RBX_PADTOP) / 44) + "px");
     });
   }
   window.addEventListener("resize", function () { rbxFit(); });
