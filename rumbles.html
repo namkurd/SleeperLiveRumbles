@@ -1429,9 +1429,9 @@
   .mu-tn { color: var(--c); font-weight: 800; font-size: 0.98rem; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mu-ts { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; flex: none; }
   .mu-hpj { margin-left: auto; flex: none; font-size: 0.56rem; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; } .mu-hpj b { color: var(--text); font-size: 0.64rem; } .mu-hs.r .mu-hpj { margin-left: 0; margin-right: auto; }
-  .mu-hrow { display: flex; align-items: center; gap: 5px; } .mu-hs:not(.r) .mu-hrow { flex-direction: row-reverse; } .mu-hrow { justify-content: space-between; }   /* the two scores sit side by side in the middle, the stats at the outer edges */ .mu-hinf { min-width: 0; flex: 1 1 0; overflow: hidden; } .mu-hinf .mu-hst, .mu-hinf .mu-hwk { font-size: 0.54rem; } .mu-hrow .mu-sr { flex: none; }
+  .mu-hrow { display: flex; align-items: center; gap: 5px; } .mu-hs:not(.r) .mu-hrow { flex-direction: row-reverse; } .mu-hrow { justify-content: space-between; }   /* the two scores sit side by side in the middle, the stats at the outer edges */ .mu-hinf { min-width: 0; flex: 1 1 0; overflow: hidden; } .mu-hinf .mu-hst, .mu-hinf .mu-hwk { font-size: var(--hf, 0.54rem); } .mu-hrow .mu-sr { flex: none; }
   .mu-hinf { display: grid; grid-template-columns: auto auto; column-gap: 7px; align-items: start; } .mu-hs.r .mu-hinf { direction: rtl; } .mu-hinf i { display: block; font-style: normal; direction: ltr; } .mu-hinf .mu-hst, .mu-hinf .mu-hwk { overflow: visible; }   /* Rmbls over H2H on the outer column, wk over vs Field beside it: four short lines, each whole */
-  .mu-hst, .mu-hwk { display: block; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.25; } .mu-hst b, .mu-hwk b { color: var(--text); } .mu-hs.r .mu-hst, .mu-hs.r .mu-hwk { text-align: right; } .mu-srw { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .mu-hs.r .mu-srw { flex-direction: row-reverse; } .mu-rc { display: inline-flex; flex-direction: column; gap: 2px; flex: none; } .mu-hs.l .mu-rc { align-items: flex-end; } .mu-hs.r .mu-rc { align-items: flex-start; }
+  .mu-hst, .mu-hwk { display: block; font-size: 0.58rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 0.95; }   /* tight, so three lines (with Yet to play) are about as tall as the score beside them; the header never grows for them */ .mu-hst b, .mu-hwk b { color: var(--text); } .mu-hs.r .mu-hst, .mu-hs.r .mu-hwk { text-align: right; } .mu-srw { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .mu-hs.r .mu-srw { flex-direction: row-reverse; } .mu-rc { display: inline-flex; flex-direction: column; gap: 2px; flex: none; } .mu-hs.l .mu-rc { align-items: flex-end; } .mu-hs.r .mu-rc { align-items: flex-start; }
   .mu-rc .rk { font-style: normal; font-weight: 800; font-size: 0.56rem; line-height: 1; padding: 2px 5px; border-radius: 999px; font-variant-numeric: tabular-nums; }
   .mu-rc .rk.r { color: #ffd45a; background: rgba(255,196,60,0.14); border: 1px solid rgba(255,196,60,0.4); } .mu-rc .rk.h { color: #8fc7ff; background: rgba(80,160,255,0.14); border: 1px solid rgba(80,160,255,0.4); } .mu-rc .rk.w { color: #7fe0a8; background: rgba(60,200,120,0.12); border: 1px solid rgba(60,200,120,0.38); }
   .mu-sr { display: flex; flex-direction: column; line-height: 1; margin-top: 1px; } .mu-hs.r .mu-sr { align-items: flex-end; } .mu-sr .mu-ts { font-size: 1.3rem; letter-spacing: -0.02em; } .mu-sr .mu-pj { font-size: 0.6rem; font-weight: 600; color: var(--text-dim); margin-top: 2px; } .mu-sr .mu-pj b { font-size: 0.74rem; color: var(--text); }
@@ -2263,7 +2263,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=51"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=52"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -10958,7 +10958,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=63").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=64").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -12445,6 +12445,7 @@
     cards.forEach(function (card) { card.style.setProperty("--rbw", bw + "px"); card.style.setProperty("--rbs", Math.round(bw * (46 + RBX_PADTOP) / 44) + "px"); });
     try { muDfFit(); } catch (e) { /* not drawn yet */ }
     try { muOppFit(); } catch (e) { /* not drawn yet */ }
+    try { muHdFit(); } catch (e) { /* not drawn yet */ }
   }
   window.addEventListener("resize", function () { rbxFit(); });
 
@@ -12515,8 +12516,9 @@
     var me = t.rid === state.rb.me, opp = rbIsOpponent(t.rid), rpl = t.players.filter(function (x) { return x.replacement; });
     // the two sides are mirror images: the outer edge carries the same item on both (Rmbls, wk), and the inner one the other (H2H, vs Field)
     var mir = side === "r", seg = function (a, b) { return mir ? b + " \u00b7 " + a : a + " \u00b7 " + b; };
-    var stat = '<span class="mu-hst"><i>' + "<b>" + t.seasonRumbles + "</b> Rmbls" + "</i><i>" + "H2H <b>" + t.seasonW + "-" + t.seasonL + "</b>" + "</i></span>";
-    var wk = '<span class="mu-hwk"><i>' + "wk <b>" + t.rumbles + "</b>" + "</i><i>" + "vs Field <b>" + t.vsField + "</b>" + "</i></span>";
+    var yet = kind === "live" ? t.players.filter(function (x) { return !x.replacement && (x.game_status === "pre_game" || x.game_status === "in_progress") && !rbRuledOut(x); }).length : null;   // starters whose game has not finished (a player ruled out will not play)
+    var stat = '<span class="mu-hst"><i>' + "<b>" + t.seasonRumbles + "</b> Rmbls" + "</i><i>" + "H2H <b>" + t.seasonW + "-" + t.seasonL + "</b>" + "</i>" + (yet != null ? "<i>Yet to play <b>" + yet + "</b></i>" : "") + "</span>";
+    var wk = '<span class="mu-hwk"><i>' + "wk <b>" + t.rumbles + "</b>" + "</i><i>" + "Field <b>" + t.vsField + "</b>" + "</i></span>";
     var sc = '<div class="mu-sr"><span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + (kind === "fut" ? 0 : t.act).toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + "</span></div>";
     return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (kind === "past" ? "" : '<span class="mu-hpj">' + (mir ? "<b>" + t.proj.toFixed(2) + "</b> proj" : "proj <b>" + t.proj.toFixed(2) + "</b>") + "</span>") + "</div>" +
       '<div class="mu-hrow">' + sc + '<div class="mu-hinf">' + stat + wk + "</div></div></div>";   // (the win chance is on the field bar's chip now)
@@ -12632,6 +12634,25 @@
       if (take) { if (right) pm.style.marginLeft = -take + "px"; else pm.style.marginRight = -take + "px"; }
     });
   }
+  // The two outer stat blocks of a matchup header are whole: when they don't fit beside the scores the type steps down a little (never below .42rem) instead of being clipped.
+  function muHdFit(root) {
+    [].forEach.call((root || document).querySelectorAll(".mu-hd"), function (hd) {
+      var infs = [].slice.call(hd.querySelectorAll(".mu-hinf")), tss = [].slice.call(hd.querySelectorAll(".mu-ts")), clip = function () { return infs.some(function (n) { return n.scrollWidth > n.clientWidth + 0.5; }); };
+      infs.forEach(function (n) { n.style.removeProperty("--hf"); n.style.columnGap = ""; n.style.marginBottom = ""; }); tss.forEach(function (n) { n.style.fontSize = ""; });
+      var hold = function () { infs.forEach(function (n) { var sr = n.parentNode.querySelector(".mu-sr"), ex = sr ? n.offsetHeight - sr.offsetHeight - 1 : 0; if (ex > 0) n.style.marginBottom = -ex + "px"; }); };   // Yet to play may hang a pixel or two below the score: the header is never made taller for it
+      if (!hd.offsetWidth) return; if (!clip()) { hold(); return; }
+      var steps = [], q;   // first the small type steps down a little, then the scores a touch, then the small type once more: both sides together, so they stay mirrors
+      for (q = 0.52; q >= 0.46; q -= 0.02) steps.push([q, 0]);
+      for (q = 1.25; q >= 1.05; q -= 0.05) steps.push([0.46, q]);
+      for (q = 0.44; q >= 0.42; q -= 0.02) steps.push([q, 1.05]);
+      for (var k = 0; k < steps.length && clip(); k++) {
+        var st = steps[k];
+        infs.forEach(function (n) { n.style.setProperty("--hf", st[0].toFixed(2) + "rem"); n.style.columnGap = Math.max(3, Math.round(7 * st[0] / 0.54)) + "px"; });
+        if (st[1]) tss.forEach(function (n) { n.style.fontSize = st[1].toFixed(2) + "rem"; });
+      }
+      hold();
+    });
+  }
   function muDfFit(root) {
     [].forEach.call((root || document).querySelectorAll(".mu-df"), function (n) {
       var pj = n.parentElement, p = n.closest(".mu-p"); if (!pj || !p || !n.firstChild) return;
@@ -12644,7 +12665,7 @@
       n.style.width = w + "px"; n.style.margin = "4px 0 0 " + Math.round(x0 - pr.left) + "px";
     });
   }
-  window.addEventListener("resize", function () { muDfFit(); muOppFit(); });
+  window.addEventListener("resize", function () { muDfFit(); muOppFit(); muHdFit(); });
   document.addEventListener("click", function (e) {
     var n = e.target.closest && e.target.closest(".mu-df"); if (!n || !n.getAttribute("data-e")) return;
     e.stopPropagation(); e.preventDefault(); var card = n.closest(".mu-card"), lr = card && card._LR || [];
@@ -12791,6 +12812,7 @@
     var rbb = document.getElementById("mu-rb"); if (rbb) rbb.onclick = function () { rbx.on = !rbx.on; try { localStorage.setItem("dtf.rbx", rbx.on ? "1" : "0"); } catch (e) { /* session only */ } rbx.reg = {}; renderRumblin(); };
     document.body.classList.toggle("rbx", rbxOn());
     rbxFit(); rbxMount(grid); if (window.DTFWP) DTFWP.mount(grid);
+    try { muHdFit(); requestAnimationFrame(function () { muHdFit(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { muHdFit(); }); } catch (e) { /* fine */ }
   }
   (function () {   // on a phone the manager + Rum Bowl buttons ride in the header row, beside the league and season
     var mq = window.matchMedia ? matchMedia("(max-width: 640px)") : { matches: false };
