@@ -12460,6 +12460,7 @@
     var bw = Math.round(h * 44 / 46 * 1.1);
     cards.forEach(function (card) { card.style.setProperty("--rbw", bw + "px"); card.style.setProperty("--rbs", Math.round(bw * (46 + RBX_PADTOP) / 44) + "px"); });
     try { muDfFit(); } catch (e) { /* not drawn yet */ }
+    try { muOppFit(); } catch (e) { /* not drawn yet */ }
   }
   window.addEventListener("resize", function () { rbxFit(); });
 
@@ -12608,7 +12609,7 @@
       if (n._k === k) return; n._k = k; n.innerHTML = h; if (o) { n.title = muDfTitle(o); n.setAttribute("data-e", o.id); }
     });
     if (!muBd.p) muBoard().then(function () { muDfPaint(root); });
-    muDfFit(root); muZonePaint(root);
+    muDfFit(root); muOppFit(root); muZonePaint(root);
   }
   // Where the ball is for a player's unit on the field: his team on offence (a defense: the other team) in the red zone (inside the 20) or the green zone (21 to 30). The sprite box's ring changes colour and a small RZ / GZ tag sits on its corner.
   function muUnitOn(o, team, isDef) {   // the one test for both the sprite box and the drive line: ESPN's possession says his unit is on the field (his offence has the ball; a defense: the other team does)
@@ -12629,6 +12630,24 @@
     });
   }
   // The line runs from just short of the spread (a clear gap, measured, so it can never touch it) to the outer edge of the projection column.
+  // The record / opponent line under a name ("20-24 16m · @DAL") is clipped by its own column; when the cell beside it (the projection, or the score) leaves room, the line borrows that room instead of being cut off.
+  function muOppFit(root) {
+    [].forEach.call((root || document).querySelectorAll(".mu-p.rbx"), function (p) {
+      var pm = p.querySelector(".mu-pm"), l1 = pm && pm.querySelector(".mu-ln1"); if (!l1) return;
+      pm.style.marginLeft = ""; pm.style.marginRight = "";
+      var need = l1.scrollWidth - l1.clientWidth; if (need <= 1) return;
+      var right = p.classList.contains("r"), blk = p.querySelector(".mu-pj") || p.querySelector(".mu-ps"), rg = document.createRange(), L = Infinity, R = -Infinity;
+      if (blk) [].forEach.call(blk.childNodes, function (c) {   // only the text of the projection / score, never the drive line under it
+        if (c.nodeType === 1 && c.classList.contains("mu-df")) return;
+        rg.selectNode(c); var q = rg.getBoundingClientRect(); if (q.width) { L = Math.min(L, q.left); R = Math.max(R, q.right); }
+      });
+      var br = pm.getBoundingClientRect(), room;
+      if (!right) room = (L === Infinity ? blk ? blk.getBoundingClientRect().left : br.right : L) - 5 - br.right;
+      else room = br.left - 5 - (R === -Infinity ? blk ? blk.getBoundingClientRect().right : br.left : R);
+      var take = Math.max(0, Math.min(need, Math.floor(room)));
+      if (take) { if (right) pm.style.marginLeft = -take + "px"; else pm.style.marginRight = -take + "px"; }
+    });
+  }
   function muDfFit(root) {
     [].forEach.call((root || document).querySelectorAll(".mu-df"), function (n) {
       var pj = n.parentElement, p = n.closest(".mu-p"); if (!pj || !p || !n.firstChild) return;
@@ -12641,7 +12660,7 @@
       n.style.width = w + "px"; n.style.margin = "4px 0 0 " + Math.round(x0 - pr.left) + "px";
     });
   }
-  window.addEventListener("resize", function () { muDfFit(); });
+  window.addEventListener("resize", function () { muDfFit(); muOppFit(); });
   document.addEventListener("click", function (e) {
     var n = e.target.closest && e.target.closest(".mu-df"); if (!n || !n.getAttribute("data-e")) return;
     e.stopPropagation(); e.preventDefault(); var card = n.closest(".mu-card"), lr = card && card._LR || [];
