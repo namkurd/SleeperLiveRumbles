@@ -11978,12 +11978,12 @@
     var ml = half || clock == null ? null : per > 4 ? Math.round(clock) : per < 1 ? 60 : Math.round((4 - per) * 15 + clock);
     var dd = String(o.dd || "").replace(/\s+at\s.*$/i, "").trim(), fp = null;
     if (o.poss && !half && o.spot) { var m = /^([A-Z]{2,3})\s+(\d+)$/.exec(String(o.spot).trim()), n = m ? +m[2] : /^50$/.test(String(o.spot).trim()) ? 50 : null; if (n != null) fp = { txt: String(o.spot).trim(), tg: m ? (muEspnTm(m[1]) === o.poss ? 100 - n : n) : 50 }; }
-    return { score: mine.sc + "-" + theirs.sc, half: half, ml: ml, dd: dd, fp: fp, q: per > 4 ? "OT" : "Q" + (per || 1), clk: o.clk || "" };
+    return { opp: theirs.ab, at: mine === o.away, score: mine.sc + "-" + theirs.sc, half: half, ml: ml, dd: dd, fp: fp, q: per > 4 ? "OT" : "Q" + (per || 1), clk: o.clk || "" };
   }
   function rbEspnPaint() {   // the board refreshed: every rotating live line is rebuilt from it, so the clock and the situation never go stale between full repaints
     [].forEach.call(document.querySelectorAll(".rb-alt2[data-t], .rbl1[data-t]"), function (n) {
       var t = n.getAttribute("data-t"); if (!rbEspnG(t)) return;
-      var tmp = document.createElement("span"); tmp.innerHTML = rbLiveHtml({ team: t }); var nn = tmp.firstChild; if (nn) n.replaceWith(nn);
+      var tmp = document.createElement("span"); tmp.innerHTML = rbLiveHtml({ team: t, __sub: n.getAttribute("data-s") || "" }); var nn = tmp.firstChild; if (nn) n.replaceWith(nn);
     });
   }
   function rbDdShort(dd) {   // "1&10": the down and the yards, coloured the way the long form is
@@ -11995,8 +11995,9 @@
     var tk = p.team || "", E = rbEspnG(tk);
     if (E) p = Object.assign({}, p, { game_score: E.score, game_half: E.half, game_minutes_left: E.ml, game_dd: E.dd || p.game_dd || null, game_fp: E.fp || p.game_fp || null });
     else if (tk && !muBd.p) muBoard().then(rbEspnPaint);
-    var tA = tk ? ' data-t="' + escapeHtml(tk) + '"' : "";
-    var sc = p.game_score ? '<span class="rbsv ' + rbScCls(p.game_score) + '">' + escapeHtml(p.game_score) + "</span>" : "", parts;
+    var subH = p.__sub != null ? p.__sub : p.game_opp ? (muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' : "<span>") + escapeHtml((p.game_home ? "vs " : "@") + p.game_opp) + "</span>" : E ? "<span>" + (E.at ? "@" : "vs ") + escapeHtml(E.opp) + "</span>" : "";
+    var tA = tk ? ' data-t="' + escapeHtml(tk) + '" data-s="' + escapeHtml(subH) + '"' : "";
+    var sc = p.game_score ? '<span class="rbsv ' + rbScCls(p.game_score) + '">' + escapeHtml(p.game_score) + "</span>" + (subH ? " " + subH : "") : "", parts;
     if (E) parts = [sc || "live", E.half ? "Half" : escapeHtml(E.q + (E.clk ? " " + E.clk : ""))];
     else { var a = [sc, mlLab(p)].filter(Boolean).join(" ") || "live"; parts = [a]; }
     var dp = []; if (p.game_dd) dp.push(rbDdShort(p.game_dd));
@@ -12027,6 +12028,7 @@
     return '<div class="mu-p ' + side + cls + (rbx ? " rbx" + (bench ? " bn" : "") : "") + '"><div class="mu-pt"><span class="mu-pnw"><span class="mu-pn" title="' + escapeHtml(p.name) + '"' + (p.player_id ? ' data-news="' + escapeHtml(p.player_id) + '" data-n="' + escapeHtml(p.name) + '" data-pos="' + escapeHtml(p.position || "") + '" data-team="' + escapeHtml(p.team || "") + '"' : "") + '>' + escapeHtml(shortNm) + '</span>' + wxN + (out && st !== "complete" ? ' <i class="mu-out">OUT</i>' : "") + (out || kind === "fut" || kind === "past" ? "" : muInjTag(p)) + (out && !p.replacement && st === "complete" ? ' <i class="mu-inj o" title="' + escapeHtml(p.injury_status || "Ruled out") + '">' + ((MU_INJ[String(p.injury_status || "").toLowerCase()] || ["OUT"])[0]) + '</i>' : "") + '</span>' + '<span class="mu-ps' + (kind !== "fut" && num(p.actual) >= 10 ? " d2" : "") + '">' + (kind === "fut" ? 0 : num(p.actual)).toFixed(2) + "</span></div>" +
       (st === "complete" ? (finTxt ? '<div class="mu-pb"><span class="mu-pm"><span class="mu-ln1"><span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b> " + escapeHtml(finTxt.slice(2)) + (sub ? " \u00b7 " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span></span></span></div>" : "") : '<div class="mu-pb"><span class="mu-pm"><span class="mu-ln1">' + (function () {   // the right side is the left one mirrored: time then opponent on the left, opponent then time on the right
         var wh = when ? (whenAlt || (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when))) + (wxs ? " " + wxs : "") : (wxs || ""), sh = muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub);
+        if (st === "in_progress" && whenAlt) return wh;   // a live game: the opponent rides in the score part of the rotating line
         return side === "r" ? sh + (wh && sub ? " \u00b7 " : "") + wh : wh + (wh && sub ? " \u00b7 " : "") + sh;
       })() + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week, side === "r") : "") + '</span>' + (kind === "past" || st === "complete" ? "" : '<span class="mu-pj" data-pos="' + escapeHtml(p.position || "") + '" data-v="' + num(p.proj).toFixed(2) + '" title="Projected points">' + num(p.proj).toFixed(2) + (st === "in_progress" && p.team && !out ? '<span class="mu-df" data-t="' + escapeHtml(p.team) + '"' + (p.position === "DEF" ? ' data-def="1"' : "") + '></span>' : "") + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + ic + "</div>";
