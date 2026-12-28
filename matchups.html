@@ -36,7 +36,7 @@
     }).catch(function () {});
   }
   /* the pixel-player engine starts loading now, not when the page's own code gets round to asking (the loading screen and the win bar both use it) */
-  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=57"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=58"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   window.fetch = function (input, init) {
     var u = abs(typeof input === "string" ? input : input && input.url);
     var plain = u && (typeof input === "string" || (input && (!input.method || input.method === "GET"))) && (!init || (!init.method || init.method === "GET") && !init.headers && !init.body && !init.signal);
@@ -2351,7 +2351,7 @@
   }, true);
 })();
 </script>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=45"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=46"></script>
 <div class="wrap">
   <header>
     <div>
@@ -10986,7 +10986,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=57").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=58").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -12304,15 +12304,20 @@
     if (pts < g) return "stand";
     var h = String(n.getAttribute("data-sid") || "").split("").reduce(function (a, c) { return (a * 31 + c.charCodeAt(0)) >>> 0; }, 7);
     var pick = function (l) { return l[h % l.length]; };
-    if (pts < g * 1.6) return pick(pos === "QB" ? ["point", "pump"] : ["pump", "clap"]);
-    var cl = (RBX_CEL[pos] || ["pump"]).filter(function (z) { return z !== "dance" && z !== "cheer"; });   // (a hop is a moment mid-air in a still)
-    return pick(cl.length ? cl : ["pump"]);
+    // a good day is caught mid-play, by position: a quarterback mid-throw, a kicker mid-kick, a receiver mid-catch (up off the ground on a big one), a back mid-run with the ball, a defense mid-tackle
+    var big = pts >= g * 1.6, a = h % 3;
+    if (pos === "QB") return { p: "throw", ph: [0.3, 0.42, 0.55][a], ball: false };
+    if (pos === "K") return { p: "kick", ph: [0.38, 0.5, 0.62][a], ball: false };
+    if (pos === "RB") return { p: "run", ph: [0.1, 0.35, 0.6][a], ball: true };
+    if (pos === "WR" || pos === "TE") return { p: "catch", ph: 0.3, ball: false, lift: big ? 4 : 0 };
+    if (pos === "DEF") return { p: "wrap", ph: 0.5, ball: false };
+    return pick(["pump"]);
   }
   function rbxDayLoop(n, it, pos) {   // (his points are read again in a moment: the row can be filled in after the sprite is made)
     var cur = null, go = function () {
       if (!n.isConnected || n._it !== it) return;
-      var po = rbxDayPose(n, pos, parseFloat(n.getAttribute("data-a")) || 0);
-      if (po !== cur) { cur = po; if (po === "flat") it.flat(); else it.still(po, 0.4); }
+      var po = rbxDayPose(n, pos, parseFloat(n.getAttribute("data-a")) || 0), key = typeof po === "string" ? po : po.p + po.ph + (po.lift || 0);
+      if (key !== cur) { cur = key; if (po === "flat") it.flat(); else if (typeof po === "string") it.still(po, 0.4); else it.still(po.p, 0.4, po.ph, po.ball, po.lift); }
       n._dayT = setTimeout(go, 4000);
     };
     rbxBarsLoad(); go();
