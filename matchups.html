@@ -36,7 +36,7 @@
     }).catch(function () {});
   }
   /* the pixel-player engine starts loading now, not when the page's own code gets round to asking (the loading screen and the win bar both use it) */
-  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=64"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=65"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   window.fetch = function (input, init) {
     var u = abs(typeof input === "string" ? input : input && input.url);
     var plain = u && (typeof input === "string" || (input && (!input.method || input.method === "GET"))) && (!init || (!init.method || init.method === "GET") && !init.headers && !init.body && !init.signal);
@@ -2368,7 +2368,7 @@
   }, true);
 })();
 </script>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=52"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=53"></script>
 <div class="wrap">
   <header>
     <div>
@@ -11003,7 +11003,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=64").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=65").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
