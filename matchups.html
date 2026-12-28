@@ -36,7 +36,7 @@
     }).catch(function () {});
   }
   /* the pixel-player engine starts loading now, not when the page's own code gets round to asking (the loading screen and the win bar both use it) */
-  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=56"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=57"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   window.fetch = function (input, init) {
     var u = abs(typeof input === "string" ? input : input && input.url);
     var plain = u && (typeof input === "string" || (input && (!input.method || input.method === "GET"))) && (!init || (!init.method || init.method === "GET") && !init.headers && !init.body && !init.signal);
@@ -2351,7 +2351,7 @@
   }, true);
 })();
 </script>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=44"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=45"></script>
 <div class="wrap">
   <header>
     <div>
@@ -10986,7 +10986,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=56").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=57").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -12295,17 +12295,27 @@
     if (!ok) return { seq: [["stand", 0.6, 0.5, 0.5], ["nono", 0.9, 0.5, 0.5]], reps: 1 };   // a red day
     var pl = rbxPlan(lab, pos, 1); pl.lab = lab; return pl;
   }
-  function rbxDayLoop(n, it, pos) {   // (his points are read each time: the row can be filled in after the sprite is made)
-    var down = null, go = function () {
+  // a finished game is a still, not a loop: one frame with the weather as it was and him in a pose that says how his day went
+  // (flat on the cot if he scored nothing, a wagging finger on a red day, standing on an ordinary one, then a pump or point for a good one and his own celebration for a big one)
+  function rbxDayPose(n, pos, pts) {
+    var b = rbx.bars && rbx.bars[pos], k = pos === "K" || pos === "DEF" ? 0.55 : 1, g = b ? b.g : 12 * k, y = b ? b.y : 6 * k;
+    if (pts <= 0) return "lie";
+    if (pts < y) return "nono";
+    if (pts < g) return "stand";
+    var h = String(n.getAttribute("data-sid") || "").split("").reduce(function (a, c) { return (a * 31 + c.charCodeAt(0)) >>> 0; }, 7);
+    var pick = function (l) { return l[h % l.length]; };
+    if (pts < g * 1.6) return pick(pos === "QB" ? ["point", "pump"] : ["pump", "clap"]);
+    var cl = (RBX_CEL[pos] || ["pump"]).filter(function (z) { return z !== "dance" && z !== "cheer"; });   // (a hop is a moment mid-air in a still)
+    return pick(cl.length ? cl : ["pump"]);
+  }
+  function rbxDayLoop(n, it, pos) {   // (his points are read again in a moment: the row can be filled in after the sprite is made)
+    var cur = null, go = function () {
       if (!n.isConnected || n._it !== it) return;
-      var pts = parseFloat(n.getAttribute("data-a")) || 0;
-      if (pts <= 0) { if (down !== true) { down = true; it.lie(); } n._dayT = setTimeout(go, 1200); return; }
-      if (down !== false) { down = false; it.stand(); }
-      var pl = rbxDayPlan(pos, pts);
-      if (pl.lab) rbxFx(n, { label: pl.lab, pos: pos });
-      it.act(pl.seq, Math.min(pl.reps || 1, 2), function () { n._dayT = setTimeout(go, 900 + Math.random() * 2200); }, "stand");
+      var po = rbxDayPose(n, pos, parseFloat(n.getAttribute("data-a")) || 0);
+      if (po !== cur) { cur = po; if (po === "lie") it.lie(); else it.still(po, 0.4); }
+      n._dayT = setTimeout(go, 4000);
     };
-    rbxBarsLoad(); n._dayT = setTimeout(go, Math.random() * 1500);
+    rbxBarsLoad(); go();
   }
   // tap a sprite and he plays a touchdown of his position, a different one each time, into his position box (no score, no pop); a bench player cheers
   function rbxTapEvent(n, pos) {
