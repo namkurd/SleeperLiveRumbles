@@ -1444,8 +1444,8 @@
   .mu-live { border-top: 1px solid var(--panel-border); padding: 2px 10px 1px; } .mu-live.lp { padding: 2px 10px 3px; }
   .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 0.5rem; line-height: 1.2; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
   /* live drive strip under the field bar, and the play-by-play sheet it opens */
-  .mu-ln2:has(.mu-df) { gap: 4px; } .mu-ln2:has(.mu-df) .mu-imp { display: none; }   /* on a live game the line is the spread and the drive: the implied total is a pre-game number and the live score is shown above */
-  .mu-df { position: relative; flex: none; width: 26px; height: 6px; cursor: pointer; align-self: center; } .mu-df:empty { display: none; } .mu-df::before { content: ''; position: absolute; inset: -7px -4px; }   /* a bigger tap target than the picture */
+    .mu-pj .mu-df { display: block; margin: 4px auto 0; }   /* under the projection, toward the middle of the card; nothing else on the row moves */
+  .mu-df { position: relative; flex: none; width: 34px; height: 6px; cursor: pointer; align-self: center; } .mu-df:empty { display: none; } .mu-df::before { content: ''; position: absolute; inset: -7px -4px; }   /* a bigger tap target than the picture */
   .mu-df .dv-f { position: absolute; inset: 0; height: 6px; flex: none; border-radius: 2px; } .mu-df .dv-f .tr { top: 1.5px; height: 3px; border-radius: 1.5px; box-shadow: 0 0 3px var(--dc, #fff); } .mu-df .dv-f .bl { top: 0; width: 6px; height: 6px; margin-left: -3px; border-width: 1.5px; } .mu-df .dv-f .mid { opacity: .6; }
   .dv-f { position: relative; flex: 1; height: 10px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 8.4%, rgba(255,255,255,.03) 8.4% 16.8%); overflow: hidden; } .dv-f .ez { position: absolute; top: 0; bottom: 0; width: 8%; opacity: .75; } .dv-f .ez.a { left: 0; } .dv-f .ez.h { right: 0; } .dv-f .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(255,255,255,.3); }
   .dv-f .tr { position: absolute; top: 3px; height: 4px; border-radius: 2px; background: var(--dc, #fff); box-shadow: 0 0 6px var(--dc, #fff); } .dv-f .bl { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff; border: 2px solid var(--dc, #fff); box-sizing: border-box; }
@@ -11914,9 +11914,8 @@
       var sc = v === 0 ? "var(--text-dim)" : "rgb(" + [0, 1, 2].map(function (q) { return Math.round(A[q] + (B[q] - A[q]) * k); }).join(",") + ")";
       spr = '<span class="mu-sp" style="color:' + sc + '" title="Point spread (minus = favorite)">' + (v === 0 ? "PK" : (v > 0 ? "+" : "\u2212") + Math.abs(v)) + "</span>";
     }
-    var df = p.game_status === "in_progress" ? '<span class="mu-df" data-t="' + escapeHtml(p.team) + '"></span>' : "";   // (the drive line of his live game, filled in by muDfPaint)
-    out = mir ? df + spr + imp : imp + spr + df;   // (implied score then spread; the right side reads the other way round)
-    return out || df ? '<span class="mu-ln2">' + out + "</span>" : "";
+    out = mir ? spr + imp : imp + spr;   // (implied score then spread; the right side reads the other way round)
+    return out ? '<span class="mu-ln2">' + out + "</span>" : "";
   }
   // the live score reads "his team - the other team": green while his team leads, red while it trails, yellow when tied
   // a live game's line: "10-7 25m" (score coloured by the lead, then minutes left), fading to the down and distance when the feed has it
@@ -11959,7 +11958,7 @@
       (st === "complete" ? (finTxt ? '<div class="mu-pb"><span class="mu-pm"><span class="mu-ln1"><span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b> " + escapeHtml(finTxt.slice(2)) + (sub ? " \u00b7 " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span></span></span></div>" : "") : '<div class="mu-pb"><span class="mu-pm"><span class="mu-ln1">' + (function () {   // the right side is the left one mirrored: time then opponent on the left, opponent then time on the right
         var wh = when ? (whenAlt || (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when))) + (wxs ? " " + wxs : "") : (wxs || ""), sh = muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub);
         return side === "r" ? sh + (wh && sub ? " \u00b7 " : "") + wh : wh + (wh && sub ? " \u00b7 " : "") + sh;
-      })() + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week, side === "r") : "") + '</span>' + (kind === "past" || st === "complete" ? "" : '<span class="mu-pj" data-pos="' + escapeHtml(p.position || "") + '" data-v="' + num(p.proj).toFixed(2) + '" title="Projected points">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
+      })() + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week, side === "r") : "") + '</span>' + (kind === "past" || st === "complete" ? "" : '<span class="mu-pj" data-pos="' + escapeHtml(p.position || "") + '" data-v="' + num(p.proj).toFixed(2) + '" title="Projected points">' + num(p.proj).toFixed(2) + (st === "in_progress" && p.team && !out ? '<span class="mu-df" data-t="' + escapeHtml(p.team) + '"></span>' : "") + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + ic + "</div>";
   }
 
