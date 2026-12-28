@@ -11900,17 +11900,43 @@
       return '<span class="mu-sg" data-p="' + (x.p == null ? 0 : Math.abs(x.p)) + '"><span class="mu-sgt">' + escapeHtml(x.t) + "</span>" + (x.p == null ? "" : '<span class="mu-sgp ' + (x.p > 0.004 ? "pos" : x.p < -0.004 ? "neg" : "zero") + '">' + muPtsText(x.p) + "</span>") + "</span>";
     }).join("") + "</div>";
   }
-  // The stats sit in the narrow block beside the sprite as an even grid (two rows, the columns lining up): if a cell is too wide for its column they all get a little smaller, then the ones worth the fewest points go.
+  // The stats sit in the narrow block beside the sprite as an even grid, two rows with the columns lining up. Three or five stats leave the lower row short: it is centred under the row above, a triangle.
+  // If a cell is too wide for its column they all get a little smaller, then the ones worth the fewest points go.
   function muFitStats(root) {
     [].forEach.call(root.querySelectorAll(".mu-st"), function (el) {
-      var fs = 0.58, cols = function () { var n = el.children.length; return n <= 2 ? Math.max(1, n) : Math.ceil(n / 2); };
-      var setCols = function () { el.style.gridTemplateColumns = "repeat(" + cols() + ", max-content)"; el.style.justifyContent = el.children.length <= 3 ? "center" : "space-between"; el.style.columnGap = el.children.length <= 3 ? "12px" : ""; };   // (two or three stats sit together in the middle of the block; more spread out to fill it)
-      var over = function () { var c = cols(), cw = [], tot = 0; for (var i = 0; i < el.children.length; i++) { var k = el.children[i], w = 0; for (var j = 0; j < k.children.length; j++) w = Math.max(w, k.children[j].getBoundingClientRect().width); cw[i % c] = Math.max(cw[i % c] || 0, w); } cw.forEach(function (w) { tot += w; }); return tot + (c - 1) * 5 > el.clientWidth; };   // (the columns, each as wide as its widest line, against the room beside the sprite)
-      el.style.fontSize = fs + "rem"; setCols();
-      while (over() && fs > 0.44) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + "rem"; }
-      while (over() && el.children.length > 1) {
+      var fs = 0.58, cols = function () { var n = el.children.length; return n <= 2 ? Math.max(1, n) : Math.ceil(n / 2); }, off = false, tri = function () { var n = el.children.length; return !off && (n === 3 || n === 5); };
+      var setCols = function () {
+        var n = el.children.length, c = cols(), q;
+        if (tri()) {   // equal columns, each stat two tracks wide; the lower row starts half a column in
+          el.style.gridTemplateColumns = "repeat(" + c * 2 + ", minmax(0, 1fr))"; el.style.justifyContent = ""; el.style.columnGap = "0";
+          for (q = 0; q < n; q++) el.children[q].style.gridColumn = (q < c ? 2 * q + 1 : 1 + (c * 2 - 2 * (n - c)) / 2 + 2 * (q - c)) + " / span 2";
+        } else {
+          el.style.gridTemplateColumns = "repeat(" + c + ", max-content)"; el.style.justifyContent = n <= 2 ? "center" : "space-between"; el.style.columnGap = n <= 2 ? "12px" : "";
+          for (q = 0; q < n; q++) el.children[q].style.gridColumn = "";
+        }
+      };
+      var wid = function (k) { var w = 0; for (var j = 0; j < k.children.length; j++) w = Math.max(w, k.children[j].getBoundingClientRect().width); return w; };
+      var over = function () {
+        var c = cols(), i, cw = [], tot = 0;
+        if (tri()) { for (i = 0; i < el.children.length; i++) if (wid(el.children[i]) > el.clientWidth / c - 3) return true; return false; }
+        for (i = 0; i < el.children.length; i++) cw[i % c] = Math.max(cw[i % c] || 0, wid(el.children[i]));
+        cw.forEach(function (w) { tot += w; }); return tot + (c - 1) * 5 > el.clientWidth;
+      };
+      var shrink = function (lo) { fs = 0.58; el.style.fontSize = fs + "rem"; setCols(); while (over() && fs > lo) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + "rem"; } };
+      shrink(0.5);
+      if (over() && tri()) { off = true; }   // too wide for equal columns: back to columns as wide as their widest stat
+      for (;;) {
+        shrink(0.44);
+        if (!over() || el.children.length < 2) break;
         var k = [].slice.call(el.children), lo = k[0]; k.forEach(function (c) { if (parseFloat(c.getAttribute("data-p")) < parseFloat(lo.getAttribute("data-p"))) lo = c; });
-        el.removeChild(lo); setCols();
+        el.removeChild(lo);
+      }
+      // columns as wide as their stat (not equal): a short lower row of three or five is shifted half a column so it is still centred under the row above
+      var n2 = el.children.length, c2 = cols(), q2;
+      for (q2 = 0; q2 < n2; q2++) el.children[q2].style.transform = "";
+      if (off && (n2 === 3 || n2 === 5)) {
+        var ctr = function (k) { var r = k.getBoundingClientRect(); return r.left + r.width / 2; }, pitch = ctr(el.children[1]) - ctr(el.children[0]);
+        for (q2 = c2; q2 < n2; q2++) el.children[q2].style.transform = "translateX(" + (pitch / 2).toFixed(1) + "px)";
       }
     });
   }
