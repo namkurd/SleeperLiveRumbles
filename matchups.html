@@ -12443,6 +12443,7 @@
     var avail = window.innerHeight - 74 - (top + 10) - hh, per = avail / Math.max(1, Math.ceil(n)), h = Math.max(30, Math.min(40, Math.floor(per - 13)));
     var bw = Math.round(h * 44 / 46 * 1.1);
     cards.forEach(function (card) { card.style.setProperty("--rbw", bw + "px"); card.style.setProperty("--rbs", Math.round(bw * (46 + RBX_PADTOP) / 44) + "px"); });
+    try { muDfFit(); } catch (e) { /* not drawn yet */ }
   }
   window.addEventListener("resize", function () { rbxFit(); });
 
@@ -12584,7 +12585,21 @@
       if (n._k === k) return; n._k = k; n.innerHTML = h; if (o) { n.title = muDfTitle(o); n.setAttribute("data-e", o.id); }
     });
     if (!muBd.p) muBoard().then(function () { muDfPaint(root); });
+    muDfFit(root);
   }
+  // The line runs from just short of the spread (a clear gap, measured, so it can never touch it) to the outer edge of the projection column.
+  function muDfFit(root) {
+    [].forEach.call((root || document).querySelectorAll(".mu-df"), function (n) {
+      var pj = n.parentElement, p = n.closest(".mu-p"); if (!pj || !p || !n.firstChild) return;
+      var pr = pj.getBoundingClientRect(); if (!pr.width) return;
+      var ln = p.querySelector(".mu-ln2"), kids = ln ? [].slice.call(ln.children) : [], right = p.classList.contains("r"), x0, x1, k;
+      if (!right) { x0 = pr.left; x1 = pr.right; if (kids.length) { k = Math.max.apply(null, kids.map(function (c) { return c.getBoundingClientRect().right; })); x0 = k + 9; } else x0 = pr.left - 26; }
+      else { x0 = pr.left; x1 = pr.right; if (kids.length) { k = Math.min.apply(null, kids.map(function (c) { return c.getBoundingClientRect().left; })); x1 = k - 9; } else x1 = pr.right + 26; }
+      var w = Math.max(34, Math.min(130, Math.round(x1 - x0)));
+      n.style.width = w + "px"; n.style.margin = "4px 0 0 " + Math.round(x0 - pr.left) + "px";
+    });
+  }
+  window.addEventListener("resize", function () { muDfFit(); });
   document.addEventListener("click", function (e) {
     var n = e.target.closest && e.target.closest(".mu-df"); if (!n || !n.getAttribute("data-e")) return;
     e.stopPropagation(); e.preventDefault(); var card = n.closest(".mu-card"), lr = card && card._LR || [];
