@@ -12385,12 +12385,19 @@
   }
   // Rows get only as tall as the sprites need, and no taller than keeps every starter on the first screen
   function rbxFit() {
-    [].forEach.call(document.querySelectorAll(".mu-card.open"), function (card) {
-      if (!rbxOn()) { card.style.removeProperty("--rbs"); card.style.removeProperty("--rbw"); return; }
-      var n = card.querySelectorAll(".mu-row .mu-p.l.rbx:not(.bn), .mu-row .mu-p.r.rbx:not(.bn)").length / 2 || 1, hd = card.querySelector(".mu-hd"), nav = 74, chrome = Math.max(40, Math.round(card.getBoundingClientRect().top + (window.pageYOffset || 0))) + 10;   // what sits above the card, measured, so every starter (the defense too) fits on the first screen
-      var avail = window.innerHeight - nav - chrome - (hd ? hd.offsetHeight : 90), per = avail / Math.max(1, Math.ceil(n)), h = Math.max(30, Math.min(40, Math.floor(per - 13)));
-      var bw = Math.round(h * 44 / 46 * 1.1); card.style.setProperty("--rbw", bw + "px"); card.style.setProperty("--rbs", Math.round(bw * (46 + RBX_PADTOP) / 44) + "px");
+    var cards = [].slice.call(document.querySelectorAll(".mu-card.open"));
+    if (!rbxOn()) { cards.forEach(function (card) { card.style.removeProperty("--rbs"); card.style.removeProperty("--rbw"); }); return; }
+    // one size for every manager's matchup, so the boxes match as you scroll: worked out for the card nearest the top of the page (what sits above it, measured), the most starters any card has and the tallest header
+    var n = 1, hh = 90, top = 1e9;
+    cards.forEach(function (card) {
+      n = Math.max(n, card.querySelectorAll(".mu-row .mu-p.l.rbx:not(.bn), .mu-row .mu-p.r.rbx:not(.bn)").length / 2 || 1);
+      var hd = card.querySelector(".mu-hd"); if (hd) hh = Math.max(hh === 90 ? 0 : hh, hd.offsetHeight);
+      top = Math.min(top, Math.max(40, Math.round(card.getBoundingClientRect().top + (window.pageYOffset || 0))));
     });
+    if (!cards.length) return;
+    var avail = window.innerHeight - 74 - (top + 10) - hh, per = avail / Math.max(1, Math.ceil(n)), h = Math.max(30, Math.min(40, Math.floor(per - 13)));
+    var bw = Math.round(h * 44 / 46 * 1.1);
+    cards.forEach(function (card) { card.style.setProperty("--rbw", bw + "px"); card.style.setProperty("--rbs", Math.round(bw * (46 + RBX_PADTOP) / 44) + "px"); });
   }
   window.addEventListener("resize", function () { rbxFit(); });
 
