@@ -36,7 +36,7 @@
     }).catch(function () {});
   }
   /* the pixel-player engine starts loading now, not when the page's own code gets round to asking (the loading screen and the win bar both use it) */
-  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=60"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=61"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   window.fetch = function (input, init) {
     var u = abs(typeof input === "string" ? input : input && input.url);
     var plain = u && (typeof input === "string" || (input && (!input.method || input.method === "GET"))) && (!init || (!init.method || init.method === "GET") && !init.headers && !init.body && !init.signal);
@@ -2361,7 +2361,7 @@
   }, true);
 })();
 </script>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=48"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=49"></script>
 <div class="wrap">
   <header>
     <div>
@@ -10996,7 +10996,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=60").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=61").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -12332,10 +12332,11 @@
     var pl = rbxPlan(lab, pos, 1); pl.lab = lab; return pl;
   }
   // a finished game is a still, not a loop: one frame with the weather as it was and him in a pose that says how his day went
-  // (flat on his back on the grass if he scored nothing, standing on a poor or ordinary one, then a pump or point for a good one and his own celebration for a big one)
+  // (flat on his back on the grass if he scored nothing, a shrug on a poor one, standing on an ordinary one, then a pump or point for a good one and his own celebration for a big one)
   function rbxDayPose(n, pos, pts) {
     var b = rbx.bars && rbx.bars[pos], k = pos === "K" || pos === "DEF" ? 0.55 : 1, g = b ? b.g : 12 * k, y = b ? b.y : 6 * k;
     if (pts <= 0) return "flat";   // flat on his back on the turf: the medical tent is only for a player who is out or on IR
+    if (pts < y) return { p: "shrug", ph: 0, ball: false, face: "f" };   // a red day: a shrug, shoulders up, palms open to us
     if (pts < g) return "stand";
     var h = String(n.getAttribute("data-sid") || "").split("").reduce(function (a, c) { return (a * 31 + c.charCodeAt(0)) >>> 0; }, 7);
     var pick = function (l) { return l[h % l.length]; };
@@ -12352,8 +12353,8 @@
   function rbxDayLoop(n, it, pos) {   // (his points are read again in a moment: the row can be filled in after the sprite is made)
     var cur = null, go = function () {
       if (!n.isConnected || n._it !== it) return;
-      var po = rbxDayPose(n, pos, parseFloat(n.getAttribute("data-a")) || 0), key = typeof po === "string" ? po : po.p + po.ph + (po.lift || 0);
-      if (key !== cur) { cur = key; if (po === "flat") it.flat(); else if (typeof po === "string") it.still(po, 0.4); else it.still(po.p, 0.4, po.ph, po.ball, po.lift); }
+      var po = rbxDayPose(n, pos, parseFloat(n.getAttribute("data-a")) || 0), key = typeof po === "string" ? po : po.p + po.ph + (po.lift || 0) + (po.face || "");
+      if (key !== cur) { cur = key; if (po === "flat") it.flat(); else if (typeof po === "string") it.still(po, 0.4); else it.still(po.p, 0.4, po.ph, po.ball, po.lift, po.face); }
       n._dayT = setTimeout(go, 4000);
     };
     rbxBarsLoad(); go();
