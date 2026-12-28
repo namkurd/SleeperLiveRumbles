@@ -12016,11 +12016,30 @@
     return '<span class="rbc-' + dc + '">' + ["1st", "2nd", "3rd", "4th"][d - 1] + "</span> &amp; <span class=\"rbc-" + yc + '">' + escapeHtml(g) + "</span>";
   }
   var RBPH = 0;   // the live line rotates through its parts every three seconds
+  // ESPN's scoreboard first, Sleeper's feed as the fallback: the score, the clock, the down and distance and the ball's spot for a team whose game is live.
+  function rbEspnG(team) {
+    var o = muBd && muBd.by && team ? muBd.by[team] : null; if (!o || o.state !== "in" || !o.home || !o.away) return null;
+    var mine = o.away.ab === team ? o.away : o.home, theirs = mine === o.away ? o.home : o.away, half = /half/i.test(o.det || ""), mm = /^(\d+):(\d+)$/.exec(o.clk || ""), clock = mm ? +mm[1] + mm[2] / 60 : null, per = +o.per || 0;
+    var ml = half || clock == null ? null : per > 4 ? Math.round(clock) : per < 1 ? 60 : Math.round((4 - per) * 15 + clock);
+    var dd = String(o.dd || "").replace(/\s+at\s.*$/i, "").trim(), fp = null;
+    if (o.poss && !half && o.spot) { var m = /^([A-Z]{2,3})\s+(\d+)$/.exec(String(o.spot).trim()), n = m ? +m[2] : /^50$/.test(String(o.spot).trim()) ? 50 : null; if (n != null) fp = { txt: String(o.spot).trim(), tg: m ? (muEspnTm(m[1]) === o.poss ? 100 - n : n) : 50 }; }
+    return { score: mine.sc + "-" + theirs.sc, half: half, ml: ml, dd: dd, fp: fp };
+  }
+  function rbEspnPaint() {   // the board refreshed: every rotating live line is rebuilt from it, so the clock and the situation never go stale between full repaints
+    [].forEach.call(document.querySelectorAll(".rb-alt2[data-t], .rbl1[data-t]"), function (n) {
+      var t = n.getAttribute("data-t"); if (!rbEspnG(t)) return;
+      var tmp = document.createElement("span"); tmp.innerHTML = rbLiveHtml({ team: t }); var nn = tmp.firstChild; if (nn) n.replaceWith(nn);
+    });
+  }
   function rbLiveHtml(p) {
+    var tk = p.team || "", E = rbEspnG(tk);
+    if (E) p = Object.assign({}, p, { game_score: E.score, game_half: E.half, game_minutes_left: E.ml, game_dd: E.dd || p.game_dd || null, game_fp: E.fp || p.game_fp || null });
+    else if (tk && !muBd.p) muBoard().then(rbEspnPaint);
+    var tA = tk ? ' data-t="' + escapeHtml(tk) + '"' : "";
     var t = mlLab(p), sc = p.game_score ? '<span class="rbsv ' + rbScCls(p.game_score) + '">' + escapeHtml(p.game_score) + "</span>" : "", a = [sc, t].filter(Boolean).join(" ") || "live";
     var parts = [a]; if (p.game_dd) parts.push(rbDdHtml(p.game_dd));
     if (p.game_fp) { var z = p.game_fp.tg == null ? "" : p.game_fp.tg <= 20 ? "zr" : p.game_fp.tg <= 40 ? "zg" : p.game_fp.tg >= 90 ? "zy" : ""; parts.push('<span class="rbfp ' + z + '" title="' + (z === "zr" ? "Red zone" : z === "zg" ? "Green zone" : z === "zy" ? "Backed up" : "Ball position") + '">' + escapeHtml(p.game_fp.txt) + "</span>"); }
-    return parts.length < 2 ? a : '<span class="rb-alt2 both" data-n="' + parts.length + '" data-a="' + (RBPH % parts.length) + '">' + parts.map(function (x, k) { return '<span class="p' + k + '">' + x + "</span>"; }).join("") + "</span>";
+    return parts.length < 2 ? '<span class="rbl1"' + tA + ">" + a + "</span>" : '<span class="rb-alt2 both"' + tA + ' data-n="' + parts.length + '" data-a="' + (RBPH % parts.length) + '">' + parts.map(function (x, k) { return '<span class="p' + k + '">' + x + "</span>"; }).join("") + "</span>";
   }
   function rbScCls(sc) { var m = /^(\d+)\D+(\d+)$/.exec(String(sc || "")); return m ? (+m[1] > +m[2] ? "sw" : +m[1] < +m[2] ? "sl" : "st") : ""; }
   function muPlayerHtml(p, side, kind, stats, struck, bench, week) {
@@ -12666,7 +12685,7 @@
     e.stopPropagation(); e.preventDefault(); var card = n.closest(".mu-card"), lr = card && card._LR || [];
     muPbpOpenSheet(n.getAttribute("data-e"), lr[0], lr[1]);
   }, true);
-  setInterval(function () { if (document.hidden || !document.querySelector(".mu-df, .mu-ic.on")) return; muBoard(true).then(function () { muDfPaint(); if (muPbOpen) muPbpPaint(); }); }, 20000);
+  setInterval(function () { if (document.hidden || !document.querySelector(".mu-df, .mu-ic.on, .rb-alt2[data-t], .rbl1[data-t]")) return; muBoard(true).then(function () { rbEspnPaint(); muDfPaint(); if (muPbOpen) muPbpPaint(); }); }, 20000);
   function muPbpSheet() {
     var sh = document.getElementById("mu-pbp"); if (sh) return sh;
     sh = document.createElement("div"); sh.id = "mu-pbp"; sh.hidden = true;
