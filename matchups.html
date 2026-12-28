@@ -1507,12 +1507,9 @@
   .mu-live { border-top: 1px solid var(--panel-border); padding: 2px 10px 1px; } .mu-live.lp { padding: 2px 10px 3px; }
   .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 0.5rem; line-height: 1.2; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
   /* live drive strip under the field bar, and the play-by-play sheet it opens */
-  .mu-drv { display: flex; gap: 6px; overflow-x: auto; padding: 0 8px 6px; scroll-snap-type: x mandatory; scrollbar-width: none; } .mu-drv::-webkit-scrollbar { display: none; } .mu-drv:empty { display: none; }
-  .mu-dv { flex: 1 0 min(100%, 330px); scroll-snap-align: start; display: block; text-align: left; font: inherit; color: var(--text); background: color-mix(in srgb, var(--panel-border) 20%, transparent); border: 1px solid color-mix(in srgb, var(--panel-border) 65%, transparent); border-radius: 8px; padding: 3px 8px 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .mu-dv:active { background: color-mix(in srgb, var(--panel-border) 45%, transparent); }
-  .mu-dv .dv1 { display: flex; align-items: baseline; gap: 6px; font-size: 0.66rem; line-height: 1.25; white-space: nowrap; overflow: hidden; } .mu-dv .dv1 em { font-style: normal; color: var(--bad); font-weight: 800; font-size: .6rem; } .mu-dv .dv1 b { font-weight: 800; } .mu-dv .dv1 span { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; } .mu-dv .dv1 .go { flex: none; color: var(--text-dim); font-size: .85rem; line-height: 1; }
-  .mu-dv .rz { display: inline-block; margin-left: 4px; padding: 0 3px; border-radius: 3px; background: var(--bad); color: #fff; font-size: 0.5rem; font-weight: 800; }
-  .mu-dv .dv2 { display: flex; align-items: center; gap: 7px; margin-top: 2px; } .mu-dv .dv2 small { flex: none; font-size: .58rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mu-ln2:has(.mu-df) { gap: 4px; } .mu-ln2:has(.mu-df) .mu-imp { display: none; }   /* on a live game the line is the spread and the drive: the implied total is a pre-game number and the live score is shown above */
+  .mu-df { position: relative; flex: none; width: 26px; height: 6px; cursor: pointer; align-self: center; } .mu-df:empty { display: none; } .mu-df::before { content: ''; position: absolute; inset: -7px -4px; }   /* a bigger tap target than the picture */
+  .mu-df .dv-f { position: absolute; inset: 0; height: 6px; flex: none; border-radius: 2px; } .mu-df .dv-f .tr { top: 1.5px; height: 3px; border-radius: 1.5px; box-shadow: 0 0 3px var(--dc, #fff); } .mu-df .dv-f .bl { top: 0; width: 6px; height: 6px; margin-left: -3px; border-width: 1.5px; } .mu-df .dv-f .mid { opacity: .6; }
   .dv-f { position: relative; flex: 1; height: 10px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 8.4%, rgba(255,255,255,.03) 8.4% 16.8%); overflow: hidden; } .dv-f .ez { position: absolute; top: 0; bottom: 0; width: 8%; opacity: .75; } .dv-f .ez.a { left: 0; } .dv-f .ez.h { right: 0; } .dv-f .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(255,255,255,.3); }
   .dv-f .tr { position: absolute; top: 3px; height: 4px; border-radius: 2px; background: var(--dc, #fff); box-shadow: 0 0 6px var(--dc, #fff); } .dv-f .bl { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff; border: 2px solid var(--dc, #fff); box-sizing: border-box; }
   #mu-pbp { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: flex-end; background: rgba(0, 0, 0, .55); } #mu-pbp[hidden] { display: none; }
@@ -11962,8 +11959,9 @@
       var sc = v === 0 ? "var(--text-dim)" : "rgb(" + [0, 1, 2].map(function (q) { return Math.round(A[q] + (B[q] - A[q]) * k); }).join(",") + ")";
       spr = '<span class="mu-sp" style="color:' + sc + '" title="Point spread (minus = favorite)">' + (v === 0 ? "PK" : (v > 0 ? "+" : "\u2212") + Math.abs(v)) + "</span>";
     }
-    out = mir ? spr + imp : imp + spr;   // (implied score then spread; the right side reads the other way round)
-    return out ? '<span class="mu-ln2">' + out + "</span>" : "";
+    var df = p.game_status === "in_progress" ? '<span class="mu-df" data-t="' + escapeHtml(p.team) + '"></span>' : "";   // (the drive line of his live game, filled in by muDfPaint)
+    out = mir ? df + spr + imp : imp + spr + df;   // (implied score then spread; the right side reads the other way round)
+    return out || df ? '<span class="mu-ln2">' + out + "</span>" : "";
   }
   // the live score reads "his team - the other team": green while his team leads, red while it trails, yellow when tied
   // a live game's line: "10-7 25m" (score coloured by the lead, then minutes left), fading to the down and distance when the feed has it
@@ -12527,26 +12525,21 @@
     if (b != null) { if (a == null || (dir > 0 ? a > b : a < b)) a = b; var l = Math.min(a, b), r = Math.max(a, b); h += '<i class="tr" style="left:' + X(l) + ";width:calc(" + X(r) + " - " + X(l) + ')"></i><i class="bl" style="left:' + X(b) + '"></i>'; }
     return h + "</div>";
   }
-  function muDrvHtml(teams) {
-    var seen = {}, out = [];
-    teams.forEach(function (t) { var o = muBd.by[t]; if (!o || o.state !== "in" || seen[o.id]) return; seen[o.id] = 1; out.push(o); });
-    return out.map(function (o) {
-      var q = o.per ? (o.per > 4 ? "OT" : "Q" + o.per) : "";
-      return '<button type="button" class="mu-dv" data-e="' + o.id + '"><div class="dv1"><em>\u25cf ' + escapeHtml(q + " " + (o.clk || "")) + "</em><b>" + escapeHtml(o.away.ab + " " + o.away.sc + " \u2013 " + o.home.ab + " " + o.home.sc) + "</b><span>" + escapeHtml(o.dd || "") + (o.rz ? '<i class="rz">RZ</i>' : "") + '</span><i class="go">\u203a</i></div>' +
-        '<div class="dv2">' + muFieldHtml(o) + "<small>" + escapeHtml(o.drive || "") + "</small></div></button>";
-    }).join("");
+  function muDfTitle(o) { var q = o.per ? (o.per > 4 ? "OT" : "Q" + o.per) : ""; return [q + " " + (o.clk || ""), o.away.ab + " " + o.away.sc + " \u2013 " + o.home.ab + " " + o.home.sc, o.dd, o.drive].filter(Boolean).join(" \u00b7 "); }
+  function muDfPaint(root) {   // the tiny drive line beside a live player's spread: where the drive started, where the ball is
+    var ns = (root || document).querySelectorAll(".mu-df"); if (!ns.length) return;
+    [].forEach.call(ns, function (n) {
+      var o = muBd.by[n.getAttribute("data-t")], h = o && o.state === "in" ? muFieldHtml(o) : "", k = h + (o ? o.spot + "|" + o.dstart : "");
+      if (n._k === k) return; n._k = k; n.innerHTML = h; if (o) { n.title = muDfTitle(o); n.setAttribute("data-e", o.id); }
+    });
+    if (!muBd.p) muBoard().then(function () { muDfPaint(root); });
   }
-  function muDrvPaint(box) { var tm = (box.getAttribute("data-tm") || "").split(","); var h = muDrvHtml(tm); if (box._h !== h) { box._h = h; box.innerHTML = h; } }
-  function muDrvAttach(el, L, R) {
-    var tm = {}; [L, R].forEach(function (t) { if (t) (t.players || []).forEach(function (p) { if (p.game_status === "in_progress" && p.team) tm[p.team] = 1; }); });
-    var teams = Object.keys(tm); if (!teams.length) return;
-    var box = document.createElement("div"); box.className = "mu-drv"; box.setAttribute("data-tm", teams.join(",")); box._L = L; box._R = R;
-    var hd = el.querySelector(".mu-hd"); hd.parentNode.insertBefore(box, hd.nextSibling);
-    muDrvPaint(box);
-    muBoard().then(function () { if (box.isConnected) muDrvPaint(box); });
-    box.addEventListener("click", function (e) { var b = e.target.closest(".mu-dv"); if (b) muPbpOpenSheet(b.getAttribute("data-e"), box._L, box._R); });
-  }
-  setInterval(function () { if (document.hidden || !document.querySelector(".mu-drv")) return; muBoard(true).then(function () { [].forEach.call(document.querySelectorAll(".mu-drv"), muDrvPaint); if (muPbOpen) muPbpPaint(); }); }, 20000);
+  document.addEventListener("click", function (e) {
+    var n = e.target.closest && e.target.closest(".mu-df"); if (!n || !n.getAttribute("data-e")) return;
+    e.stopPropagation(); e.preventDefault(); var card = n.closest(".mu-card"), lr = card && card._LR || [];
+    muPbpOpenSheet(n.getAttribute("data-e"), lr[0], lr[1]);
+  }, true);
+  setInterval(function () { if (document.hidden || !document.querySelector(".mu-df")) return; muBoard(true).then(function () { muDfPaint(); if (muPbOpen) muPbpPaint(); }); }, 20000);
   function muPbpSheet() {
     var sh = document.getElementById("mu-pbp"); if (sh) return sh;
     sh = document.createElement("div"); sh.id = "mu-pbp"; sh.hidden = true;
@@ -12602,7 +12595,7 @@
     el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">' + (R ? "VS" : L.poNoGame || "VS") + '</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" + (kind === "live" && !done ? muLiveHtml(L, R, open) : "") +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     if (window.DTFWP) DTFWP.mount(el);
-    if (kind === "live" && R) muDrvAttach(el, L, R);
+    el._LR = [L, R]; if (kind === "live") muDfPaint(el);
     var toggle = function () {
       var o = state.rb.open, key = L.rid, y0 = el.getBoundingClientRect().top;   // keep the tapped matchup where it is on screen while the page re-lays out
       o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin();
