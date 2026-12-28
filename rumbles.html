@@ -2247,7 +2247,7 @@
   @media (max-width: 480px) { .rcs-card { padding: 14px 16px 16px; } .rcs-f { font-size: 1.05rem; } }
   @keyframes rcs-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .rcs-ring { animation-duration: 3s; } .rcs-f { transition: none; } }
 </style>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=47"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=48"></script>
 <script>
 /* Loading screen for the Hub's matchup link (?tab=matchups): shows while Rumble Central gets its data, cycling through facts about the league.
    Facts come from the league's own history file; the last set is kept on this device so repeat visits start with them straight away. */
@@ -10942,7 +10942,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=59").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=60").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -12286,6 +12286,7 @@
     if (pts < g) return "stand";
     var h = String(n.getAttribute("data-sid") || "").split("").reduce(function (a, c) { return (a * 31 + c.charCodeAt(0)) >>> 0; }, 7);
     var pick = function (l) { return l[h % l.length]; };
+    if (pts < g * 1.35) return "stand";   // (a middling day is just standing)
     // a good day is caught mid-play, by position: a quarterback mid-throw, a kicker mid-kick, a receiver mid-catch (up off the ground on a big one), a back mid-run with the ball, a defense mid-tackle
     var big = pts >= g * 1.6, a = h % 3;
     if (pos === "QB") return { p: "throw", ph: [0.3, 0.42, 0.55][a], ball: false };
@@ -12358,6 +12359,7 @@
         var cv = document.createElement("canvas"); n.appendChild(cv);
         var io = { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, padTop: RBX_PADTOP, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1, env: (function () { try { return JSON.parse(n.getAttribute("data-env") || "null"); } catch (e) { return null; } })() }, it = R.icon(cv, io);
         n._it = it; n._io = io; n._R = R;
+        if (st === "complete" || n.getAttribute("data-k") === "past") it.freeze = true;   // a finished game: no motion in his box, whatever he is doing (the weather and sky stand still too)
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
         var act = num(n.getAttribute("data-a")), slot = n.getAttribute("data-r"), hurt = n.getAttribute("data-out") === "1", nir = n.getAttribute("data-nir") === "1", fld = /^(DEF|DL|DE|DT|LB|DB|CB|S|SS|FS)$/.test(pos || "") ? n.getAttribute("data-f") === "def" : n.getAttribute("data-f") === "off";   // (his unit is on the field: the offense with the ball, or the defense when the other team has it)
