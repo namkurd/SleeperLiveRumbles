@@ -231,13 +231,12 @@ rep("  function render(opts) {", `  // When this manager's games and his opponen
     var teams = state.rb.lastTeams, me = teams.filter(function (t) { return t.rid === state.rb.me; })[0];
     if (!me) return;
     var ts = [me], o = me.opp != null ? teams.filter(function (t) { return t.rid === me.opp; })[0] : null; if (o) ts.push(o);
-    var now = Date.now(), live = ts.some(function (t) { return t.liveCount > 0; }), days = {}, win = [];
+    var now = Date.now(), live = ts.some(function (t) { return t.players.some(function (p) { return p.game_status === "in_progress"; }); }), games = {}, win = [];
     ts.forEach(function (t) { t.players.forEach(function (p) {
       if (p.game_status !== "pre_game" || typeof p.game_start_ms !== "number") return;
-      var d = new Date(p.game_start_ms), k = d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(), w = days[k] || (days[k] = [p.game_start_ms, p.game_start_ms]);
-      if (p.game_start_ms < w[0]) w[0] = p.game_start_ms; if (p.game_start_ms > w[1]) w[1] = p.game_start_ms;
+      games[p.game_start_ms] = 1;
     }); });
-    Object.keys(days).forEach(function (k) { win.push([days[k][0] - 5 * 60000, days[k][1] + 4 * 3600000]); });   // the day's first kickoff to the last one's end
+    Object.keys(games).forEach(function (k) { win.push([+k - 5 * 60000, +k + 3.5 * 3600000]); });   // each of their games on its own, kickoff to about its end: the gaps between games are not "live" (the Home stays the Home)
     if (live) win.push([now - 60000, now + 3.5 * 3600000]);                                                      // a game on now runs about three and a half hours at most
     var inWin = win.some(function (w) { return now >= w[0] && now <= w[1]; });
     try { localStorage.setItem("dtf.mu.hint", JSON.stringify({ lid: localStorage.getItem("dtf.league") || "", w: win, at: now })); } catch (e) { /* fine */ }
