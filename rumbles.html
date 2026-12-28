@@ -1453,6 +1453,7 @@
   .dv-f .ez.hot { opacity: 1; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); } .dv-f.zrz { box-shadow: 0 0 0 1px rgba(255, 82, 70, .95), 0 0 6px rgba(255, 82, 70, .55); } .dv-f.zgz { box-shadow: 0 0 0 1px rgba(70, 200, 120, .9), 0 0 6px rgba(70, 200, 120, .5); }   /* the same ring colours as the sprite box */
   .mu-df .dv-f.fn .bl { width: 13px; height: 8px; margin-left: -6.5px; top: -1px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Crect y='3.1' width='20' height='1.7' fill='%23fff' stroke='%23587493' stroke-width='.6'/%3E%3Crect y='7.4' width='20' height='1.7' fill='%23fff' stroke='%23587493' stroke-width='.6'/%3E%3Cg fill='%23fff' stroke='%23587493' stroke-width='.6'%3E%3Cpath d='M1 11V3l1.5-2L4 3v8zM6 11V3l1.5-2L9 3v8zM11 11V3l1.5-2L14 3v8zM16 11V3l1.5-2L19 3v8z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat; box-shadow: none; border-radius: 0; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); overflow: visible; } .mu-df .dv-f.fn .bl::before { display: none; }
   .mu-df .dv-f.fn.ra .bl::after { left: auto; right: 100%; margin: 0 1px 0 0; border-left: 3px solid var(--dc, #fff); border-right: 0; } .mu-df .dv-f.fn.la .bl::after { right: auto; left: 100%; margin: 0 0 0 1px; border-right: 3px solid var(--dc, #fff); border-left: 0; }   /* the defense: a white picket fence where the football is, the arrowhead on the near side pointing into it, the offence pushing at it */
+  .mu-df .dv-f.idle { opacity: .5; filter: grayscale(1); } .mu-df .dv-f.idle .tr { background: #8a929e; box-shadow: none; height: 2px; top: 2px; opacity: .8; } .mu-df .dv-f.idle .ez { opacity: .35; } .mu-df .dv-f.idle .bl { background: #1a1d24; border: 1.5px solid #8a929e; box-shadow: none; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; } .mu-df .dv-f.idle .bl::before, .mu-df .dv-f.idle .bl::after { display: none; }   /* his unit is off the field: a quiet grey line and a hollow dot, nothing glowing */
   .dv-f .tr { position: absolute; top: 3px; height: 4px; border-radius: 2px; background: var(--dc, #fff); box-shadow: 0 0 6px var(--dc, #fff); } .dv-f .bl { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff; border: 2px solid var(--dc, #fff); box-sizing: border-box; }
   #mu-pbp { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99990; display: flex; align-items: flex-end; pointer-events: none; } #mu-pbp[hidden] { display: none; }   /* no backdrop: the page behind stays visible and scrolls */
   body.pb-open { padding-bottom: var(--pbh, 50vh); }
@@ -12535,10 +12536,10 @@
   }
   // The mini field, drawn the way the sprite box reads: the line in the offence's colour runs from where the drive started to the ball (a football, pointing the way the offence is going);
   // the end zone it is attacking is lit; the red zone (inside the 20) and green zone (21 to 30) in front of it are tinted and brighten, with a ring like the sprite box's, when the ball is in them.
-  function muFieldHtml(o, defTeam) {   // defTeam: a defense's own team; while the other team has the ball the football becomes his picket fence, with the arrow running into it
+  function muFieldHtml(o, team, isDef) {   // team: his own; a defense gets the picket fence, with the arrow running into it, while the other team has the ball. Whenever his unit is off the field the line goes quiet (idle): grey, no glow, no zones
     var X = function (p) { return (8 + p * 0.84).toFixed(1) + "%"; }, a = muSpotPct(o, o.dstart), b = muSpotPct(o, o.spot), dir = o.poss === o.away.ab ? 1 : -1, z = muZone(o), col = o.poss ? muTeamCol(o.poss === o.away.ab ? o.away : o.home) : "#fff";
-    var fn = defTeam && o.poss && o.poss !== muEspnTm(defTeam), h = '<div class="dv-f ' + (dir > 0 ? "ra" : "la") + (fn ? " fn" : "") + (z ? " z" + z : "") + '" style="--dc:' + col + '"><i class="ez a' + (dir > 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(o.away) + '"></i><i class="ez h' + (dir < 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(o.home) + '"></i><i class="mid"></i>';
-    if (o.poss) {   // the zones sit just short of the goal line the offence is attacking (away: toward 100, home: toward 0)
+    var mine = o.poss && o.poss === muEspnTm(team), fn = isDef && o.poss && !mine, idle = !o.poss || (isDef ? mine : !mine), h = '<div class="dv-f ' + (dir > 0 ? "ra" : "la") + (fn ? " fn" : "") + (idle ? " idle" : "") + (z && !idle ? " z" + z : "") + '" style="--dc:' + col + '"><i class="ez a' + (dir > 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(o.away) + '"></i><i class="ez h' + (dir < 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(o.home) + '"></i><i class="mid"></i>';
+    if (o.poss && !idle) {   // the zones sit just short of the goal line the offence is attacking (away: toward 100, home: toward 0)
       var z0 = dir > 0 ? 80 : 0, g0 = dir > 0 ? 70 : 20;
       h += '<i class="zn gz' + (z === "gz" ? " on" : "") + '" style="left:' + X(g0) + ";width:calc(" + X(g0 + 10) + " - " + X(g0) + ')"></i><i class="zn rz' + (z === "rz" ? " on" : "") + '" style="left:' + X(z0) + ";width:calc(" + X(z0 + 20) + " - " + X(z0) + ')"></i>';
     }
@@ -12550,7 +12551,7 @@
     var ns = (root || document).querySelectorAll(".mu-df");
     if (!ns.length) { muZonePaint(root); if (!muBd.p && (root || document).querySelector(".mu-ic.on")) muBoard().then(function () { muZonePaint(root); }); return; }
     [].forEach.call(ns, function (n) {
-      var o = muBd.by[n.getAttribute("data-t")], h = o && o.state === "in" ? muFieldHtml(o, n.getAttribute("data-def") ? n.getAttribute("data-t") : "") : "", k = h + (o ? o.spot + "|" + o.dstart : "");
+      var o = muBd.by[n.getAttribute("data-t")], h = o && o.state === "in" ? muFieldHtml(o, n.getAttribute("data-t"), !!n.getAttribute("data-def")) : "", k = h + (o ? o.spot + "|" + o.dstart : "");
       if (n._k === k) return; n._k = k; n.innerHTML = h; if (o) { n.title = muDfTitle(o); n.setAttribute("data-e", o.id); }
     });
     if (!muBd.p) muBoard().then(function () { muDfPaint(root); });
