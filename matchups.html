@@ -1490,7 +1490,6 @@
   .mu-hs .mu-tn { flex: 0 1 auto; } .mu-hs { min-width: 0; } .mu-hs.r { text-align: right; }
   .mu-ht { display: flex; align-items: baseline; gap: 5px; } .mu-hs.r .mu-ht, .mu-hs.r .mu-hb { flex-direction: row-reverse; }
   .mu-tn { color: var(--c); font-weight: 800; font-size: 0.98rem; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mu-tn.opp { flex: 0 1 auto; color: #000; background: var(--bad); border-radius: 4px; padding: 0 6px; font-size: 0.92rem; line-height: 1.3; }   /* the opponent: a red tab with his name in black, in place of the OPP chip, and room to be read whole */
   .mu-ts { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; flex: none; }
   .mu-hpj { margin-left: auto; flex: none; font-size: 0.56rem; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; } .mu-hpj b { color: var(--text); font-size: 0.64rem; } .mu-hs.r .mu-hpj { margin-left: 0; margin-right: auto; }
   .mu-hrow { display: flex; align-items: center; gap: 5px; } .mu-hs:not(.r) .mu-hrow { flex-direction: row-reverse; } .mu-hrow { justify-content: space-between; }   /* the two scores sit side by side in the middle, the stats at the outer edges */ .mu-hinf { min-width: 0; flex: 1 1 0; overflow: hidden; } .mu-hinf .mu-hst, .mu-hinf .mu-hwk { font-size: 0.54rem; } .mu-hrow .mu-sr { flex: none; }
@@ -12482,7 +12481,7 @@
     var stat = '<span class="mu-hst"><i>' + "<b>" + t.seasonRumbles + "</b> Rmbls" + "</i><i>" + "H2H <b>" + t.seasonW + "-" + t.seasonL + "</b>" + "</i></span>";
     var wk = '<span class="mu-hwk"><i>' + "wk <b>" + t.rumbles + "</b>" + "</i><i>" + "vs Field <b>" + t.vsField + "</b>" + "</i></span>";
     var sc = '<div class="mu-sr"><span class="mu-tsw"><span class="mu-ts' + (rpl.length ? " repl" : "") + '">' + (kind === "fut" ? 0 : t.act).toFixed(2) + '</span>' + (rpl.length ? '<span class="mu-qa" title="QB replacement points">' + muPtsText(rpl.reduce(function (a, x) { return a + num(x.actual); }, 0)) + "</span>" : "") + "</span></div>";
-    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn' + (opp ? " opp" : "") + '">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (kind === "past" ? "" : '<span class="mu-hpj">' + (mir ? "<b>" + t.proj.toFixed(2) + "</b> proj" : "proj <b>" + t.proj.toFixed(2) + "</b>") + "</span>") + "</div>" +
+    return '<div class="mu-hs ' + side + '"><div class="mu-ht"><span class="mu-tn">' + escapeHtml(t.name) + "</span>" + (me ? '<span class="rb-you">YOU</span>' : "") + (kind === "past" ? "" : '<span class="mu-hpj">' + (mir ? "<b>" + t.proj.toFixed(2) + "</b> proj" : "proj <b>" + t.proj.toFixed(2) + "</b>") + "</span>") + "</div>" +
       '<div class="mu-hrow">' + sc + '<div class="mu-hinf">' + stat + wk + "</div></div></div>";   // (the win chance is on the field bar's chip now)
   }
   // A decided matchup: the winner's picture sits at the very end of the bar.
