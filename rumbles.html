@@ -1518,6 +1518,8 @@
   #mu-gs .gs-p { display: grid; grid-template-columns: 3.3rem minmax(0, 1fr) auto; gap: 0 8px; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 55%, transparent); align-items: start; } #mu-gs .gs-t { font-size: .62rem; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; padding-top: 2px; } #mu-gs .gs-tx { font-size: .78rem; line-height: 1.25; } #mu-gs .gs-tx b { font-weight: 800; margin-right: 5px; } #mu-gs .gs-sit { font-size: .6rem; color: var(--text-dim); margin-top: 2px; } #mu-gs .gs-rs { font-size: .72rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 1px; } #mu-gs .gs-rs span { color: var(--text-dim); font-weight: 600; } #mu-gs .gs-rs .up { color: var(--text); }
   #mu-gs .gs-tm { display: grid; grid-template-columns: minmax(0, 1fr) 2.4rem minmax(0, 1fr); gap: 0 6px; align-items: center; padding: 3px 0 4px; font-size: .74rem; font-weight: 800; } #mu-gs .gs-tm .h { text-align: right; } #mu-gs .gs-r { display: grid; grid-template-columns: minmax(0, 1fr) 2.4rem minmax(0, 1fr); gap: 0 6px; align-items: baseline; padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--panel-border) 45%, transparent); }
   #mu-gs .gs-pos { text-align: center; font-size: .54rem; font-weight: 800; color: var(--text-dim); letter-spacing: .04em; } #mu-gs .gs-c { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; font-size: .74rem; } #mu-gs .gs-c.h { flex-direction: row-reverse; } #mu-gs .gs-c .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; } #mu-gs .gs-c .o { flex: none; font-size: .5rem; font-weight: 800; letter-spacing: .04em; color: var(--bad); border: 1px solid currentColor; border-radius: 3px; padding: 0 3px; line-height: 1.35; align-self: center; margin: 0 auto 0 0; } #mu-gs .gs-c.h .o { margin: 0 0 0 auto; } #mu-gs .gs-c .v { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; } #mu-gs .gs-c .v.g { color: var(--good); } #mu-gs .gs-c .v.y { color: #f0b429; } #mu-gs .gs-c .v.r { color: var(--bad); }
+  #mu-gs .gs-c .v[data-id] { cursor: pointer; } #mu-gs .gs-c .v.on { text-decoration: underline; text-underline-offset: 3px; }
+  #mu-gs .gs-ex { display: grid; grid-template-columns: minmax(0, 1fr) 2.4rem minmax(0, 1fr); gap: 0 6px; padding: 0 0 6px; } #mu-gs .gs-ex .mu-st { flex-wrap: wrap; gap: 3px 9px; margin-top: 0; font-size: .62rem; overflow: visible; } #mu-gs .gs-ex.h .mu-st { justify-content: flex-end; }
   #mu-gs .gs-none { padding: 18px 0; color: var(--text-dim); font-size: .78rem; text-align: center; }
   .mu-fin { flex: none; margin-left: 2px; letter-spacing: -0.01em; font-weight: 700; color: var(--text-dim, #9aa1b0); white-space: nowrap; font-variant-numeric: tabular-nums; } .mu-p.r .mu-fin { margin-left: 0; margin-right: 2px; } .mu-fin b { font-weight: 800; } .mu-fin b.w { color: var(--good); } .mu-fin b.l { color: var(--bad); }
   .mu-p.live .mu-ps { color: var(--good); } .mu-p.pre .mu-ps { opacity: 0.4; } .mu-p.out .mu-pn { text-decoration: line-through; opacity: 0.55; } .mu-out { color: var(--bad); font-style: normal; font-weight: 800; } .mu-pt .mu-out, .mu-pt .mu-inj { flex: none; font-size: 0.5rem !important; padding: 0 2px; margin-left: 0; }
@@ -12746,7 +12748,7 @@
     box.innerHTML = html || '<div class="pb-none">' + (mineOnly ? "None of your players have been in a play yet." : "No plays yet.") + "</div>"; box.scrollTop = top;
   }
   // ---- Game summary: tap a finished game's score. Scoring plays with the clock and the situation, then every fantasy scorer by position (and the defense as one unit), both teams mirrored.
-  var muGsBoards = {}, muGsOpen = 0, MU_GS_POS = ["QB", "RB", "WR", "TE", "K", "DEF"];
+  var MU_GS_PC = { QB: "#f87171", RB: "#34d399", WR: "#60a5fa", TE: "#fbbf24", K: "#c084fc", DEF: "#c08457" }, muGsStats = null, muGsBoards = {}, muGsOpen = 0, MU_GS_POS = ["QB", "RB", "WR", "TE", "K", "DEF"];
   function muGsBoard(week, season) {
     var k = season + ":" + week; if (muGsBoards[k]) return muGsBoards[k];
     return muGsBoards[k] = fetch(ESPN + "scoreboard?seasontype=2&week=" + week + "&dates=" + season).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
@@ -12795,6 +12797,7 @@
     });
     if (!(d.scoringPlays || []).length) html += '<div class="gs-none">No scoring.</div>';
     // fantasy points by team and position: every player who registered any, the league's own scoring, coloured by the player card's bars
+    muGsStats = stats;
     var sc = muScoring(), by = {}; by[A.ab] = {}; by[H.ab] = {};
     if (stats && sc) Object.keys(stats).forEach(function (pid) {
       var m = meta[pid] || {}, pos = m.position || (/^[A-Z]{2,4}$/.test(pid) ? "DEF" : ""), tm = (stats.teams && stats.teams[pid]) || m.team || (pos === "DEF" ? pid : "");
@@ -12807,7 +12810,7 @@
     var cell = function (p, side) {
       if (!p) return '<div class="gs-c ' + side + '"></div>';
       var b = rbx.bars && rbx.bars[p.pos], k = p.pos === "K" || p.pos === "DEF" ? 0.55 : 1, g = b ? b.g : 12 * k, y = b ? b.y : 6 * k, cl = p.pts >= g ? "g" : p.pts >= y ? "y" : "r";
-      return '<div class="gs-c ' + side + '"><span class="n"' + (p.pos !== "DEF" ? ' data-news="' + escapeHtml(p.id) + '" data-n="' + escapeHtml(p.full) + '" data-pos="' + p.pos + '" data-team="' + escapeHtml(p.tm) + '"' : "") + (mine[p.id] ? ' style="color:' + mine[p.id] + ';font-weight:800"' : "") + ">" + escapeHtml(p.nm) + '</span>' + (p.out ? '<span class="o">OUT</span>' : '') + '<span class="v ' + cl + '">' + p.pts.toFixed(2) + "</span></div>";
+      return '<div class="gs-c ' + side + '"><span class="n"' + (p.pos !== "DEF" ? ' data-news="' + escapeHtml(p.id) + '" data-n="' + escapeHtml(p.full) + '" data-pos="' + p.pos + '" data-team="' + escapeHtml(p.tm) + '"' : "") + ' style="color:' + (MU_GS_PC[p.pos] || "var(--text)") + (mine[p.id] ? ";font-weight:800" : "") + '"' + ">" + escapeHtml(p.nm) + '</span>' + (p.out ? '<span class="o">OUT</span>' : '') + '<span class="v ' + cl + '" data-id="' + escapeHtml(p.id) + '" data-pos="' + p.pos + '" role="button" tabindex="0">' + p.pts.toFixed(2) + "</span></div>";
     };
     var any = false;
     MU_GS_POS.forEach(function (pos) {
@@ -12817,6 +12820,17 @@
     if (!any) html += '<div class="gs-none">No fantasy points on record for this game yet.</div>';
     sh.querySelector(".gs-body").innerHTML = html; sh.querySelector(".gs-body").scrollTop = 0;
   }
+  // tap a player's points: his row opens to his stat line, in the matchup card's format (each group with the points it earned)
+  document.addEventListener("click", function (e) {
+    var v = e.target.closest && e.target.closest("#mu-gs .gs-c .v[data-id]"); if (!v) return;
+    var cell = v.parentNode, row = cell.parentNode, nx = row.nextElementSibling;
+    if (nx && nx.classList.contains("gs-ex") && nx._for === v) { nx.remove(); v.classList.remove("on"); return; }
+    if (nx && nx.classList.contains("gs-ex")) { nx._for.classList.remove("on"); nx.remove(); }
+    var st = muGsStats && muGsStats[v.getAttribute("data-id")]; if (!st) return;
+    var right = cell.classList.contains("h"), ex = document.createElement("div"); ex.className = "gs-ex" + (right ? " h" : ""); ex._for = v; v.classList.add("on");
+    ex.innerHTML = "<span></span><span></span><span></span>"; ex.children[right ? 2 : 0].innerHTML = muStatHtml({ position: v.getAttribute("data-pos") }, st) || '<div class="mu-st">No stats</div>';
+    row.after(ex);
+  }, true);
   document.addEventListener("click", function (e) {
     var n = e.target.closest && e.target.closest(".mu-fin[data-gs]"); if (!n) return;
     e.stopPropagation(); e.preventDefault(); var card = n.closest(".mu-card"), lr = card && card._LR || [];
