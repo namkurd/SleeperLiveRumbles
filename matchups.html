@@ -36,7 +36,7 @@
     }).catch(function () {});
   }
   /* the pixel-player engine starts loading now, not when the page's own code gets round to asking (the loading screen and the win bar both use it) */
-  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=69"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
+  window.__muRetro = new Promise(function (res) { var s = document.createElement("script"); s.src = "/recap/matchup/retro.js?v=70"; s.onload = s.onerror = function () { res(); }; document.head.appendChild(s); });
   window.fetch = function (input, init) {
     var u = abs(typeof input === "string" ? input : input && input.url);
     var plain = u && (typeof input === "string" || (input && (!input.method || input.method === "GET"))) && (!init || (!init.method || init.method === "GET") && !init.headers && !init.body && !init.signal);
@@ -2368,7 +2368,7 @@
   }, true);
 })();
 </script>
-<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=57"></script>
+<script src="/shell/rbx-hint.js"></script><script src="/shell/wpbar.js?v=58"></script>
 <div class="wrap">
   <header>
     <div>
@@ -11002,7 +11002,7 @@
   var wpPx = { ready: null, D: {}, rp: null, rpKey: "", stop: null, done: null, fin: null };
   function wpPxLoad(season, week) {
     var jget = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=69").then(function () {
+    if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=70").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
       var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
@@ -12368,22 +12368,9 @@
   }
   // a finished game is a still, not a loop: one frame with the weather as it was and him in a pose that says how his day went
   // (flat on his back on the grass if he scored nothing, a shrug on a poor one, standing on an ordinary one, then a pump or point for a good one and his own celebration for a big one)
-  function rbxDayPose(n, pos, pts) {
-    var b = rbx.bars && rbx.bars[pos], k = pos === "K" || pos === "DEF" ? 0.55 : 1, g = b ? b.g : 12 * k, y = b ? b.y : 6 * k;
-    if (pts <= 0) return "flat";   // flat on his back on the turf: the medical tent is only for a player who is out or on IR
-    if (pts < y) return { p: "shrug", ph: 0, ball: false, face: "f" };   // a red day: a shrug, shoulders up, palms open to us
-    if (pts < g) return "stand";
+  function rbxDayPose(n, pos, pts) {   // (the same pose the Hub's My Team shows: one definition, in the replay engine)
     var h = String(n.getAttribute("data-sid") || "").split("").reduce(function (a, c) { return (a * 31 + c.charCodeAt(0)) >>> 0; }, 7);
-    var pick = function (l) { return l[h % l.length]; };
-    if (pts < g * 1.35) return "stand";   // (a middling day is just standing)
-    // a good day is caught mid-play, by position: a quarterback mid-throw, a kicker mid-kick, a receiver mid-catch (up off the ground on a big one), a back mid-run with the ball, a defense mid-tackle
-    var big = pts >= g * 1.6, a = h % 3;
-    if (pos === "QB") return { p: "throw", ph: [0.3, 0.42, 0.55][a], ball: false };
-    if (pos === "K") return { p: "kick", ph: [0.38, 0.5, 0.62][a], ball: false };
-    if (pos === "RB") return { p: "run", ph: [0.1, 0.35, 0.6][a], ball: true };
-    if (pos === "WR" || pos === "TE") return { p: "catch", ph: 0.3, ball: false, lift: big ? 4 : 0 };
-    if (pos === "DEF") return { p: "wrap", ph: 0.5, ball: false };
-    return pick(["pump"]);
+    return window.DTFRetro && DTFRetro.dayPose ? DTFRetro.dayPose(pos, pts, rbx.bars, h) : "stand";
   }
   function rbxDayLoop(n, it, pos) {   // (his points are read again in a moment: the row can be filled in after the sprite is made)
     var cur = null, go = function () {
