@@ -1443,6 +1443,20 @@
   .mu-wl { position: absolute; top: 4px; font-size: 0.62rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); } .mu-wl.a { left: 4px; } .mu-wl.b { right: 4px; }
   .mu-live { border-top: 1px solid var(--panel-border); padding: 2px 10px 1px; } .mu-live.lp { padding: 2px 10px 3px; }
   .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 0.5rem; line-height: 1.2; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
+  /* live drive strip under the field bar, and the play-by-play sheet it opens */
+    .mu-pj .mu-df { display: block; margin: 4px auto 0; }   /* under the projection, toward the middle of the card; nothing else on the row moves */
+  .mu-df { position: relative; flex: none; width: 34px; height: 6px; cursor: pointer; align-self: center; } .mu-df:empty { display: none; } .mu-df::before { content: ''; position: absolute; inset: -7px -4px; }   /* a bigger tap target than the picture */
+  .mu-df .dv-f { position: absolute; inset: 0; height: 6px; flex: none; border-radius: 2px; } .mu-df .dv-f .tr { top: 1.5px; height: 3px; border-radius: 1.5px; box-shadow: 0 0 3px var(--dc, #fff); } .mu-df .dv-f .bl { top: 0; width: 6px; height: 6px; margin-left: -3px; border-width: 1.5px; } .mu-df .dv-f .mid { opacity: .6; }
+  .dv-f { position: relative; flex: 1; height: 10px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 8.4%, rgba(255,255,255,.03) 8.4% 16.8%); overflow: hidden; } .dv-f .ez { position: absolute; top: 0; bottom: 0; width: 8%; opacity: .75; } .dv-f .ez.a { left: 0; } .dv-f .ez.h { right: 0; } .dv-f .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(255,255,255,.3); }
+  .dv-f .tr { position: absolute; top: 3px; height: 4px; border-radius: 2px; background: var(--dc, #fff); box-shadow: 0 0 6px var(--dc, #fff); } .dv-f .bl { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff; border: 2px solid var(--dc, #fff); box-sizing: border-box; }
+  #mu-pbp { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: flex-end; background: rgba(0, 0, 0, .55); } #mu-pbp[hidden] { display: none; }
+  #mu-pbp .pb-sheet { width: 100%; max-height: 88vh; display: flex; flex-direction: column; background: var(--panel, #14161c); border-radius: 16px 16px 0 0; border-top: 1px solid var(--panel-border); box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); }
+  #mu-pbp .pb-hd { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 12px 14px 8px; border-bottom: 1px solid var(--panel-border); } #mu-pbp .pb-sc { font-size: 1.05rem; font-weight: 800; } #mu-pbp .pb-sc em { font-style: normal; color: var(--bad); font-size: .62rem; margin-right: 6px; } #mu-pbp .pb-sub { grid-column: 1; font-size: .7rem; color: var(--text-dim); }
+  #mu-pbp .pb-x { grid-row: 1 / span 2; grid-column: 2; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--panel-border); background: transparent; color: var(--text); font-size: 1.1rem; cursor: pointer; }
+  #mu-pbp .pb-tabs { display: flex; gap: 6px; padding: 8px 14px 4px; } #mu-pbp .pb-tabs button { font: inherit; font-size: .68rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--panel-border); background: transparent; color: var(--text-dim); cursor: pointer; } #mu-pbp .pb-tabs button.on { color: var(--text); background: color-mix(in srgb, var(--panel-border) 60%, transparent); }
+  #mu-pbp .pb-list { overflow-y: auto; padding: 2px 14px 22px; overscroll-behavior: contain; } #mu-pbp .pb-dh { position: sticky; top: 0; background: var(--panel, #14161c); padding: 10px 0 4px; font-size: .68rem; font-weight: 800; color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em; } #mu-pbp .pb-dh i { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 600; margin-left: 6px; } #mu-pbp .pb-dh em { font-style: normal; color: var(--bad); margin-left: 6px; }
+  #mu-pbp .pb-p { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0 8px; padding: 6px 0 6px 8px; border-top: 1px solid color-mix(in srgb, var(--panel-border) 55%, transparent); border-left: 3px solid transparent; } #mu-pbp .pb-t { font-size: .62rem; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; } #mu-pbp .pb-d { font-size: .62rem; color: var(--text-dim); grid-column: 2; } #mu-pbp .pb-x2 { grid-column: 2; font-size: .76rem; line-height: 1.3; }
+  #mu-pbp .pb-p.mine { border-left-color: var(--pc, var(--accent)); background: color-mix(in srgb, var(--pc, var(--accent)) 10%, transparent); } #mu-pbp .pb-p.sc .pb-x2 { font-weight: 800; color: var(--good); } #mu-pbp .pb-p.to .pb-x2 { color: var(--bad); font-weight: 700; } #mu-pbp .pb-none { padding: 18px 0; color: var(--text-dim); font-size: .8rem; }
   .mu-lgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
   .mu-lr { display: grid; grid-template-columns: 1.45rem minmax(0, 1fr) 2.35rem 1.85rem; column-gap: 3px; padding: 1px 0; align-items: baseline; line-height: 1.2; } .mu-lr.r { grid-template-columns: 1.85rem 2.35rem minmax(0, 1fr) 1.45rem; } .mu-lr .mu-la, .mu-lr .mu-lj { text-align: right; } .mu-lr.r .mu-lj { order: 1; text-align: left; } .mu-lr.r .mu-la { order: 2; } .mu-lr.r .mu-ln { order: 3; text-align: right; } .mu-lr.r .mu-lt { order: 4; text-align: right; }   /* the same columns on both sides, mirrored: the clock at the outer edge, then the name, the points (decimals lined up) and the projection toward the middle */
   .mu-lt { font-weight: 600; font-size: 0.56rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -11944,7 +11958,7 @@
       (st === "complete" ? (finTxt ? '<div class="mu-pb"><span class="mu-pm"><span class="mu-ln1"><span class="mu-fin"><b class="' + finTxt.charAt(0).toLowerCase() + '">' + finTxt.charAt(0) + "</b> " + escapeHtml(finTxt.slice(2)) + (sub ? " \u00b7 " + escapeHtml(sub.replace(/^vs /, "")) : "") + "</span></span></span></div>" : "") : '<div class="mu-pb"><span class="mu-pm"><span class="mu-ln1">' + (function () {   // the right side is the left one mirrored: time then opponent on the left, opponent then time on the right
         var wh = when ? (whenAlt || (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when))) + (wxs ? " " + wxs : "") : (wxs || ""), sh = muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub);
         return side === "r" ? sh + (wh && sub ? " \u00b7 " : "") + wh : wh + (wh && sub ? " \u00b7 " : "") + sh;
-      })() + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week, side === "r") : "") + '</span>' + (kind === "past" || st === "complete" ? "" : '<span class="mu-pj" data-pos="' + escapeHtml(p.position || "") + '" data-v="' + num(p.proj).toFixed(2) + '" title="Projected points">' + num(p.proj).toFixed(2) + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
+      })() + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week, side === "r") : "") + '</span>' + (kind === "past" || st === "complete" ? "" : '<span class="mu-pj" data-pos="' + escapeHtml(p.position || "") + '" data-v="' + num(p.proj).toFixed(2) + '" title="Projected points">' + num(p.proj).toFixed(2) + (st === "in_progress" && p.team && !out ? '<span class="mu-df" data-t="' + escapeHtml(p.team) + '"></span>' : "") + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + ic + "</div>";
   }
 
@@ -12431,6 +12445,100 @@
     return '<div class="mu-live' + (open ? "" : " lp") + '">' + (open ? "" : '<div class="mu-lgrid">' + cols + "</div>") + (!open ? "" :   // an open card has every starter listed below, so only the score feed is added
       '<div class="mu-lh">Score feed' + (items.length > 3 ? "<small>latest 3 of " + items.length + " \u00b7 scroll for more</small>" : "") + "</div>" + (feed ? '<div class="mu-fscroll" data-k="' + L.rid + '">' + feed + "</div>" : '<div class="mu-lnone">No scoring yet. New points show up within 30 seconds of a play.</div>')) + "</div>";
   }
+  // ---- Live drive strip + play-by-play (ESPN's public NFL feed, which allows browser requests). One strip per live game among this matchup's players.
+  var ESPN = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/", muBd = { at: 0, p: null, by: {}, ev: {} }, muSm = {}, muPbOpen = null;
+  function muEspnTm(c) { return c === "WSH" ? "WAS" : c; }
+  function muBoard(force) {
+    if (!force && muBd.p && Date.now() - muBd.at < 14000) return muBd.p;
+    muBd.at = Date.now();
+    muBd.p = fetch(ESPN + "scoreboard").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.events) return muBd;
+      var by = {}, ev = {};
+      d.events.forEach(function (e) {
+        var c = e.competitions && e.competitions[0]; if (!c) return;
+        var o = { id: e.id, state: e.status.type.state, clk: e.status.displayClock, per: e.status.period, det: e.status.type.shortDetail, tms: {} }, sit = c.situation || {};
+        c.competitors.forEach(function (t) { o[t.homeAway] = { ab: muEspnTm(t.team.abbreviation), id: t.team.id, sc: t.score, c1: t.team.color ? "#" + t.team.color : "", c2: t.team.alternateColor ? "#" + t.team.alternateColor : "" }; });
+        o.dd = sit.downDistanceText || ""; o.rz = !!sit.isRedZone; o.last = sit.lastPlay && sit.lastPlay.text ? String(sit.lastPlay.text).trim() : "";
+        var pt = (sit.possession || (sit.lastPlay && sit.lastPlay.team && sit.lastPlay.team.id)); o.poss = o.home && String(o.home.id) === String(pt) ? o.home.ab : o.away && String(o.away.id) === String(pt) ? o.away.ab : "";
+        var dr = sit.lastPlay && sit.lastPlay.drive; o.drive = dr && dr.description ? dr.description.replace(/ yards?/, " yds") : ""; o.dstart = dr && dr.start && dr.start.text || ""; o.spot = sit.possessionText || "";
+        ev[e.id] = o; if (o.home) by[o.home.ab] = o; if (o.away) by[o.away.ab] = o;
+      });
+      muBd.by = by; muBd.ev = ev; return muBd;
+    }).catch(function () { return muBd; });
+    return muBd.p;
+  }
+  function muLum(h) { var m = /^#([0-9a-f]{6})$/i.exec(h || ""); if (!m) return 0; var n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; }
+  function muTeamCol(t) { return muLum(t.c1) >= 0.3 ? t.c1 : muLum(t.c2) >= 0.3 ? t.c2 : "#9fb4ff"; }
+  function muSpotPct(o, txt) {   // a spot like "TEN 44" as how far along the field it is, 0 at the away team's goal line, 100 at the home team's
+    var m = /^([A-Z]{2,3})\s+(\d+)$/.exec(String(txt || "").trim()); if (!m) return /^50$/.test(String(txt || "").trim()) ? 50 : null;
+    var ab = muEspnTm(m[1]), n = +m[2]; return ab === o.away.ab ? n : ab === o.home.ab ? 100 - n : null;
+  }
+  function muFieldHtml(o) {
+    var X = function (p) { return (8 + p * 0.84).toFixed(1) + "%"; }, a = muSpotPct(o, o.dstart), b = muSpotPct(o, o.spot), dir = o.poss === o.away.ab ? 1 : -1, col = o.poss ? muTeamCol(o.poss === o.away.ab ? o.away : o.home) : "#fff";
+    var h = '<div class="dv-f" style="--dc:' + col + '"><i class="ez a" style="background:' + muTeamCol(o.away) + '"></i><i class="ez h" style="background:' + muTeamCol(o.home) + '"></i><i class="mid"></i>';
+    if (b != null) { if (a == null || (dir > 0 ? a > b : a < b)) a = b; var l = Math.min(a, b), r = Math.max(a, b); h += '<i class="tr" style="left:' + X(l) + ";width:calc(" + X(r) + " - " + X(l) + ')"></i><i class="bl" style="left:' + X(b) + '"></i>'; }
+    return h + "</div>";
+  }
+  function muDfTitle(o) { var q = o.per ? (o.per > 4 ? "OT" : "Q" + o.per) : ""; return [q + " " + (o.clk || ""), o.away.ab + " " + o.away.sc + " \u2013 " + o.home.ab + " " + o.home.sc, o.dd, o.drive].filter(Boolean).join(" \u00b7 "); }
+  function muDfPaint(root) {   // the tiny drive line beside a live player's spread: where the drive started, where the ball is
+    var ns = (root || document).querySelectorAll(".mu-df"); if (!ns.length) return;
+    [].forEach.call(ns, function (n) {
+      var o = muBd.by[n.getAttribute("data-t")], h = o && o.state === "in" ? muFieldHtml(o) : "", k = h + (o ? o.spot + "|" + o.dstart : "");
+      if (n._k === k) return; n._k = k; n.innerHTML = h; if (o) { n.title = muDfTitle(o); n.setAttribute("data-e", o.id); }
+    });
+    if (!muBd.p) muBoard().then(function () { muDfPaint(root); });
+  }
+  document.addEventListener("click", function (e) {
+    var n = e.target.closest && e.target.closest(".mu-df"); if (!n || !n.getAttribute("data-e")) return;
+    e.stopPropagation(); e.preventDefault(); var card = n.closest(".mu-card"), lr = card && card._LR || [];
+    muPbpOpenSheet(n.getAttribute("data-e"), lr[0], lr[1]);
+  }, true);
+  setInterval(function () { if (document.hidden || !document.querySelector(".mu-df")) return; muBoard(true).then(function () { muDfPaint(); if (muPbOpen) muPbpPaint(); }); }, 20000);
+  function muPbpSheet() {
+    var sh = document.getElementById("mu-pbp"); if (sh) return sh;
+    sh = document.createElement("div"); sh.id = "mu-pbp"; sh.hidden = true;
+    sh.innerHTML = '<div class="pb-sheet" role="dialog" aria-label="Play by play"><div class="pb-hd"><div class="pb-sc"></div><div class="pb-sub"></div><button class="pb-x" aria-label="Close">\u2715</button></div><div class="pb-tabs"><button data-m="all" class="on">All plays</button><button data-m="mine">My players</button></div><div class="pb-list"></div></div>';
+    document.body.appendChild(sh);
+    var close = function () { sh.hidden = true; muPbOpen = null; document.body.style.overflow = ""; };
+    sh.addEventListener("click", function (e) { if (e.target === sh || e.target.closest(".pb-x")) close(); var tb = e.target.closest(".pb-tabs button"); if (tb) { muPbOpen.mode = tb.getAttribute("data-m"); muPbpPaint(); } });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && muPbOpen) close(); });
+    return sh;
+  }
+  function muPbpOpenSheet(id, L, R) {
+    var names = {};   // the matchup's own players, as the feed writes them ("F.Mendoza"): their plays get picked out
+    [[L, 0], [R, 1]].forEach(function (z) { var t = z[0]; if (!t) return; (t.players || []).forEach(function (p) { if (!p.name || /^[A-Z]{2,4}$/.test(p.player_id)) return; var pr = p.name.replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, "").split(" "); if (pr.length < 2) return; names[(pr[0].charAt(0) + "." + pr.slice(1).join(" ")).toLowerCase()] = rbColor(t.rid); }); });
+    muPbOpen = { id: id, mode: "all", names: names }; var sh = muPbpSheet(); sh.hidden = false; document.body.style.overflow = "hidden";
+    sh.querySelector(".pb-list").innerHTML = '<div class="pb-none">Loading plays\u2026</div>'; muPbpPaint();
+    muPbpFetch();
+  }
+  function muPbpFetch() {
+    if (!muPbOpen) return; var id = muPbOpen.id;
+    fetch(ESPN + "summary?event=" + id).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) { muSm[id] = d; if (muPbOpen && muPbOpen.id === id) muPbpPaint(); } }).catch(function () { });
+    clearTimeout(muPbpFetch.t); muPbpFetch.t = setTimeout(function () { if (muPbOpen) muPbpFetch(); }, 15000);
+  }
+  function muPbpPaint() {
+    var sh = document.getElementById("mu-pbp"); if (!sh || !muPbOpen) return;
+    var o = muBd.ev[muPbOpen.id], d = muSm[muPbOpen.id];
+    if (o) { sh.querySelector(".pb-sc").innerHTML = (o.state === "in" ? "<em>\u25cf " + escapeHtml((o.per > 4 ? "OT" : "Q" + o.per) + " " + o.clk) + "</em>" : "") + escapeHtml(o.away.ab + " " + o.away.sc + " \u2013 " + o.home.ab + " " + o.home.sc); sh.querySelector(".pb-sub").textContent = (o.poss ? o.poss + " ball \u00b7 " : "") + o.dd; }
+    [].forEach.call(sh.querySelectorAll(".pb-tabs button"), function (b) { b.classList.toggle("on", b.getAttribute("data-m") === muPbOpen.mode); });
+    var box = sh.querySelector(".pb-list"), top = box.scrollTop; if (!d || !d.drives) return;
+    var drives = (d.drives.previous || []).slice(), cur0 = d.drives.current; if (cur0) { drives = drives.filter(function (x) { return x.id !== cur0.id; }); drives.push(cur0); }   // (the feed lists the drive in progress in both places)
+    var mineOnly = muPbOpen.mode === "mine", html = "";
+    drives.slice().reverse().forEach(function (dr, di) {
+      var ps = (dr.plays || []).slice().reverse(), rows = "";
+      ps.forEach(function (p) {
+        var tx = String(p.text || "").trim(), low = tx.toLowerCase(), col = "";
+        Object.keys(muPbOpen.names).some(function (k) { if (low.indexOf(k) >= 0) { col = muPbOpen.names[k]; return true; } return false; });
+        if (mineOnly && !col) return;
+        var ty = p.type && p.type.text || "", dd = p.start && p.start.downDistanceText || "";
+        rows += '<div class="pb-p' + (col ? " mine" : "") + (p.scoringPlay ? " sc" : "") + (p.isTurnover || /interception|fumble/i.test(ty) ? " to" : "") + '"' + (col ? ' style="--pc:' + col + '"' : "") + '><span class="pb-t">' + escapeHtml("Q" + (p.period && p.period.number || "") + " " + (p.clock && p.clock.displayValue || "")) + "</span>" + (dd ? '<span class="pb-d">' + escapeHtml(dd) + "</span>" : "") + '<span class="pb-x2">' + escapeHtml(tx) + "</span></div>";
+      });
+      if (!rows) return;
+      var live = d.drives.current && dr === d.drives.current && o && o.state === "in";
+      html += '<div class="pb-dh">' + escapeHtml(dr.team && dr.team.abbreviation || "") + "<i>" + escapeHtml((dr.description || "").replace(/ yards?/, " yds")) + (dr.displayResult ? " \u00b7 " + escapeHtml(dr.displayResult) : "") + "</i>" + (live ? "<em>LIVE</em>" : "") + "</div>" + rows;
+    });
+    box.innerHTML = html || '<div class="pb-none">' + (mineOnly ? "None of your players have been in a play yet." : "No plays yet.") + "</div>"; box.scrollTop = top;
+  }
   function muCardEl(L, R, kind, week, open) {
     var el = document.createElement("div"), col = rbColor(L.rid), wp = muWinPct(L, R, kind), done = kind === "past" || (kind === "live" && state.live && state.live.weekFinal);
     var mine = state.rb.me != null && (L.rid === state.rb.me || (R && R.rid === state.rb.me));
@@ -12441,6 +12549,7 @@
     el.innerHTML = '<div class="mu-hd" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") + '">' + muHeadSide(L, "l", kind, wp == null || done ? null : wp) + '<span class="mu-vs">' + (R ? "VS" : L.poNoGame || "VS") + '</span>' + muHeadSide(R, "r", kind, wp == null || done ? null : 100 - wp) + bar + "</div>" + (kind === "live" && !done ? muLiveHtml(L, R, open) : "") +
       (open ? '<div class="mu-body">' + muRowsHtml(L, R, kind, week) + "</div>" : "");
     if (window.DTFWP) DTFWP.mount(el);
+    el._LR = [L, R]; if (kind === "live") muDfPaint(el);
     var toggle = function () {
       var o = state.rb.open, key = L.rid, y0 = el.getBoundingClientRect().top;   // keep the tapped matchup where it is on screen while the page re-lays out
       o[L.rid] = !o[L.rid]; if (R) o[R.rid] = o[L.rid]; renderRumblin();
