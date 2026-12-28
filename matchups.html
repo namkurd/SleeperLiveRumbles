@@ -11905,7 +11905,7 @@
   function muFitStats(root) {
     [].forEach.call(root.querySelectorAll(".mu-st"), function (el) {
       var fs = 0.58, cols = function () { var n = el.children.length; return n <= 2 ? Math.max(1, n) : Math.ceil(n / 2); };
-      var setCols = function () { el.style.gridTemplateColumns = "repeat(" + cols() + ", max-content)"; };
+      var setCols = function () { el.style.gridTemplateColumns = "repeat(" + cols() + ", max-content)"; el.style.justifyContent = el.children.length <= 3 ? "center" : "space-between"; el.style.columnGap = el.children.length <= 3 ? "12px" : ""; };   // (two or three stats sit together in the middle of the block; more spread out to fill it)
       var over = function () { var c = cols(), cw = [], tot = 0; for (var i = 0; i < el.children.length; i++) { var k = el.children[i], w = 0; for (var j = 0; j < k.children.length; j++) w = Math.max(w, k.children[j].getBoundingClientRect().width); cw[i % c] = Math.max(cw[i % c] || 0, w); } cw.forEach(function (w) { tot += w; }); return tot + (c - 1) * 5 > el.clientWidth; };   // (the columns, each as wide as its widest line, against the room beside the sprite)
       el.style.fontSize = fs + "rem"; setCols();
       while (over() && fs > 0.44) { fs -= 0.02; el.style.fontSize = fs.toFixed(2) + "rem"; }
