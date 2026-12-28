@@ -1507,12 +1507,14 @@
   .mu-live { border-top: 1px solid var(--panel-border); padding: 2px 10px 1px; } .mu-live.lp { padding: 2px 10px 3px; }
   .mu-lh { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 0.5rem; line-height: 1.2; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); } .mu-lh small { font-weight: 600; letter-spacing: 0; text-transform: none; }
   /* live drive strip under the field bar, and the play-by-play sheet it opens */
-  .mu-drv { display: flex; gap: 6px; overflow-x: auto; padding: 0 10px 8px; scroll-snap-type: x mandatory; scrollbar-width: none; } .mu-drv::-webkit-scrollbar { display: none; } .mu-drv:empty { display: none; }
-  .mu-dv { flex: 1 0 min(100%, 330px); scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; align-items: center; text-align: left; font: inherit; color: var(--text); background: color-mix(in srgb, var(--panel-border) 22%, transparent); border: 1px solid color-mix(in srgb, var(--panel-border) 70%, transparent); border-radius: 10px; padding: 6px 9px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .mu-drv { display: flex; gap: 6px; overflow-x: auto; padding: 0 8px 6px; scroll-snap-type: x mandatory; scrollbar-width: none; } .mu-drv::-webkit-scrollbar { display: none; } .mu-drv:empty { display: none; }
+  .mu-dv { flex: 1 0 min(100%, 330px); scroll-snap-align: start; display: block; text-align: left; font: inherit; color: var(--text); background: color-mix(in srgb, var(--panel-border) 20%, transparent); border: 1px solid color-mix(in srgb, var(--panel-border) 65%, transparent); border-radius: 8px; padding: 3px 8px 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .mu-dv:active { background: color-mix(in srgb, var(--panel-border) 45%, transparent); }
-  .mu-dv .dv1 { font-size: 0.72rem; font-weight: 800; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mu-dv .dv1 em { font-style: normal; color: var(--bad); margin-right: 5px; font-size: 0.62rem; font-weight: 800; } .mu-dv .dv1 i { font-style: normal; font-weight: 600; color: var(--text-dim); margin-left: 6px; font-size: 0.64rem; }
-  .mu-dv .dv2 { grid-column: 1; font-size: 0.66rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mu-dv .dv2 b { color: var(--text); font-weight: 700; } .mu-dv .rz { display: inline-block; margin-left: 5px; padding: 0 4px; border-radius: 4px; background: var(--bad); color: #fff; font-size: 0.55rem; font-weight: 800; }
-  .mu-dv .dv3 { grid-column: 1; font-size: 0.62rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; } .mu-dv .go { grid-row: 1 / span 3; grid-column: 2; font-size: 1rem; color: var(--text-dim); }
+  .mu-dv .dv1 { display: flex; align-items: baseline; gap: 6px; font-size: 0.66rem; line-height: 1.25; white-space: nowrap; overflow: hidden; } .mu-dv .dv1 em { font-style: normal; color: var(--bad); font-weight: 800; font-size: .6rem; } .mu-dv .dv1 b { font-weight: 800; } .mu-dv .dv1 span { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; } .mu-dv .dv1 .go { flex: none; color: var(--text-dim); font-size: .85rem; line-height: 1; }
+  .mu-dv .rz { display: inline-block; margin-left: 4px; padding: 0 3px; border-radius: 3px; background: var(--bad); color: #fff; font-size: 0.5rem; font-weight: 800; }
+  .mu-dv .dv2 { display: flex; align-items: center; gap: 7px; margin-top: 2px; } .mu-dv .dv2 small { flex: none; font-size: .58rem; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dv-f { position: relative; flex: 1; height: 10px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 8.4%, rgba(255,255,255,.03) 8.4% 16.8%); overflow: hidden; } .dv-f .ez { position: absolute; top: 0; bottom: 0; width: 8%; opacity: .75; } .dv-f .ez.a { left: 0; } .dv-f .ez.h { right: 0; } .dv-f .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(255,255,255,.3); }
+  .dv-f .tr { position: absolute; top: 3px; height: 4px; border-radius: 2px; background: var(--dc, #fff); box-shadow: 0 0 6px var(--dc, #fff); } .dv-f .bl { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff; border: 2px solid var(--dc, #fff); box-sizing: border-box; }
   #mu-pbp { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: flex-end; background: rgba(0, 0, 0, .55); } #mu-pbp[hidden] { display: none; }
   #mu-pbp .pb-sheet { width: 100%; max-height: 88vh; display: flex; flex-direction: column; background: var(--panel, #14161c); border-radius: 16px 16px 0 0; border-top: 1px solid var(--panel-border); box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); }
   #mu-pbp .pb-hd { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 12px 14px 8px; border-bottom: 1px solid var(--panel-border); } #mu-pbp .pb-sc { font-size: 1.05rem; font-weight: 800; } #mu-pbp .pb-sc em { font-style: normal; color: var(--bad); font-size: .62rem; margin-right: 6px; } #mu-pbp .pb-sub { grid-column: 1; font-size: .7rem; color: var(--text-dim); }
@@ -12503,24 +12505,35 @@
       d.events.forEach(function (e) {
         var c = e.competitions && e.competitions[0]; if (!c) return;
         var o = { id: e.id, state: e.status.type.state, clk: e.status.displayClock, per: e.status.period, det: e.status.type.shortDetail, tms: {} }, sit = c.situation || {};
-        c.competitors.forEach(function (t) { o[t.homeAway] = { ab: muEspnTm(t.team.abbreviation), id: t.team.id, sc: t.score }; });
+        c.competitors.forEach(function (t) { o[t.homeAway] = { ab: muEspnTm(t.team.abbreviation), id: t.team.id, sc: t.score, c1: t.team.color ? "#" + t.team.color : "", c2: t.team.alternateColor ? "#" + t.team.alternateColor : "" }; });
         o.dd = sit.downDistanceText || ""; o.rz = !!sit.isRedZone; o.last = sit.lastPlay && sit.lastPlay.text ? String(sit.lastPlay.text).trim() : "";
         var pt = (sit.possession || (sit.lastPlay && sit.lastPlay.team && sit.lastPlay.team.id)); o.poss = o.home && String(o.home.id) === String(pt) ? o.home.ab : o.away && String(o.away.id) === String(pt) ? o.away.ab : "";
-        var dr = sit.lastPlay && sit.lastPlay.drive; o.drive = dr && dr.description ? dr.description.replace(/ yards?/, " yds") : "";
+        var dr = sit.lastPlay && sit.lastPlay.drive; o.drive = dr && dr.description ? dr.description.replace(/ yards?/, " yds") : ""; o.dstart = dr && dr.start && dr.start.text || ""; o.spot = sit.possessionText || "";
         ev[e.id] = o; if (o.home) by[o.home.ab] = o; if (o.away) by[o.away.ab] = o;
       });
       muBd.by = by; muBd.ev = ev; return muBd;
     }).catch(function () { return muBd; });
     return muBd.p;
   }
+  function muLum(h) { var m = /^#([0-9a-f]{6})$/i.exec(h || ""); if (!m) return 0; var n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; }
+  function muTeamCol(t) { return muLum(t.c1) >= 0.3 ? t.c1 : muLum(t.c2) >= 0.3 ? t.c2 : "#9fb4ff"; }
+  function muSpotPct(o, txt) {   // a spot like "TEN 44" as how far along the field it is, 0 at the away team's goal line, 100 at the home team's
+    var m = /^([A-Z]{2,3})\s+(\d+)$/.exec(String(txt || "").trim()); if (!m) return /^50$/.test(String(txt || "").trim()) ? 50 : null;
+    var ab = muEspnTm(m[1]), n = +m[2]; return ab === o.away.ab ? n : ab === o.home.ab ? 100 - n : null;
+  }
+  function muFieldHtml(o) {
+    var X = function (p) { return (8 + p * 0.84).toFixed(1) + "%"; }, a = muSpotPct(o, o.dstart), b = muSpotPct(o, o.spot), dir = o.poss === o.away.ab ? 1 : -1, col = o.poss ? muTeamCol(o.poss === o.away.ab ? o.away : o.home) : "#fff";
+    var h = '<div class="dv-f" style="--dc:' + col + '"><i class="ez a" style="background:' + muTeamCol(o.away) + '"></i><i class="ez h" style="background:' + muTeamCol(o.home) + '"></i><i class="mid"></i>';
+    if (b != null) { if (a == null || (dir > 0 ? a > b : a < b)) a = b; var l = Math.min(a, b), r = Math.max(a, b); h += '<i class="tr" style="left:' + X(l) + ";width:calc(" + X(r) + " - " + X(l) + ')"></i><i class="bl" style="left:' + X(b) + '"></i>'; }
+    return h + "</div>";
+  }
   function muDrvHtml(teams) {
     var seen = {}, out = [];
     teams.forEach(function (t) { var o = muBd.by[t]; if (!o || o.state !== "in" || seen[o.id]) return; seen[o.id] = 1; out.push(o); });
     return out.map(function (o) {
       var q = o.per ? (o.per > 4 ? "OT" : "Q" + o.per) : "";
-      return '<button type="button" class="mu-dv" data-e="' + o.id + '"><div class="dv1"><em>\u25cf ' + escapeHtml(q + " " + (o.clk || "")) + "</em>" + escapeHtml(o.away.ab + " " + o.away.sc + " \u2013 " + o.home.ab + " " + o.home.sc) + "</div>" +
-        '<div class="dv2">' + (o.poss ? "<b>" + escapeHtml(o.poss) + "</b> ball \u00b7 " : "") + escapeHtml(o.dd || "") + (o.rz ? '<span class="rz">RZ</span>' : "") + "</div>" +
-        '<div class="dv3">' + (o.drive ? escapeHtml((o.poss || "Drive") + " drive: " + o.drive) : escapeHtml(o.last)) + '</div><span class="go">\u203a</span></button>';
+      return '<button type="button" class="mu-dv" data-e="' + o.id + '"><div class="dv1"><em>\u25cf ' + escapeHtml(q + " " + (o.clk || "")) + "</em><b>" + escapeHtml(o.away.ab + " " + o.away.sc + " \u2013 " + o.home.ab + " " + o.home.sc) + "</b><span>" + escapeHtml(o.dd || "") + (o.rz ? '<i class="rz">RZ</i>' : "") + '</span><i class="go">\u203a</i></div>' +
+        '<div class="dv2">' + muFieldHtml(o) + "<small>" + escapeHtml(o.drive || "") + "</small></div></button>";
     }).join("");
   }
   function muDrvPaint(box) { var tm = (box.getAttribute("data-tm") || "").split(","); var h = muDrvHtml(tm); if (box._h !== h) { box._h = h; box.innerHTML = h; } }
