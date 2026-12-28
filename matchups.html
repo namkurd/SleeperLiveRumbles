@@ -12296,10 +12296,10 @@
     var pl = rbxPlan(lab, pos, 1); pl.lab = lab; return pl;
   }
   // a finished game is a still, not a loop: one frame with the weather as it was and him in a pose that says how his day went
-  // (flat on the cot if he scored nothing, a wagging finger on a red day, standing on an ordinary one, then a pump or point for a good one and his own celebration for a big one)
+  // (flat on his back on the grass if he scored nothing, a wagging finger on a red day, standing on an ordinary one, then a pump or point for a good one and his own celebration for a big one)
   function rbxDayPose(n, pos, pts) {
     var b = rbx.bars && rbx.bars[pos], k = pos === "K" || pos === "DEF" ? 0.55 : 1, g = b ? b.g : 12 * k, y = b ? b.y : 6 * k;
-    if (pts <= 0) return "lie";
+    if (pts <= 0) return "flat";   // flat on his back on the turf: the medical tent is only for a player who is out or on IR
     if (pts < y) return "nono";
     if (pts < g) return "stand";
     var h = String(n.getAttribute("data-sid") || "").split("").reduce(function (a, c) { return (a * 31 + c.charCodeAt(0)) >>> 0; }, 7);
@@ -12312,7 +12312,7 @@
     var cur = null, go = function () {
       if (!n.isConnected || n._it !== it) return;
       var po = rbxDayPose(n, pos, parseFloat(n.getAttribute("data-a")) || 0);
-      if (po !== cur) { cur = po; if (po === "lie") it.lie(); else it.still(po, 0.4); }
+      if (po !== cur) { cur = po; if (po === "flat") it.flat(); else it.still(po, 0.4); }
       n._dayT = setTimeout(go, 4000);
     };
     rbxBarsLoad(); go();
