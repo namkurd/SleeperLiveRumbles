@@ -11013,8 +11013,8 @@
     if (!wpPx.ready) wpPx.ready = loadOnce("/recap/matchup/retro.js?v=70").then(function () {
       return Promise.all([jget("/data/players_slim.json"), jget("/data/tendencies.json"), jget("/data/looks.json"), jget("/data/ratings.json"), jget("/data/builds.json"), jget("/data/skin.json"), jget("/league.json")]);
     }).then(function (r) {
-      var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {};
-      Object.keys(r[0]).forEach(function (k) { var o = r[0][k]; if (!o) return; if (o.number != null) D.num[k] = o.number; if (o.full_name) D.nm[k] = o.full_name; });
+      var D = wpPx.D; D.num = {}; D.nm = {}; D.pos = {}; D.tm = {};
+      Object.keys(r[0]).forEach(function (k) { var o = r[0][k]; if (!o) return; if (o.number != null) D.num[k] = o.number; if (o.full_name) D.nm[k] = o.full_name; if (o.team) D.tm[k] = o.team; });
       D.lk = r[2]; D.rat = r[3]; D.bld = r[4]; D.skin = r[5]; D.season = String((r[6] || {}).season || "");
       try { window.DTFRetro.setData(r[1]); } catch (x) { /* fine */ }
     });
@@ -12446,7 +12446,8 @@
           if (bd) { nm = bd[12] || bd[0]; dno = bd[2]; b = [bd[10], bd[11]]; dpos = bd[1] === "db" ? "cb" : bd[1]; dsk = [0, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5][String(nm).split("").reduce(function (h, c) { return (h * 31 + c.charCodeAt(0)) >>> 0; }, 7) % 11]; }   // (no skin tone on record for a defender: the replay's own spread, the same one every time for him)
         }
         var cv = document.createElement("canvas"); n.appendChild(cv);
-        var io = { team: n.getAttribute("data-team"), home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, padTop: RBX_PADTOP, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1, env: (function () { try { return JSON.parse(n.getAttribute("data-env") || "null"); } catch (e) { return null; } })() }, it = R.icon(cv, io);
+        var tmx = n.getAttribute("data-team"); if (!tmx) { var wd0 = wpGet(wk, false); tmx = (wd0 && wd0.tm && wd0.tm[sid]) || D.tm[sid] || ""; if (tmx) n.setAttribute("data-team", tmx); }   // a finished week's lineups come from the history file, which carries no team: the week's own team list, else the player's current one, so his uniform is his team's and not plain white
+        var io = { team: tmx, home: n.getAttribute("data-home") !== "0", opp: n.getAttribute("data-opp"), wk: wk, yr: Number(wpSeasonOf()) || undefined, name: nm, no: dno, skin: dsk, ht: b[0], wt: b[1], pos: dpos, padTop: RBX_PADTOP, look: D.lk[String(nm).toLowerCase()], dir: side === "l" ? 1 : -1, env: (function () { try { return JSON.parse(n.getAttribute("data-env") || "null"); } catch (e) { return null; } })() }, it = R.icon(cv, io);
         n._it = it; n._io = io; n._R = R;
         if (st === "complete" || n.getAttribute("data-k") === "past") it.freeze = true;   // a finished game: no motion in his box, whatever he is doing (the weather and sky stand still too)
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
