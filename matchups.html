@@ -1530,6 +1530,7 @@
   .mu-df .dv-f.la:not(.idle) .tr { background: linear-gradient(270deg, rgba(242, 194, 48, .62), rgba(242, 194, 48, .88)); }
   .mu-df .dv-f:not(.idle) .ds { top: 0; bottom: 0; height: auto; width: 2px; margin-left: -1px; background: #ffd75e; z-index: 1; }
   .mu-df .dv-f:not(.fn):not(.idle) .bl { top: -1px; height: calc(100% + 2px); width: 9px; margin-left: -4.5px; z-index: 3; filter: drop-shadow(0 0 2px #ff8a1f) drop-shadow(0 0 5px rgba(255, 122, 26, .95)) drop-shadow(0 0 9px rgba(255, 122, 26, .55)); }
+  .mu-df .dv-f .ez.hot { background: rgba(255, 82, 70, .92) !important; box-shadow: none; } .mu-df .dv-f.zgz:not(.idle) { box-shadow: 0 0 0 1.5px rgba(242, 194, 48, 0.85), 0 0 8px 1px rgba(242, 194, 48, 0.4); }   /* the end zone being attacked is red like the red zone in front of it; no green zone on this strip (the sprite box keeps its own) */
   .dv-f .tr { position: absolute; top: 3px; height: 4px; border-radius: 2px; background: var(--dc, #fff); box-shadow: 0 0 6px var(--dc, #fff); } .dv-f .bl { position: absolute; top: 1px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #fff; border: 2px solid var(--dc, #fff); box-sizing: border-box; }
   #mu-pbp { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99990; display: flex; align-items: flex-end; pointer-events: none; } #mu-pbp[hidden] { display: none; }   /* no backdrop: the page behind stays visible and scrolls */
   body.pb-open { padding-bottom: var(--pbh, 50vh); }
@@ -12625,7 +12626,7 @@
     var fn = isDef && !!o.poss && muUnitOn(o, team, true), idle = !muUnitOn(o, team, isDef), h = '<div class="dv-f ' + (dir > 0 ? "ra" : "la") + (fn ? " fn" : "") + (idle ? " idle" : "") + (z && !idle ? " z" + z : "") + '" style="--dc:' + col + '"><i class="ez a' + (dir > 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(o.away) + '"></i><i class="ez h' + (dir < 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(o.home) + '"></i><i class="mid"></i>';
     if (o.poss && !idle) {   // the zones sit just short of the goal line the offence is attacking (away: toward 100, home: toward 0)
       var z0 = dir > 0 ? 80 : 0, g0 = dir > 0 ? 65 : 20;
-      h += '<i class="zn gz' + (z === "gz" ? " on" : "") + '" style="left:' + X(g0) + ";width:calc(" + X(g0 + 15) + " - " + X(g0) + ')"></i><i class="zn rz' + (z === "rz" ? " on" : "") + '" style="left:' + X(z0) + ";width:calc(" + X(z0 + 20) + " - " + X(z0) + ')"></i>';
+      h += '<i class="zn rz' + (z === "rz" ? " on" : "") + '" style="left:' + X(z0) + ";width:calc(" + X(z0 + 20) + " - " + X(z0) + ')"></i>';
     }
     if (b != null) { if (a == null || (dir > 0 ? a > b : a < b)) a = b; var l = Math.min(a, b), r = Math.max(a, b); h += '<i class="tr" style="left:' + X(l) + ";width:calc(" + X(r) + " - " + X(l) + ')"></i><i class="ds" style="left:' + X(a) + '"></i><i class="bl" style="left:' + X(b) + '"></i>'; }
     return h + "</div>";
