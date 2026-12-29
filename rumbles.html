@@ -12038,7 +12038,7 @@
         var wh = when ? (whenAlt || (tc ? '<span style="color:' + tc + '">' + escapeHtml(when) + "</span>" : escapeHtml(when))) + (wxs ? " " + wxs : "") : (wxs || ""), sh = muOppColor(p) ? '<span style="color:' + muOppColor(p) + '">' + escapeHtml(sub) + "</span>" : escapeHtml(sub);
         if (st === "in_progress" && whenAlt) return wh;   // a live game: the opponent rides in the score part of the rotating line
         return side === "r" ? sh + (wh && sub ? " \u00b7 " : "") + wh : wh + (wh && sub ? " \u00b7 " : "") + sh;
-      })() + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week, side === "r") : "") + '</span>' + (kind === "past" || st === "complete" ? "" : '<span class="mu-pj" data-pos="' + escapeHtml(p.position || "") + '" data-v="' + num(p.proj).toFixed(2) + '" title="Projected points">' + num(p.proj).toFixed(2) + (st === "in_progress" && p.team && !out ? '<span class="mu-df" data-t="' + escapeHtml(p.team) + '"' + (p.position === "DEF" ? ' data-def="1"' : "") + '></span>' : "") + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
+      })() + '</span>' + (p.game_opp && st !== "complete" ? muLineHtml(p, week, side === "r") : "") + '</span>' + (kind === "past" || st === "complete" ? "" : '<span class="mu-pj" data-pos="' + escapeHtml(p.position || "") + '" data-v="' + num(p.proj).toFixed(2) + '" title="Projected points">' + num(p.proj).toFixed(2) + (st === "in_progress" && p.team && !out ? '<span class="mu-df" data-t="' + escapeHtml(p.team) + '" data-s="' + (side === "r" ? "r" : "l") + '"' + (p.position === "DEF" ? ' data-def="1"' : "") + '></span>' : "") + "</span>") + "</div>") +   // once his game is over the team and projection line is gone: the stat line says it all
       stat + ic + "</div>";
   }
 
@@ -12577,9 +12577,10 @@
   }
   // The mini field, drawn the way the sprite box reads: the line in the offence's colour runs from where the drive started to the ball (a football, pointing the way the offence is going);
   // the end zone it is attacking is lit; the red zone (inside the 20) and green zone (21 to 30) in front of it are tinted and brighten, with a ring like the sprite box's, when the ball is in them.
-  function muFieldHtml(o, team, isDef) {   // team: his own; a defense gets the picket fence, with the arrow running into it, while the other team has the ball. Whenever his unit is off the field the line goes quiet (idle): grey, no glow, no zones
-    var X = function (p) { return (8 + p * 0.84).toFixed(1) + "%"; }, a = muSpotPct(o, o.dstart), b = muSpotPct(o, o.spot), dir = o.poss === o.away.ab ? 1 : -1, z = muZone(o), col = o.poss ? muTeamCol(o.poss === o.away.ab ? o.away : o.home) : "#fff";
-    var fn = isDef && !!o.poss && muUnitOn(o, team, true), idle = !muUnitOn(o, team, isDef), h = '<div class="dv-f ' + (dir > 0 ? "ra" : "la") + (fn ? " fn" : "") + (idle ? " idle" : "") + (z && !idle ? " z" + z : "") + '" style="--dc:' + col + '"><i class="ez a' + (dir > 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(o.away) + '"></i><i class="ez h' + (dir < 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(o.home) + '"></i><i class="mid"></i>';
+  function muFieldHtml(o, team, isDef, side) {   // team: his own; a defense gets the picket fence, with the arrow running into it, while the other team has the ball. Whenever his unit is off the field the line goes quiet (idle): grey, no glow, no zones
+    var nat = o.poss === o.away.ab ? 1 : -1, want = side === "r" ? -1 : side === "l" ? 1 : nat, fl = want !== nat, fx = function (p) { return p == null ? p : fl ? 100 - p : p; };   // each manager's drives run toward the middle of the matchup: his left-hand players go right, his opponent's go left, so two players in the same game can run opposite ways (the field is mirrored, end zones and zones with it)
+    var X = function (p) { return (8 + p * 0.84).toFixed(1) + "%"; }, a = fx(muSpotPct(o, o.dstart)), b = fx(muSpotPct(o, o.spot)), dir = want, z = muZone(o), col = o.poss ? muTeamCol(o.poss === o.away.ab ? o.away : o.home) : "#fff";
+    var fn = isDef && !!o.poss && muUnitOn(o, team, true), idle = !muUnitOn(o, team, isDef), h = '<div class="dv-f ' + (dir > 0 ? "ra" : "la") + (fn ? " fn" : "") + (idle ? " idle" : "") + (z && !idle ? " z" + z : "") + '" style="--dc:' + col + '"><i class="ez a' + (dir < 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(fl ? o.home : o.away) + '"></i><i class="ez h' + (dir > 0 && o.poss ? " hot" : "") + '" style="background:' + muTeamCol(fl ? o.away : o.home) + '"></i><i class="mid"></i>';
     if (o.poss && !idle) {   // the zones sit just short of the goal line the offence is attacking (away: toward 100, home: toward 0)
       var z0 = dir > 0 ? 80 : 0, g0 = dir > 0 ? 65 : 20;
       h += '<i class="zn rz' + (z === "rz" ? " on" : "") + '" style="left:' + X(z0) + ";width:calc(" + X(z0 + 20) + " - " + X(z0) + ')"></i>';
@@ -12592,7 +12593,7 @@
     var ns = (root || document).querySelectorAll(".mu-df");
     if (!ns.length) { muZonePaint(root); if (!muBd.p && (root || document).querySelector(".mu-ic.on")) muBoard().then(function () { muZonePaint(root); }); return; }
     [].forEach.call(ns, function (n) {
-      var o = muBd.by[n.getAttribute("data-t")], h = o && o.state === "in" ? muFieldHtml(o, n.getAttribute("data-t"), !!n.getAttribute("data-def")) : "", k = h + (o ? o.spot + "|" + o.dstart : "");
+      var o = muBd.by[n.getAttribute("data-t")], h = o && o.state === "in" ? muFieldHtml(o, n.getAttribute("data-t"), !!n.getAttribute("data-def"), n.getAttribute("data-s")) : "", k = h + (o ? o.spot + "|" + o.dstart + "|" + n.getAttribute("data-s") : "");
       if (n._k === k) return; n._k = k; n.innerHTML = h; if (o) { n.title = muDfTitle(o); n.setAttribute("data-e", o.id); }
     });
     if (!muBd.p) muBoard().then(function () { muDfPaint(root); });
