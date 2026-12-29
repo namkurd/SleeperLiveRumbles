@@ -1,7 +1,7 @@
 {
   "season": "2026",
   "league_id": "1389416556617801728",
-  "generated_at": "2026-12-29T04:23:57.483105+00:00",
+  "generated_at": "2026-12-29T06:55:35.621505+00:00",
   "weeks_completed": [
     1,
     2,
@@ -2076,6 +2076,116 @@
         "points": 204.72,
         "opponent_roster_id": 10,
         "opponent_points": 127.56,
+        "h2h_win": true,
+        "teams_outscored": 11,
+        "teams_outscored_by": 0,
+        "rumbles": 20
+      }
+    },
+    "16": {
+      "1": {
+        "points": 101.23,
+        "opponent_roster_id": 9,
+        "opponent_points": 99.87,
+        "h2h_win": true,
+        "teams_outscored": 2,
+        "teams_outscored_by": 9,
+        "rumbles": 11
+      },
+      "9": {
+        "points": 99.87,
+        "opponent_roster_id": 1,
+        "opponent_points": 101.23,
+        "h2h_win": false,
+        "teams_outscored": 1,
+        "teams_outscored_by": 10,
+        "rumbles": 1
+      },
+      "2": {
+        "points": 142.25,
+        "opponent_roster_id": 12,
+        "opponent_points": 120.41,
+        "h2h_win": true,
+        "teams_outscored": 8,
+        "teams_outscored_by": 3,
+        "rumbles": 17
+      },
+      "12": {
+        "points": 120.41,
+        "opponent_roster_id": 2,
+        "opponent_points": 142.25,
+        "h2h_win": false,
+        "teams_outscored": 6,
+        "teams_outscored_by": 5,
+        "rumbles": 6
+      },
+      "3": {
+        "points": 112.83,
+        "opponent_roster_id": 7,
+        "opponent_points": 143.74,
+        "h2h_win": false,
+        "teams_outscored": 4,
+        "teams_outscored_by": 7,
+        "rumbles": 4
+      },
+      "7": {
+        "points": 143.74,
+        "opponent_roster_id": 3,
+        "opponent_points": 112.83,
+        "h2h_win": true,
+        "teams_outscored": 9,
+        "teams_outscored_by": 2,
+        "rumbles": 18
+      },
+      "4": {
+        "points": 147.5,
+        "opponent_roster_id": 10,
+        "opponent_points": 93.87,
+        "h2h_win": true,
+        "teams_outscored": 10,
+        "teams_outscored_by": 1,
+        "rumbles": 19
+      },
+      "10": {
+        "points": 93.87,
+        "opponent_roster_id": 4,
+        "opponent_points": 147.5,
+        "h2h_win": false,
+        "teams_outscored": 0,
+        "teams_outscored_by": 11,
+        "rumbles": 0
+      },
+      "5": {
+        "points": 119.51,
+        "opponent_roster_id": 6,
+        "opponent_points": 110.99,
+        "h2h_win": true,
+        "teams_outscored": 5,
+        "teams_outscored_by": 6,
+        "rumbles": 14
+      },
+      "6": {
+        "points": 110.99,
+        "opponent_roster_id": 5,
+        "opponent_points": 119.51,
+        "h2h_win": false,
+        "teams_outscored": 3,
+        "teams_outscored_by": 8,
+        "rumbles": 3
+      },
+      "8": {
+        "points": 127.96,
+        "opponent_roster_id": 11,
+        "opponent_points": 173.98,
+        "h2h_win": false,
+        "teams_outscored": 7,
+        "teams_outscored_by": 4,
+        "rumbles": 7
+      },
+      "11": {
+        "points": 173.98,
+        "opponent_roster_id": 8,
+        "opponent_points": 127.96,
         "h2h_win": true,
         "teams_outscored": 11,
         "teams_outscored_by": 0,
