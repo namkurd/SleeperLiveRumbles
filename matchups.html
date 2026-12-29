@@ -12311,6 +12311,11 @@
     later(function () { n._fx = false; if (hit) { var h2 = hit; hit = null; h2(); } }, T + 400);
     return when;
   }
+  // what each player's box had last shown (points and the time of the last play), kept on the phone, so a hard refresh does not swallow a touchdown
+  function rbxSeenGet(k) { try { var o = JSON.parse(localStorage.getItem("dtf.rbxseen") || "{}"); return o[k] || null; } catch (e) { return null; } }
+  function rbxSeenSet(k, pts, t) {
+    try { var o = JSON.parse(localStorage.getItem("dtf.rbxseen") || "{}"), wk = k.split(":")[0]; Object.keys(o).forEach(function (x) { if (x.split(":")[0] !== wk) delete o[x]; }); o[k] = { pts: pts, t: t }; localStorage.setItem("dtf.rbxseen", JSON.stringify(o)); } catch (e) { /* storage full or blocked */ }
+  }
   var RBX_MIN = 0.5;   // a play worth less than half a point is a stat correction: the score updates quietly, no move, no pop
   function rbxNext(r, host) {
     if (!r.it || r.playing || !r.q.length) return;
@@ -12440,6 +12445,7 @@
         if (st === "complete" || n.getAttribute("data-k") === "past") it.freeze = true;   // a finished game: no motion in his box, whatever he is doing (the weather and sky stand still too)
         var r = rbx.reg[key] || (rbx.reg[key] = { st: null, pts: null, lastT: null, q: [], playing: false });
         r.it = it; r.playing = false;
+        if (r.pts == null && r.lastT == null) { var sv = rbxSeenGet(key); if (sv) { r.pts = sv.pts; if (doc && sv.t != null) r.lastT = (sv.t - doc.t0) / 1000; } }   // a reload remembers what this phone had already seen, so a touchdown scored while the page was closed or refreshed still plays
         var act = num(n.getAttribute("data-a")), slot = n.getAttribute("data-r"), hurt = n.getAttribute("data-out") === "1", nir = n.getAttribute("data-nir") === "1", fld = /^(DEF|DL|DE|DT|LB|DB|CB|S|SS|FS)$/.test(pos || "") ? n.getAttribute("data-f") === "def" : n.getAttribute("data-f") === "off";   // (his unit is on the field: the offense with the ball, or the defense when the other team has it)
         // injured / out: see below; on the bench: on the sideline; not playing: down on a knee; in a game: standing, or standing with the ball in his hand when his team has it
         var base = slot === "ir" ? (hurt || nir ? "lie" : "tentsit") : nir ? "lie" : slot === "bn" ? (hurt ? "flat" : "bench") : hurt ? "lie" : st === "in_progress" ? (fld ? "snap" : "stand") : "kneel", playing = slot === "st" && base !== "lie" && st === "in_progress";   // IR slot: in the medical tent (sitting on its bench, or on a cot if he is ruled out); out on the bench: flat on his back; out in the lineup: on a cot in the tent
@@ -12456,7 +12462,7 @@
         } else if (slot === "st" && !hurt && !nir && (st === "complete" || n.getAttribute("data-k") === "past")) {   // his game is over: dead if he scored nothing, else acting out his day by how well it went
           rbxDayLoop(n, it, pos);
         } else it[base]();
-        r.st = st; r.pts = act;
+        r.st = st; r.pts = act; if (st === "in_progress") rbxSeenSet(key, act, doc && r.lastT != null ? doc.t0 + r.lastT * 1000 : null);
       });
       Object.keys(rbx.reg).forEach(function (k) { if (k.split(":")[0] !== String(wk)) delete rbx.reg[k]; });
     });
