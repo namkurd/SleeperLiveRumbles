@@ -1,7 +1,7 @@
 {
   "season": "2026",
   "league_id": "1389416556617801728",
-  "generated_at": "2026-12-30T06:52:35.437733+00:00",
+  "generated_at": "2026-12-30T15:19:39.350043+00:00",
   "weeks_completed": [
     1,
     2,
@@ -1922,7 +1922,7 @@
       ],
       "backup_points_total": 6.93,
       "confidence": "likely",
-      "injury_status_at_capture": "Out",
+      "injury_status_at_capture": "Questionable",
       "custom_points_delta": null,
       "captured_at": "2026-11-15T21:06:25.593317+00:00"
     },
